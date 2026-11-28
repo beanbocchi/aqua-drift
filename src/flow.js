@@ -17,6 +17,7 @@ import {
 } from './ui.js';
 import { pick, store } from './util.js';
 import { toast } from './toast.js';
+import { snipOpen, closeSnip } from './snip.js';
 
 function begin(text, seed, zone = 0) {
   initAudio();
@@ -221,6 +222,7 @@ export function toggleMute() {
 
 /** Escape closes the achievements window first. Returns true if it handled the key. */
 export function closeDialogs() {
+  if (snipOpen()) { closeSnip(); return true; }
   if (settingsOpen()) { openSettings(false); return true; }
   if (achievementsOpen()) { openAchievements(false); return true; }
   return false;

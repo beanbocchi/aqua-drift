@@ -163,6 +163,7 @@
     <div class="menu-actions col">
       <button class="aero-btn" id="resumeBtn"><span>Resume</span></button>
       <button class="glass pill-btn" id="pauseSetBtn">Options</button>
+      <button class="glass pill-btn" id="pauseSnipBtn">✂️ Snip</button>
       <button class="glass pill-btn" id="pauseMenuBtn">Main menu</button>
     </div>
   </div>
@@ -238,6 +239,21 @@
         <label class="opt-check"><input type="checkbox" id="optLite">Battery saver (sharpness and blur turned down)</label>
       </fieldset>
       <div class="win-actions"><button class="win-btn primary" id="setOk">OK</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="snipWin" class="overlay hidden">
+  <div class="win wide snip" role="dialog" aria-labelledby="snipTitle">
+    <div class="win-title"><span id="snipTitle">✂️ Snipping Tool</span><button class="win-x" id="snipClose" aria-label="Close">✕</button></div>
+    <div class="win-body">
+      <div class="snip-bar">
+        <button class="win-btn primary" id="snipSave">💾 Save</button>
+        <button class="win-btn" id="snipCopy">📋 Copy</button>
+        <button class="win-btn hidden" id="snipShare">📤 Share</button>
+      </div>
+      <img id="snipImg" alt="Screenshot of your run">
+      <p class="snip-note">Snip captured. Save it, copy it or share it with your buddies.</p>
     </div>
   </div>
 </div>

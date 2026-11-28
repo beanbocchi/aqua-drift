@@ -24,6 +24,7 @@ import { glassBurst } from './effects.js';
 import { bindScreensaver } from './screensaver.js';
 import { bindGadgets, bindDesktop } from './gadgets.js';
 import { bindDeadBar } from './deadbar.js';
+import { bindSnip, snip } from './snip.js';
 
 hooks.crash = crash;
 
@@ -43,7 +44,7 @@ let skipBoot = () => {};
 const handlers = {
   start: startGame, restart: restartRun, restore: restoreRun, watch: watchNext, toggleMute, togglePause,
   toMenu: () => (G.mode === 'sea' ? leaveSession() : toMenu()),
-  stroke, ability: useAbility, initAudio, useOwnMusic, closeDialogs, skipBoot: () => skipBoot(),
+  stroke, ability: useAbility, initAudio, useOwnMusic, closeDialogs, skipBoot: () => skipBoot(), snip,
 };
 bindInput(handlers);
 bindUi(handlers);
@@ -52,6 +53,7 @@ bindFishPicker(handlers);
 bindDeadBar(handlers);
 bindScreensaver();
 bindGadgets();
+bindSnip();
 bindDesktop({ ...handlers, openSettings, toast });
 {
   const howto = document.getElementById('howto'), btn = document.getElementById('howtoBtn');

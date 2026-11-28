@@ -176,3 +176,14 @@ body.flip3d #toasts, body.flip3d #narrator { opacity: 0; }
 .opts input[type="range"] { width: 100%; }
 .opts input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
 body.lite .glass::after { display: none; }
+
+/* Snipping Tool */
+.snip .win-body { display: grid; gap: 10px; }
+.snip-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+.snip-bar .win-btn { min-width: 0; padding: 0 14px; }
+#snipImg { width: 100%; max-height: 52vh; object-fit: contain; border: 1px solid #8aa7c2; border-radius: 3px; background: #e6eef5; box-shadow: 0 2px 8px rgba(0, 40, 80, 0.2); }
+.snip-note { color: #4a6278; font-size: 12px !important; }
+body.snapping::after { content: ''; position: fixed; inset: 0; background: #fff; pointer-events: none; z-index: 9999; animation: snapflash 0.45s ease-out forwards; }
+@keyframes snapflash { from { opacity: 0.85; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { body.snapping::after { display: none; } }
+#snipWin { z-index: 40; }

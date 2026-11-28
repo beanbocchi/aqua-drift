@@ -27,7 +27,7 @@ const recordGate = new Graphics();
 const recordTag = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '700', fontSize: 15, fill: '#ffffff', stroke: { color: '#0a4a7a', width: 3 } } });
 recordTag.anchor.set(0.5, 0);
 record.addChild(recordGate, recordTag);
-L.addChild(record, obstacles, pickups, aim, beadLayer, ribbon, fishLayer, fx, textLayer);
+L.addChild(obstacles, record, pickups, aim, beadLayer, ribbon, fishLayer, fx, textLayer);
 
 const sprite = (texture, ax = 0, ay = 0) => { const s = new Sprite(texture); s.anchor.set(ax, ay); return s; };
 const tints = new Map();

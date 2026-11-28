@@ -29,9 +29,10 @@ export function bindInput(h) {
         if (k === 'enter' || k === ' ') h.restart();
         else if (k === 'r') h.restore();
         else if (k === 'tab') h.watch();
+        else if (k === 's') h.snip();
         else if (k === 'escape') h.toMenu();
         break;
-      case 'paused': if (k === 'p' || k === 'escape' || k === ' ') h.togglePause(); break;
+      case 'paused': if (k === 'p' || k === 'escape' || k === ' ') h.togglePause(); else if (k === 's') h.snip(); break;
       case 'play':
         if (k === 'p' || k === 'escape') h.togglePause();
         break;
