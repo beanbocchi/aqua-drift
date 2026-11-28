@@ -22,6 +22,7 @@ import { bindSession, updateSession, openMessenger, pendingRoomCode, netBeforeTi
 import { toast } from './toast.js';
 import { glassBurst } from './effects.js';
 import { bindScreensaver } from './screensaver.js';
+import { bindGadgets } from './gadgets.js';
 import { bindDeadBar } from './deadbar.js';
 
 hooks.crash = crash;
@@ -50,6 +51,7 @@ bindSession();
 bindFishPicker(handlers);
 bindDeadBar(handlers);
 bindScreensaver();
+bindGadgets();
 {
   const howto = document.getElementById('howto'), btn = document.getElementById('howtoBtn');
   const setHowto = (open) => { howto.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', String(open)); };
