@@ -64,6 +64,9 @@ export const G = {
   replay: false,              // re-simulating after a server correction: no sound or effects
   best: store.get('aquaDrift.best', 0),
   runBest0: 0,                // best score when the run began
+  bestCam: store.get('aquaDrift.bestCam', 0),
+  bestCam0: 0,                // solo distance record when the run began
+  recordBeat: false,
   checkpoint: null,
   restores: 0,
   particles: [],

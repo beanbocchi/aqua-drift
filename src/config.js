@@ -142,6 +142,7 @@ export const LINES = {
   combo: ['frutiger aero is so awesome man'],
   nudge: ['man, nudges. my childhood.'],
   best: ['this is my dream score, frutiger aero is so awesome man'],
+  record: ['wait, my fish has never swum this far before', 'new record, we are officially past the edge of the vista wallpaper'],
   multi: ['and not to mention the gorgeous fishes,'],
   aim: ['wow, look at this beautiful frutiger aero aim line.'],
   trick: ['wow, a beautiful frutiger aero trick shot.'],

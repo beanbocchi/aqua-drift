@@ -47,6 +47,7 @@ export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
   G.pointer.seen = false;
   G.runDistance = 0; G.runStartX = 0;
   G.score = 0; G.combo = 0; G.comboT = 0; G.airHits = 0; G.runBest0 = G.best;
+  G.bestCam0 = dropsIn() && zone === 0 && G.bestCam >= 400 ? G.bestCam : 0; G.recordBeat = false;
   G.aim = -1.25;
   G.fishes = [newFish()];
   G.particles = []; G.texts = [];
@@ -268,6 +269,14 @@ function scrollCamera(dt, wdt) {
   }
   G.camX = Math.min(G.camX, Math.max(0, G.level.len - V.VW));
   G.runDistance = G.camX;
+  if (G.bestCam0 > 0 && !G.recordBeat && G.camX > G.bestCam0 && G.state === 'play') {
+    G.recordBeat = true;
+    if (!G.replay) {
+      addText(V.VW / 2, 200, 'New distance record!', '#fff6a8', 38, true);
+      sfx.achievement();
+      say('record');
+    }
+  }
   const zi = Math.floor(G.camX / ZONE_LEN);
   if (zi > G.zoneIdx) { G.zoneIdx = zi; enterZone(zi); }
 }

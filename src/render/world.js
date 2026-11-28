@@ -22,7 +22,12 @@ const fx = new Container();
 const textLayer = new Container();
 const ribbon = new Graphics();
 ribbon.blendMode = 'add';
-L.addChild(obstacles, pickups, aim, beadLayer, ribbon, fishLayer, fx, textLayer);
+const record = new Container();
+const recordGate = new Graphics();
+const recordTag = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '700', fontSize: 15, fill: '#ffffff', stroke: { color: '#0a4a7a', width: 3 } } });
+recordTag.anchor.set(0.5, 0);
+record.addChild(recordGate, recordTag);
+L.addChild(record, obstacles, pickups, aim, beadLayer, ribbon, fishLayer, fx, textLayer);
 
 const sprite = (texture, ax = 0, ay = 0) => { const s = new Sprite(texture); s.anchor.set(ax, ay); return s; };
 const tints = new Map();
@@ -517,6 +522,28 @@ function syncRibbons(list) {
   }
 }
 
+function syncRecord(playing) {
+  const x = G.bestCam0 + V.VW / 2;
+  record.visible = !!(playing && G.bestCam0 > 0 && x > G.camX - 60 && x < G.camX + V.VW + 60);
+  if (!record.visible) return;
+  const top = viewTop(), h = VH - top, p = 0.5 + 0.5 * Math.sin(G.t * 2.4);
+  recordGate.clear()
+    .rect(x - 34, top, 68, h).fill({ color: 0x9ff4ff, alpha: 0.1 + p * 0.05 })
+    .rect(x - 12, top, 24, h).fill({ color: 0xffffff, alpha: 0.12 + p * 0.06 })
+    .rect(x - 1.5, top, 3, h).fill({ color: 0xffffff, alpha: 0.55 });
+  for (let i = 0; i < 7; i++) {
+    const y = top + ((G.t * 60 + i * (h / 7)) % h);
+    recordGate.circle(x + Math.sin(G.t * 2 + i) * 10, VH - (y - top), 3 + (i % 3)).stroke({ width: 1.2, color: 0xffffff, alpha: 0.5 });
+  }
+  const label = `${G.recordBeat ? 'Old best' : 'Your best'} · ${Math.floor(G.bestCam0 / 10).toLocaleString('en-US')} m`;
+  if (recordTag.text !== label) recordTag.text = label;
+  const ty = top + 112;
+  recordTag.position.set(x, ty + 6);
+  const w = recordTag.width + 26;
+  recordGate.roundRect(x - w / 2, ty, w, 30, 15).fill({ color: G.recordBeat ? 0x2fb45a : 0x1f9be0, alpha: 0.75 }).stroke({ width: 1.5, color: 0xffffff, alpha: 0.9 })
+    .roundRect(x - w / 2 + 3, ty + 2, w - 6, 12, 8).fill({ color: 0xffffff, alpha: 0.35 });
+}
+
 export function syncWorld() {
   const lv = G.level;
   const playing = lv && G.state !== 'menu' && G.state !== 'boot';
@@ -545,6 +572,7 @@ export function syncWorld() {
   for (const b of binders) b.end();
   if (playing) syncRibbons([...G.ghosts.map((g) => [g, 0.4]), ...G.fishes.map((f) => [f, 1])]);
   else ribbon.clear();
+  syncRecord(playing);
   if (playing) syncOrbs(); else { orbs.begin(); orbs.end(); }
   syncParticles();
   syncAim();
