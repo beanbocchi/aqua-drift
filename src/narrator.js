@@ -1,5 +1,6 @@
 // The glossy buddy narrator: meme captions (text only, no speech).
 import { LINES } from './config.js';
+import { settings } from './settings.js';
 import { pick } from './util.js';
 import { G } from './state.js';
 
@@ -15,7 +16,7 @@ let timer = 0;
  * Chatter is dropped while the buddy is already talking unless `force`.
  */
 export function say(key, { force = false, all = false, cooldown = 12000 } = {}) {
-  if (G.replay) return;
+  if (G.replay || !settings.narrator) return;
   const now = performance.now();
   if (!force && lastSaid[key] && now - lastSaid[key] < cooldown) return;
   if (!force && busy) return;

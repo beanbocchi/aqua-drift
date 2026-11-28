@@ -1,13 +1,14 @@
 // Leave the menu alone for a while and soap bubbles drift over the screen, like the Vista screensaver.
 import { G } from './state.js';
 import { unlock } from './achievements.js';
+import { settings } from './settings.js';
 
 const IDLE_MS = 30000;
 let idleAt = performance.now();
 let cv = null, ctx = null, bubbles = [], on = false, fade = 0, last = 0, raf = 0;
 
 function quiet() {
-  return G.state === 'menu' && !document.hidden
+  return settings.saver && G.state === 'menu' && !document.hidden
     && [...document.querySelectorAll('.overlay')].every((o) => o.id === 'menu' || o.classList.contains('hidden'));
 }
 

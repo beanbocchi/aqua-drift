@@ -166,3 +166,13 @@ body.flip3d #flipStack { display: block; }
 .flip-wmp i { transform-origin: bottom; }
 @media (prefers-reduced-motion: reduce) { #game, #hud { transition: none; } .flip-wmp i { animation: none; } }
 body.flip3d #toasts, body.flip3d #narrator { opacity: 0; }
+
+/* Options window */
+.opts fieldset { border: 1px solid #c9d6e2; border-radius: 4px; margin: 0 0 12px; padding: 8px 12px 10px; display: grid; gap: 8px; }
+.opts legend { color: #1e3287; font-weight: 600; padding: 0 4px; }
+.opt-range { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 10px; font-size: 14px; color: #222; }
+.opt-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #222; cursor: pointer; }
+.opts input { accent-color: #2f86d6; }
+.opts input[type="range"] { width: 100%; }
+.opts input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
+body.lite .glass::after { display: none; }

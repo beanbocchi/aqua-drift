@@ -127,6 +127,7 @@
       <button type="button" class="link-btn" id="achBtn">🏆 Achievements <b id="achCount">0/0</b></button>
       <label class="link-btn" title="Play an audio or video file from your computer instead of the built-in theme">♪ My music<input type="file" id="musicFile" accept="audio/*,video/mp4,video/webm" hidden></label>
       <button type="button" class="link-btn" id="howtoBtn" aria-expanded="false" aria-controls="howto">? How to play</button>
+      <button type="button" class="link-btn" id="setBtn">⚙ Options</button>
     </div>
     <div class="howto hidden" id="howto">
       <div><b class="no-touch">A D / ← →</b><b class="only-touch">Hold the left or right side</b> to move the scrollbar. Don't let your fish fall through.</div>
@@ -147,6 +148,7 @@
     <p class="tag" id="pauseLine"></p>
     <div class="menu-actions col">
       <button class="aero-btn" id="resumeBtn"><span>Resume</span></button>
+      <button class="glass pill-btn" id="pauseSetBtn">Options</button>
       <button class="glass pill-btn" id="pauseMenuBtn">Main menu</button>
     </div>
   </div>
@@ -201,6 +203,27 @@
       <p class="ach-summary" id="achSummary"></p>
       <div id="achList" class="ach-list"></div>
       <div class="win-actions"><button class="win-btn primary" id="achOk">OK</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="setWin" class="overlay hidden">
+  <div class="win" role="dialog" aria-labelledby="setTitle">
+    <div class="win-title"><span id="setTitle">Aqua Drift Options</span><button class="win-x" id="setClose" aria-label="Close">✕</button></div>
+    <div class="win-body opts">
+      <fieldset>
+        <legend>Sound</legend>
+        <label class="opt-range"><span>Music</span><input type="range" id="optMusic" min="0" max="100" step="5"></label>
+        <label class="opt-range"><span>Effects</span><input type="range" id="optSfx" min="0" max="100" step="5"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Extras</legend>
+        <label class="opt-check"><input type="checkbox" id="optNarrator">Desktop buddy comments</label>
+        <label class="opt-check"><input type="checkbox" id="optHaptics">Vibrate on phones</label>
+        <label class="opt-check"><input type="checkbox" id="optSaver">Bubbles screensaver when idle</label>
+        <label class="opt-check"><input type="checkbox" id="optLite">Battery saver (sharpness and blur turned down)</label>
+      </fieldset>
+      <div class="win-actions"><button class="win-btn primary" id="setOk">OK</button></div>
     </div>
   </div>
 </div>

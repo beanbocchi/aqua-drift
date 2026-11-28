@@ -13,7 +13,7 @@ import { stats, saveStats, unlock } from './achievements.js';
 import { say, hush } from './narrator.js';
 import {
   showOverlay, resetHud, refreshMenu, fillCrash, freshPauseLine, setSoundButtons,
-  achievementsOpen, openAchievements,
+  achievementsOpen, openAchievements, settingsOpen, openSettings,
 } from './ui.js';
 import { pick, store } from './util.js';
 import { toast } from './toast.js';
@@ -219,6 +219,7 @@ export function toggleMute() {
 
 /** Escape closes the achievements window first. Returns true if it handled the key. */
 export function closeDialogs() {
+  if (settingsOpen()) { openSettings(false); return true; }
   if (achievementsOpen()) { openAchievements(false); return true; }
   return false;
 }

@@ -8,6 +8,8 @@ export function setFixedWidth(w) { if (w !== fixedW) { fixedW = w; window.dispat
 
 const MAX_PX = [4.2e6, 2.4e6, 1.4e6];
 let quality = 0;
+let floor = 0;
+export function setLite(on) { floor = on ? MAX_PX.length - 1 : 0; quality = Math.max(floor, on ? floor : 0); resizeView(); onChange(); }
 let onChange = () => {};
 
 export function onViewChange(fn) { onChange = fn; }

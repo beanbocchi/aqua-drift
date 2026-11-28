@@ -4,6 +4,9 @@ import {
   TRACK_Y, VH, TOOLBAR_H,
 } from './config.js';
 import { G, hooks } from './state.js';
+import { settings, setSetting } from './settings.js';
+import { setLite } from './view.js';
+import { sfx } from './audio.js';
 import { V } from './view.js';
 import { comboMult } from './scoring.js';
 import { zoneAt } from './level.js';
@@ -168,6 +171,29 @@ export function openAchievements(on) {
 }
 export const achievementsOpen = () => !ui.ach.classList.contains('hidden');
 
+// ---------- Options ----------
+const OPT_CHECKS = { optNarrator: 'narrator', optHaptics: 'haptics', optSaver: 'saver', optLite: 'lite' };
+export function openSettings(on) {
+  if (on) {
+    $('optMusic').value = Math.round(settings.music * 100);
+    $('optSfx').value = Math.round(settings.sfx * 100);
+    for (const [id, k] of Object.entries(OPT_CHECKS)) $(id).checked = !!settings[k];
+  }
+  show($('setWin'), on);
+  if (on) $('setOk').focus();
+}
+export const settingsOpen = () => !$('setWin').classList.contains('hidden');
+function applyLite() { document.body.classList.toggle('lite', settings.lite); setLite(settings.lite); }
+function bindSettings() {
+  for (const [id, k] of [['optMusic', 'music'], ['optSfx', 'sfx']]) $(id).addEventListener('input', (e) => setSetting(k, e.target.value / 100));
+  $('optSfx').addEventListener('change', () => sfx.ding());
+  for (const [id, k] of Object.entries(OPT_CHECKS)) $(id).addEventListener('change', (e) => { setSetting(k, e.target.checked); if (k === 'lite') applyLite(); });
+  for (const id of ['setBtn', 'pauseSetBtn']) $(id).addEventListener('click', () => openSettings(true));
+  for (const id of ['setClose', 'setOk']) $(id).addEventListener('click', () => openSettings(false));
+  $('setWin').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); openSettings(false); } });
+  if (settings.lite) applyLite();
+}
+
 // ---------- Boot splash: hangs at 99% for comedic effect ----------
 export function runBoot(ready, done) {
   const bar = $('bootBar'), pct = $('bootPct'), line = $('bootLine');
@@ -211,6 +237,7 @@ function zoneBanner(zone) {
 
 export function bindUi(h) {
   hooks.zone = zoneBanner;
+  bindSettings();
   ui.playBtn.addEventListener('click', h.start);
   $('achBtn').addEventListener('click', () => openAchievements(true));
   $('achClose').addEventListener('click', () => openAchievements(false));

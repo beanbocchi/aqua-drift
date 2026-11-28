@@ -1,6 +1,7 @@
 import { musicReady, initMusic, updateMusic, setMusicVolume, setMuffled, playCustomFile } from './music.js';
 import { initSfx, setSfxVolume, sfx as raw, ambience } from './sfx.js';
 import { store } from './util.js';
+import { settings, onSetting } from './settings.js';
 import { G } from './state.js';
 
 const quiet = () => {};
@@ -13,9 +14,10 @@ let muted = store.get('aquaDrift.muted', false);
 let ac = null;
 
 function applyVolumes() {
-  setSfxVolume(muted ? 0 : SFX_VOLUME);
-  setMusicVolume(muted ? 0 : MUSIC_VOLUME);
+  setSfxVolume(muted ? 0 : SFX_VOLUME * settings.sfx);
+  setMusicVolume(muted ? 0 : MUSIC_VOLUME * settings.music);
 }
+onSetting((k) => { if ((k === 'music' || k === 'sfx') && ac) applyVolumes(); });
 
 export const isMuted = () => muted;
 export function setMuted(m) {

@@ -357,7 +357,7 @@ const grade = new ColorMatrixFilter();
 let focus = 0;
 
 function pushBack(inGame) {
-  focus += ((inGame ? 1 : 0) - focus) * 0.08;
+  focus += ((inGame && !document.body.classList.contains('lite') ? 1 : 0) - focus) * 0.08;
   if (focus < 0.01) { layers.backdrop.filters = null; return; }
   blur.strength = 4 * focus;
   grade.reset();
