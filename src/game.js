@@ -3,27 +3,35 @@ import {
   AIR_GAIN,
   AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, ZONES,
 } from './config.js';
-import { G, primary, freshFx, hooks } from './state.js';
+import { G, primary, freshFx, freshInput, hooks, srand } from './state.js';
 import { V } from './view.js';
 import { buildLevel, extendLevel, offY, zoneByIdx, shuffleZones } from './level.js';
 import { newFish, stepFish, normalizeSpeed } from './fish.js';
 import { updateCapsules } from './powers.js';
 import {
   updateEvents, updateJumpers, updateNotResponding, updateFlood, floodSurface,
-  checkToilets, updateFlush,
+  checkToilets, updateFlush, runLater,
 } from './events.js';
 import { burst, addText, updateEffects } from './effects.js';
 import { addAir } from './scoring.js';
 import { freshZoneState, updateAir, updateWind, zoneForce, zoneKey } from './zones.js';
 import { bossStop, updateBoss } from './boss.js';
+import { runEvents, pruneWorld } from './netsim.js';
 import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
 import { say } from './narrator.js';
 import { clamp, lerp, rand, TAU } from './util.js';
-import { modFor, scrollSpeed } from '../shared/run.js';
+import { modFor, scrollSpeed, rng32 } from '../shared/run.js';
 
 export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
   G.seed = seed;
+  G.rng = rng32(seed ^ 0x51a7e);
+  G.tick = 0; G.t = 0;
+  G.in = freshInput();
+  G.later = [];
+  G.evq = [];
+  G.fileT = 0;
+  G.storm = 1;
   G.zoneOrder = shuffleZones(seed);
   G.mod = modFor(seed);
   G.level = buildLevel(seed);
@@ -39,10 +47,11 @@ export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
   G.aim = -1.25;
   G.fishes = [newFish()];
   G.particles = []; G.texts = [];
+  G.ghosts = [];
   G.nr = { phase: '', t: 0 };
   G.flush = null;
   G.flood = { t: 0, h: 0 };
-  G.eventT = rand(12, 18);
+  G.eventT = srand(12, 18);
   G.zoneIdx = 0; G.runButterflies = 0; G.wt = 0;
   Object.assign(G, freshZoneState());
   G.boss = null; G.bossOrbs = []; G.bossCleared = zone - 1;
@@ -72,9 +81,38 @@ function launch(f) {
   say('intro', { cooldown: 1e12 });
 }
 
-export function stroke() {
-  const f0 = primary();
-  if (f0 && G.state === 'play' && !G.flush && !f0.launched && G.duelHold <= 0) launch(f0);
+let wantLaunch = false, wantDec = false, wantAcc = false;
+export function stroke() { if (G.state === 'play') wantLaunch = true; }
+export const declineFileInput = () => { wantDec = true; };
+export const acceptFileInput = () => { wantAcc = true; };
+
+let lastPx = NaN, lastPy = NaN;
+/** Snapshot this frame's keys and pointer as one compact tick input. */
+export function sampleInput() {
+  const k = G.keys;
+  const dir = (k.has('arrowright') || k.has('d') ? 1 : 0) - (k.has('arrowleft') || k.has('a') ? 1 : 0);
+  const px = Math.round(G.pointer.x), py = Math.round(G.pointer.y);
+  const moved = G.pointer.moved && (px !== lastPx || py !== lastPy) ? 1 : 0;
+  if (moved) { lastPx = px; lastPy = py; }
+  G.pointer.moved = false;
+  const i = { dir, drag: G.pointer.drag ? 1 : 0, px, py, moved, launch: wantLaunch ? 1 : 0, dec: wantDec ? 1 : 0, acc: wantAcc ? 1 : 0 };
+  wantLaunch = wantDec = wantAcc = false;
+  return i;
+}
+
+function tryLaunch(f0) {
+  if (f0 && G.in.launch && !G.flush && !f0.launched && G.duelHold <= 0) launch(f0);
+}
+
+function updateFile(dt) {
+  if (G.fileT <= 0) return;
+  if (G.in.dec) { G.fileT = 0; addText(V.VW / 2, 260, 'File declined', '#d9ffb0', 26, true); return; }
+  if (G.in.acc || (G.fileT -= dt) <= 0) {
+    G.fileT = 0;
+    G.fx.reverse = 3;
+    addText(V.VW / 2, 260, 'Controls reversed lol', '#ffd0a0', 30, true);
+    sfx.scam();
+  }
 }
 
 // ---------- Ambient (runs in every state) ----------
@@ -122,9 +160,9 @@ function updatePaddle(dt) {
   const frozen = G.nr.phase === 'frozen';
   let want = 0;
   if (G.state === 'play' && !G.platformLocked && !frozen) {
-    const dir = (G.keys.has('arrowright') || G.keys.has('d') ? 1 : 0) - (G.keys.has('arrowleft') || G.keys.has('a') ? 1 : 0);
+    const dir = G.in.dir;
     if (dir) want = dir * PADDLE_KEY_SPEED * (G.fx.reverse > 0 ? -1 : 1);
-    else if (G.pointer.drag) want = clamp((G.pointer.x - P.w / 2 - P.x) * 25, -PADDLE_KEY_SPEED * 1.5, PADDLE_KEY_SPEED * 1.5);
+    else if (G.in.drag) want = clamp((G.in.px - P.w / 2 - P.x) * 25, -PADDLE_KEY_SPEED * 1.5, PADDLE_KEY_SPEED * 1.5);
     want += G.wind * 150;
   }
   const ice = G.state === 'play' && G.level && zoneKey() === 'orbit';
@@ -135,20 +173,30 @@ function updatePaddle(dt) {
   P.glow = Math.max(0, P.glow - dt * 3);
 }
 
-export function update(dt) {
+/** One fixed world tick. This is the code the server runs for every player too. */
+export function simStep(dt) {
+  runEvents();
+  if (G.tick % 120 === 0) pruneWorld();
+  G.tick++;
   G.t += dt;
-  updateAmbient(dt);
   updatePaddle(dt);
   if (G.state === 'play' && G.level) updatePlay(dt);
   for (const f of G.fishes) f.sq = Math.max(0, f.sq - dt * 5);
   if (G.level) for (const o of G.level.obs) if (o.flash) o.flash = Math.max(0, o.flash - dt * 5);
+}
+
+export function update(dt) {
+  if (G.state === 'play' && G.level) simStep(dt);
+  else { G.t += dt; updatePaddle(dt); }
+  updateAmbient(dt);
   updateEffects(dt);
 }
 
 // Faster every zone; it halts at the zone's end until the boss is beaten. Co-op follows the server camera.
 function scrollCamera(dt, wdt) {
-  const stop = G.spectate && G.mode !== 'coop' ? Infinity : bossStop();
-  if (G.mode === 'coop' || G.spectate) {
+  const watching = G.spectate && G.mode === 'royale';
+  const stop = watching ? Infinity : bossStop();
+  if (watching) {
     const n = G.net;
     const want = Math.min(stop, n.cam + n.v * Math.min(0.5, (performance.now() - n.at) / 1000));
     const d = want - G.camX;
@@ -178,6 +226,8 @@ function updatePlay(dt) {
     return;
   }
   if (G.combo && (G.comboT -= dt) <= 0) G.combo = 0;
+  updateFile(dt);
+  runLater();
   updateNotResponding(dt);
   updateFlood(dt);
   updateEvents(dt);
@@ -190,14 +240,12 @@ function updatePlay(dt) {
     f0.x = G.camX + G.paddle.x + G.paddle.w / 2;
     f0.y = PADDLE_Y - f0.r - 2 + Math.sin(G.t * 3) * 3;
     f0.face = Math.cos(G.aim) >= 0 ? 1 : -1; f0.tilt = 0;
-    if (G.pointer.moved) G.aim = clampAim(Math.atan2(G.pointer.y - f0.y, G.pointer.x - (f0.x - G.camX)));
-    const turn = (G.keys.has('arrowright') || G.keys.has('d') ? 1 : 0) - (G.keys.has('arrowleft') || G.keys.has('a') ? 1 : 0);
-    if (turn) G.aim = clampAim(G.aim + turn * 1.8 * dt);
-    G.pointer.moved = false;
+    if (G.in.moved) G.aim = clampAim(Math.atan2(G.in.py - f0.y, G.in.px - (f0.x - G.camX)));
+    if (G.in.dir) G.aim = clampAim(G.aim + G.in.dir * 1.8 * dt);
+    tryLaunch(f0);
     if (G.duelHold > 0 && (G.duelHold -= dt) <= 0) launch(f0);
     return;
   }
-  G.pointer.moved = false;
   // Keep the platform fixed until the fish has visibly left it.
   if (G.platformLocked && f0.y < PADDLE_Y - f0.r - 70) {
     G.platformLocked = false;

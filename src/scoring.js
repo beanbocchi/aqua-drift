@@ -1,6 +1,6 @@
 // Score, combo multiplier, and breaking obstacles.
 import { COMBO_TIME, PILLAR_HP, AIR_GAIN, AIR_DROP } from './config.js';
-import { G } from './state.js';
+import { G, sr } from './state.js';
 import { V } from './view.js';
 import { spawnCapsule, spawnAir } from './level.js';
 import { burst, addText } from './effects.js';
@@ -85,7 +85,7 @@ export function destroyObs(o, oy, how = 'hit') {
     burst(cx, cy, 18, o.plastic ? [o.color, '#ffffff', o.color] : [o.color, '#ffffff', '#d8f7ff'], 'shard');
     if (o.plastic) sfx.plastic(); else sfx.shatter(comboMult());
     addAir(AIR_GAIN.brick);
-    if (Math.random() < AIR_DROP.brick) spawnAir(cx, cy);
+    if (sr() < AIR_DROP.brick) spawnAir(cx, cy);
     stats.bricks++;
     if (stats.bricks >= 100) unlock('glass100');
     spawnCapsule(cx, cy, 0.12);

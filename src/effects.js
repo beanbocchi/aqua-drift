@@ -3,6 +3,7 @@ import { G } from './state.js';
 import { rand, TAU } from './util.js';
 
 export function burst(x, y, n, colors, kind) {
+  if (G.replay) return;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, s = rand(60, kind === 'spark' ? 420 : 260);
     G.particles.push({
@@ -15,11 +16,13 @@ export function burst(x, y, n, colors, kind) {
 
 /** World-space text by default; `screen` text is fixed to the viewport. */
 export function addText(x, y, txt, color = '#ffffff', size = 24, screen = false) {
+  if (G.replay) return;
   G.texts.push({ x, y, txt, color, size, life: 0, max: screen ? 1.8 : 1.0, screen });
 }
 
 /** MSN-style nudge: shakes the whole page, not just the canvas. */
 export function nudgeScreen() {
+  if (G.replay) return;
   document.body.classList.remove('nudging');
   void document.body.offsetWidth;
   document.body.classList.add('nudging');

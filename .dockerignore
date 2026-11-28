@@ -6,3 +6,4 @@ bundle
 .playwright-mcp
 .claude
 *.log
+server/sim

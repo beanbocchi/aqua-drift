@@ -2,7 +2,8 @@ import { G, hooks } from './state.js';
 import { V, canvas, resizeView, reportFrame, onViewChange } from './view.js';
 import { loadAssets } from './assets.js';
 import { initAudio, updateAudio, isMuted, useOwnMusic, musicReady } from './audio.js';
-import { update, stroke } from './game.js';
+import { update, stroke, sampleInput } from './game.js';
+import { SIM_DT } from '../shared/run.js';
 import { initRenderer, resizeRenderer, draw } from './render/index.js';
 import { app, layers } from './render/stage.js';
 import { bindInput } from './input.js';
@@ -15,7 +16,7 @@ import {
 } from './flow.js';
 import { clamp } from './util.js';
 import { zoneByIdx } from './level.js';
-import { bindSession, updateSession, openMessenger, pendingRoomCode } from './net/session.js';
+import { bindSession, updateSession, openMessenger, pendingRoomCode, netBeforeTick, netAfterTick, netWant, debugRoom } from './net/session.js';
 
 hooks.crash = crash;
 
@@ -58,22 +59,67 @@ skipBoot = runBoot(ready, () => {
 const musicTrack = () => (!G.level || G.state === 'menu' || G.state === 'boot' ? 'lagoon' : zoneByIdx(G.zoneIdx).key);
 
 // ---------- Loop ----------
-let last = performance.now();
+let last = performance.now(), acc = 0;
+const prev = { cam: 0, px: 0, fx: 0, fy: 0, f: null };
+
+function tick() {
+  G.in = sampleInput();
+  netBeforeTick();
+  const f = G.fishes[0];
+  Object.assign(prev, { cam: G.camX, px: G.paddle.x, f, fx: f ? f.x : 0, fy: f ? f.y : 0 });
+  update(SIM_DT);
+  netAfterTick();
+}
+
+/** Draw between the last two ticks so 120/144 Hz screens stay smooth. */
+function drawSmooth(a, dt) {
+  const f = G.fishes[0];
+  const real = { cam: G.camX, px: G.paddle.x, fx: f ? f.x : 0, fy: f ? f.y : 0 };
+  const near = f && f === prev.f && Math.abs(f.x - prev.fx) < 60 && Math.abs(f.y - prev.fy) < 60;
+  if (G.state === 'play' && Math.abs(G.camX - prev.cam) < 40) {
+    G.camX = prev.cam + (real.cam - prev.cam) * a;
+    G.paddle.x = prev.px + (real.px - prev.px) * a;
+    if (near) { f.x = prev.fx + (real.fx - prev.fx) * a; f.y = prev.fy + (real.fy - prev.fy) * a; }
+  }
+  const n = G.net;
+  if (f && (n.dx || n.dy)) {
+    const k = Math.exp(-dt * 12);
+    n.dx = Math.abs(n.dx) > 300 ? 0 : (n.dx || 0) * k;
+    n.dy = Math.abs(n.dy) > 300 ? 0 : (n.dy || 0) * k;
+    f.x += n.dx; f.y += n.dy;
+  }
+  draw();
+  G.camX = real.cam; G.paddle.x = real.px;
+  if (f) { f.x = real.fx; f.y = real.fy; }
+}
+
 function frame(now) {
   const raw = (now - last) / 1000;
-  const dt = Math.min(0.05, raw);
   last = now;
   reportFrame(raw);
-  if (G.state !== 'paused') update(dt);
+  const want = netWant(now);
+  let alpha;
+  if (want >= 0) {
+    const gap = want - G.tick;
+    if (gap > 90) G.replay = true;
+    for (let n = 0; n < 12 && G.tick + 1 <= want && G.state === 'play'; n++) tick();
+    G.replay = false;
+    acc = 0;
+    alpha = Math.max(0, Math.min(1, want - G.tick));
+  } else if (G.state !== 'paused') {
+    acc = Math.min(acc + raw, 0.25);
+    while (acc >= SIM_DT) { acc -= SIM_DT; tick(); }
+    alpha = acc / SIM_DT;
+  } else { acc = 0; alpha = 1; }
   updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack());
   if (G.state === 'play') updateHud();
-  updateSession(dt);
-  if (rendererReady) draw();
+  updateSession(raw);
+  if (rendererReady) drawSmooth(alpha, raw);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame((n) => { last = n; frame(n); });
 
 // Test hook (only with ?debug in the URL).
 if (/[?&]debug\b/.test(location.search)) {
-  window.__aqua = { G, V, app, layers, trigger: triggerEvent, power: (k) => applyPower(k, G.camX + V.VW / 2, 300) };
+  window.__aqua = { G, V, app, layers, room: debugRoom, trigger: triggerEvent, power: (k) => applyPower(k, G.camX + V.VW / 2, 300) };
 }

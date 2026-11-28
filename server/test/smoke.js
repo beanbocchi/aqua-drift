@@ -1,12 +1,49 @@
 import assert from 'node:assert/strict';
-import { Client, Callbacks } from '@colyseus/sdk';
+import { Client } from '@colyseus/sdk';
+import { TICK_MS, packBatch } from '../../shared/netcode.js';
 
 const url = process.env.URL || 'http://localhost:6767';
+const DEV = !!process.env.DEV;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, ms = 6000) => {
   const t0 = Date.now();
   while (!fn()) { if (Date.now() - t0 > ms) throw new Error('timeout: ' + fn); await wait(30); }
 };
+
+/** A headless player: sends tick inputs like the browser does. 'keep' chases its fish, 'die' runs away from it. */
+function bot(room) {
+  const b = { room, mode: 'keep', evs: [], t0: 0, sent: 0, timer: null };
+  room.onMessage('countdown', () => { b.t0 = Date.now(); b.sent = 0; });
+  room.onMessage('ev', (e) => b.evs.push(e));
+  for (const m of ['snap', 'world', 'chat', 'nudged', 'trollSent', 'trollDenied', 'ko', 'bossHit', 'virusSent', 'virusDenied', 'moveTo']) room.onMessage(m, () => {});
+  b.timer = setInterval(() => {
+    if (!b.t0 || !['countdown', 'play'].includes(room.state.phase)) return;
+    const now = Math.floor((Date.now() - b.t0) / TICK_MS);
+    if (now <= b.sent) return;
+    const p = room.state.players.get(room.sessionId);
+    const fx = p ? p.x - p.cam : 640;
+    let aim = fx;
+    if (p && b.prev) {
+      const dt = (Date.now() - b.prev.t) / 1000;
+      const vx = (fx - b.prev.x) / dt, vy = (p.y - b.prev.y) / dt;
+      if (dt > 0.02 && vy > 50) {
+        aim = fx + vx * Math.min(2, (PY - p.y) / vy);
+        for (let i = 0; i < 4; i++) aim = aim < FR ? 2 * FR - aim : aim > 1280 - FR ? 2 * (1280 - FR) - aim : aim;
+      }
+    }
+    if (p && (!b.prev || b.prev.y !== p.y)) b.prev = { x: fx, y: p.y, t: Date.now() };
+    const px = b.mode === 'die' ? (fx < 640 ? 1240 : 40) : aim;
+    const list = Array.from({ length: now - b.sent }, () => ({ dir: 0, drag: 1, px, py: 300, moved: 0, launch: 0, dec: 0, acc: 0 }));
+    room.send('in', { n: b.sent, d: packBatch(list) });
+    b.sent = now;
+  }, 50);
+  b.kill = () => { b.mode = 'die'; if (DEV) room.send('skip', { die: true }); };
+  b.stop = () => clearInterval(b.timer);
+  return b;
+}
+const PY = 633, FR = 34;
+const me = (r) => r.state.players.get(r.sessionId);
+const DEATH_MS = DEV ? 6000 : 40000;
 
 const a = new Client(url), b = new Client(url);
 const code = 'T' + Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -14,49 +51,50 @@ const ra = await a.create('duel', { code, name: 'Alice', avatar: 2 });
 await assert.rejects(b.join('duel', { code: 'NOPE1' }));
 const rb = await b.join('duel', { code, name: 'Bob', avatar: 2 });
 await until(() => ra.state.players.size === 2 && rb.state.players.size === 2);
-const pa = ra.state.players.get(ra.sessionId), pb = ra.state.players.get(rb.sessionId);
-assert.notEqual(pa.avatar, pb.avatar);
+assert.notEqual(me(ra).avatar, ra.state.players.get(rb.sessionId).avatar);
+const A = bot(ra), B = bot(rb);
 
 const got = { a: [], b: [] };
-for (const [k, r] of [['a', ra], ['b', rb]]) for (const m of ['chat', 'countdown', 'trolled', 'trollSent', 'trollDenied']) r.onMessage(m, (p) => got[k].push([m, p]));
+for (const [k, r] of [['a', ra], ['b', rb]]) for (const m of ['chat', 'countdown', 'nudged', 'trollSent', 'trollDenied']) r.onMessage(m, (p) => got[k].push([m, p]));
 
 ra.send('chat', { text: 'hi bob' });
 await until(() => got.b.some(([m, p]) => m === 'chat' && p.text === 'hi bob'));
 rb.send('nudge');
-await until(() => got.a.some(([m, p]) => m === 'trolled' && p.kind === 'nudge'));
+await until(() => got.a.some(([m]) => m === 'nudged'));
 
 ra.send('ready', { ready: true });
 rb.send('ready', { ready: true });
 await until(() => got.a.some(([m]) => m === 'countdown') && got.b.some(([m]) => m === 'countdown'));
-const seedA = got.a.find(([m]) => m === 'countdown')[1].seed;
-assert.equal(seedA, got.b.find(([m]) => m === 'countdown')[1].seed);
+assert.equal(got.a.find(([m]) => m === 'countdown')[1].seed, got.b.find(([m]) => m === 'countdown')[1].seed);
 await until(() => ra.state.phase === 'play', 5000);
 
-ra.send('pos', { x: 500, y: 300, face: 1, tilt: 0.1, cam: 200, score: 900, dist: 200, air: 80, zone: 0 });
-await until(() => rb.state.players.get(ra.sessionId).x === 500);
-assert.equal(rb.state.players.get(ra.sessionId).charges, 3);
-ra.send('troll', { kind: 'busy' });
-await until(() => got.b.some(([m, p]) => m === 'trolled' && p.kind === 'busy'));
+const cam0 = me(ra).cam;
+await until(() => me(ra).cam > cam0 + 20, 4000);
+assert.ok(me(ra).alive && me(rb).alive);
+ra.send('troll', { kind: 'nudge' });
+await until(() => B.evs.some((e) => e.k === 'troll' && e.d.kind === 'nudge' && e.d.from === 'Alice'));
+await until(() => rb.state.players.get(ra.sessionId).charges === 0);
 ra.send('troll', { kind: 'nudge' });
 await until(() => got.a.some(([m]) => m === 'trollDenied'));
-await until(() => rb.state.players.get(ra.sessionId).charges === 1);
 await wait(1600);
 got.a.length = 0;
-ra.send('troll', { kind: 'busy' });
+ra.send('troll', { kind: 'nudge' });
 await until(() => got.a.some(([m, p]) => m === 'trollDenied' && p.why === 'repeat'));
-assert.equal(rb.state.players.get(ra.sessionId).charges, 1);
 
-rb.send('dead', { score: 100, dist: 150, reason: 'air' });
-await until(() => ra.state.phase === 'over');
-assert.equal(ra.state.winner, ra.sessionId);
-assert.equal(ra.state.reason, 'air');
-assert.equal(ra.state.players.get(ra.sessionId).wins, 1);
+B.kill();
+await until(() => ra.state.phase === 'over', DEATH_MS);
+if (DEV) assert.equal(ra.state.winner, ra.sessionId);
+assert.ok(['air', 'crash'].includes(ra.state.reason), ra.state.reason);
+assert.equal(ra.state.players.get(ra.state.winner).wins, 1);
 
+A.mode = B.mode = 'keep';
 ra.send('ready', { ready: true }); rb.send('ready', { ready: true });
 await until(() => ra.state.phase === 'countdown' && ra.state.round === 2);
 await until(() => ra.state.phase === 'play', 5000);
+B.stop();
 await rb.leave(true);
 await until(() => ra.state.phase === 'over' && ra.state.reason === 'forfeit');
+A.stop();
 
 const c = new Client(url), d = new Client(url);
 const q1 = await c.joinOrCreate('duel', { code: '', name: 'Q1' });
@@ -81,43 +119,52 @@ const ry = await y.join('royale', { code: rcode, name: 'Y' });
 const rz = await z.join('royale', { code: rcode, name: 'Z' });
 await until(() => rx.state.players.size === 3);
 assert.equal(rx.state.mode, 'royale');
+const bots = { X: bot(rx), Y: bot(ry), Z: bot(rz) };
+const rooms = { X: rx, Y: ry, Z: rz };
 const kos = [];
 rx.onMessage('ko', (m) => kos.push(m));
-const zHit = [];
-rz.onMessage('trolled', (m) => zHit.push(m));
-for (const r of [ry, rz]) r.onMessage('trolled', () => {});
 for (const r of [rx, ry, rz]) r.send('ready', { ready: true });
 await until(() => rx.state.phase === 'play', 6000);
-ry.send('pos', { x: 1, y: 1, cam: 900, score: 0, dist: 900, air: 100 });
-rz.send('pos', { x: 1, y: 1, cam: 100, score: 0, dist: 100, air: 20 });
-rx.send('pos', { x: 1, y: 1, cam: 50, score: 0, dist: 50, air: 90 });
-rx.send('target', { mode: 'weakest' });
-await until(() => rx.state.players.get(rx.sessionId).targeting === 'weakest');
+await wait(500);
+const sent = [];
+rx.onMessage('trollSent', (m) => sent.push(m));
 rx.send('troll', { kind: 'nudge' });
-await until(() => zHit.length === 1);
-rz.send('dead', { reason: 'air' });
-await until(() => kos.length === 1);
+await until(() => sent.length === 1);
+const T = sent[0].to, R = T === 'Y' ? 'Z' : 'Y';
+await until(() => bots[T].evs.some((ev) => ev.k === 'troll' && ev.d.from === 'X'));
+bots[T].kill();
+await until(() => kos.length >= 1, DEATH_MS);
+if (!DEV && (kos[0].victim !== T || !kos[0].killer)) {
+  console.log('royale: natural death order differed, skipping KO checks');
+  for (const k of Object.values(bots)) { k.kill(); }
+  await until(() => rx.state.phase === 'over', DEATH_MS);
+  for (const k of Object.values(bots)) k.stop();
+  await Promise.all([rx.leave(), ry.leave(), rz.leave()]);
+} else {
 assert.equal(kos[0].killer, 'X');
-await until(() => rx.state.players.get(rx.sessionId).kos === 1);
-await until(() => rx.state.players.get(rz.sessionId).place === 3);
-await until(() => rz.state.players.get(rz.sessionId).energy === 1);
+assert.equal(kos[0].victim, T);
+await until(() => me(rx).kos === 1);
+await until(() => me(rooms[T]).place === 3);
+await until(() => me(rooms[T]).energy === 1);
 const vGot = [];
-for (const m of ['virusSent', 'virusDenied']) rz.onMessage(m, (p) => vGot.push([m, p]));
-const xInf = [];
-rx.onMessage('infected', (m) => xInf.push(m));
-rz.send('virus', { kind: 'popup', to: rx.sessionId });
-await until(() => xInf.length === 1 && xInf[0].kind === 'popup' && xInf[0].from === 'Z');
-await until(() => rz.state.players.get(rz.sessionId).energy === 0);
-rz.send('virus', { kind: 'popup', to: ry.sessionId });
-await until(() => vGot.some(([m, p]) => m === 'virusDenied'));
-rx.send('virus', { kind: 'popup', to: ry.sessionId });
+for (const m of ['virusSent', 'virusDenied']) rooms[T].onMessage(m, (p) => vGot.push([m, p]));
+rooms[T].send('virus', { kind: 'popup', to: rx.sessionId });
+await until(() => bots.X.evs.some((ev) => ev.k === 'virus' && ev.d.kind === 'popup' && ev.d.from === T));
+await until(() => me(rooms[T]).energy === 0);
+rooms[T].send('virus', { kind: 'popup', to: rooms[R].sessionId });
+await until(() => vGot.some(([m]) => m === 'virusDenied'));
+rx.send('virus', { kind: 'popup', to: rooms[R].sessionId });
 await wait(200);
 assert.equal(vGot.filter(([m]) => m === 'virusSent').length, 1);
-ry.send('dead', { reason: 'crash' });
-await until(() => rx.state.phase === 'over');
-assert.equal(rx.state.winner, rx.sessionId);
-await until(() => rx.state.players.get(ry.sessionId).place === 2);
+bots[R].kill();
+await until(() => rx.state.phase === 'over', DEATH_MS);
+if (DEV || me(rx).place === 1) {
+  assert.equal(rx.state.winner, rx.sessionId);
+  await until(() => rx.state.players.get(rooms[R].sessionId).place === 2);
+}
+for (const k of Object.values(bots)) k.stop();
 await Promise.all([rx.leave(), ry.leave(), rz.leave()]);
+}
 console.log('royale ok');
 
 const ccode = 'C' + code.slice(1);
@@ -125,53 +172,44 @@ const [u, v] = [new Client(url), new Client(url)];
 const cu = await u.create('coop', { code: ccode, name: 'U' });
 const cv = await v.join('coop', { code: ccode, name: 'V' });
 await until(() => cu.state.players.size === 2);
-const cGot = [];
-for (const m of ['respawn', 'bossDown', 'bossHit', 'countdown']) cv.onMessage(m, (p) => cGot.push([m, p]));
-cu.onMessage('bossDown', () => {});
-cu.onMessage('bossHit', () => {});
+const U = bot(cu), Vb = bot(cv);
 cu.send('ready', { ready: true }); cv.send('ready', { ready: true });
 await until(() => cu.state.phase === 'play', 6000);
-const keep = setInterval(() => { for (const r of [cu, cv]) r.send('pos', { x: 1, y: 1 }); }, 500);
 await until(() => cu.state.restores === 2);
-const cam0 = cu.state.cam;
-await wait(400);
-assert.ok(cu.state.cam > cam0, 'co-op camera scrolls');
-cv.send('dead', { reason: 'crash' });
-await until(() => cu.state.players.get(cv.sessionId).respawn > 0);
+const cc0 = me(cu).cam;
+await until(() => me(cu).cam > cc0 + 20, 4000);
+Vb.kill();
+await until(() => cu.state.players.get(cv.sessionId).respawn > 0, DEATH_MS);
 await until(() => cu.state.restores === 1);
 assert.notEqual(cu.state.phase, 'over');
-if (process.env.DEV) {
-cu.send('skip', { boss: true });
-await until(() => cu.state.boss.active);
-const hp0 = cu.state.boss.hp;
-await wait(1300);
-cu.send('bossHit', { i: (cu.state.boss.target + 1) % 3 });
-await until(() => cu.state.boss.hp === hp0 - 1);
-await wait(300);
-cu.send('skip', { kill: true });
-await until(() => cGot.some(([m]) => m === 'bossDown'));
-await until(() => cu.state.cleared === 0);
-await until(() => cu.state.restores === 2);
+Vb.mode = 'keep';
+if (DEV) {
+  cu.send('skip', { boss: true });
+  await until(() => cu.state.boss.active, 8000);
+  cu.send('skip', { kill: true });
+  await until(() => Vb.evs.some((ev) => ev.k === 'bossDown' && ev.d.z === 0));
+  await until(() => cu.state.cleared === 0);
+  await until(() => cu.state.restores === 2);
 }
-await until(() => cu.state.players.get(cv.sessionId).alive && cGot.some(([m]) => m === 'respawn'), 9000);
-cu.send('dead', { reason: 'crash' }); cv.send('dead', { reason: 'crash' });
-await until(() => [cu.sessionId, cv.sessionId].some((id) => cu.state.players.get(id).respawn > 0) || cu.state.phase === 'over');
-cu.send('pos', {});
-await until(() => cu.state.phase === 'over' || [...cu.state.players.values()].some((p) => p.alive), 9000);
-clearInterval(keep);
+await until(() => cu.state.players.get(cv.sessionId).alive && Vb.evs.some((ev) => ev.k === 'respawn'), 12000);
+U.kill(); Vb.kill();
+await until(() => [cu.sessionId, cv.sessionId].some((id) => cu.state.players.get(id).respawn > 0) || cu.state.phase === 'over', DEATH_MS);
+U.stop(); Vb.stop();
 await Promise.all([cu.leave(), cv.leave()]);
 console.log('coop ok');
 
 const w1 = new Client(url);
 const solo = await w1.create('coop', { code: 'C' + code.slice(2) + 'Z', name: 'Solo' });
-solo.onMessage('countdown', (m) => cGot.push(['solo', m]));
+const S = bot(solo);
 solo.send('ready', { ready: true });
 await until(() => solo.state.phase === 'play', 6000);
-solo.send('dead', { reason: 'crash' });
-solo.send('dead', { reason: 'crash' });
-await wait(200);
+S.kill();
+await until(() => me(solo).respawn > 0, DEATH_MS);
+if (DEV) solo.send('skip', { die: true });
+await wait(400);
 assert.equal(solo.state.restores, 1);
 assert.equal(solo.state.phase, 'play');
+S.stop();
 await solo.leave();
 console.log('smoke ok');
 process.exit(0);

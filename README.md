@@ -134,11 +134,20 @@ gets a charge every 8 seconds, and nobody can get the same troll twice within
 | 4 | Busy | 2 | Their scrollbar stops responding |
 | 5 | mp3 Player | 3 | Their scrollbar shrinks |
 
-The server is [Colyseus](https://colyseus.io) 0.18 (`server/`). It is
-authoritative over rooms, the countdown, charges, trolls, KOs and results, and
-in co-op also over the camera, the boss's HP and restores. Each client
-simulates its own fish and reports position and score. A dropped player
-has 20 seconds to reconnect before the round is forfeited.
+The server is [Colyseus](https://colyseus.io) 0.18 (`server/`) and it is
+authoritative over the game itself. Every player's world (fish, scrollbar,
+course, air, score, deaths) runs on the server with the same simulation code
+the browser uses (`src/sim/server.js`, bundled to `server/sim/sim.mjs`). The
+browser only sends its inputs, 60 ticks a second in small batches, and predicts
+its own world from them so there is no input lag. Trolls, viruses, storms,
+boss kills and restores are scheduled on a future tick and land on the same
+tick on both sides. Every half second the server sends a summary of the world;
+if the browser disagrees, it takes the server's world and replays its own
+inputs from there. A dropped player has 20 seconds to reconnect before the
+round is forfeited.
+
+Online the world is always 1280 units wide, so every screen sees the same
+course; wider screens show the backdrop at the sides.
 
 ### Hosting
 

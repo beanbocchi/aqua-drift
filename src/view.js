@@ -1,7 +1,9 @@
 import { VH } from './config.js';
 
 export const canvas = document.getElementById('game');
-export const V = { W: 0, H: 0, DPR: 1, S: 1, VW: 1280, OY: 0 };
+export const V = { W: 0, H: 0, DPR: 1, S: 1, VW: 1280, OY: 0, OX: 0 };
+let fixedW = 0;
+export function setFixedWidth(w) { if (w !== fixedW) { fixedW = w; window.dispatchEvent(new Event('resize')); } }
 
 const MAX_PX = [4.2e6, 2.4e6, 1.4e6];
 let quality = 0;
@@ -15,8 +17,9 @@ export function resizeView() {
   const budget = MAX_PX[quality];
   if (V.W * V.H * dpr * dpr > budget) dpr = Math.sqrt(budget / (V.W * V.H));
   V.DPR = dpr;
-  V.S = Math.min(V.H / VH, V.W / 640);
-  V.VW = V.W / V.S;
+  V.S = Math.min(V.H / VH, V.W / (fixedW || 640));
+  V.VW = fixedW || V.W / V.S;
+  V.OX = fixedW ? (V.W - V.VW * V.S) / 2 : 0;
   V.OY = V.H - VH * V.S;
 }
 
@@ -33,4 +36,4 @@ export function reportFrame(dt) {
 }
 
 export const viewTop = () => -V.OY / V.S;
-export const toVirtual = (e) => ({ x: e.clientX / V.S, y: (e.clientY - V.OY) / V.S });
+export const toVirtual = (e) => ({ x: (e.clientX - V.OX) / V.S, y: (e.clientY - V.OY) / V.S });

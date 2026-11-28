@@ -1,6 +1,6 @@
 import { AIR_DRAIN, AIR_DRAIN_STEP, AIR_DROP } from './config.js';
 import { zoneByIdx, spawnAir } from './level.js';
-import { G, hooks } from './state.js';
+import { G, hooks, sr, srand } from './state.js';
 import { V } from './view.js';
 import { addText } from './effects.js';
 import { sfx } from './audio.js';
@@ -15,10 +15,10 @@ function dropAir(dt) {
   if ((G.airDropT -= dt) > 0) return;
   const low = G.air < AIR_DROP.low;
   G.airDropT = G.boss ? (low ? AIR_DROP.bossLow : AIR_DROP.boss) : low ? AIR_DROP.lowEvery : AIR_DROP.every;
-  if (G.boss) { spawnAir(G.boss.x + G.boss.w * (0.2 + Math.random() * 0.6), G.boss.y + G.boss.h); return; }
+  if (G.boss) { spawnAir(G.boss.x + G.boss.w * srand(0.2, 0.8), G.boss.y + G.boss.h); return; }
   const px = G.paddle.x + G.paddle.w / 2;
   const spread = V.VW * 0.32;
-  const sx = Math.max(90, Math.min(V.VW - 90, px + (Math.random() < 0.5 ? -1 : 1) * (spread * 0.4 + Math.random() * spread)));
+  const sx = Math.max(90, Math.min(V.VW - 90, px + (sr() < 0.5 ? -1 : 1) * (spread * 0.4 + sr() * spread)));
   spawnAir(G.camX + sx, 70);
 }
 
@@ -41,11 +41,11 @@ export function updateWind(dt) {
   if (zoneKey() !== 'hills') g.phase = 'calm';
   else if ((g.t -= dt) <= 0) {
     if (g.phase === 'calm') {
-      g.phase = 'warn'; g.t = 0.9; g.dir = Math.random() < 0.5 ? -1 : 1;
+      g.phase = 'warn'; g.t = 0.9; g.dir = sr() < 0.5 ? -1 : 1;
       addText(V.VW / 2, 300, g.dir > 0 ? 'Gust →' : '← Gust', '#ffffff', 32, true);
       sfx.gust();
-    } else if (g.phase === 'warn') { g.phase = 'blow'; g.t = rand(2, 3); }
-    else { g.phase = 'calm'; g.t = rand(4, 7); }
+    } else if (g.phase === 'warn') { g.phase = 'blow'; g.t = srand(2, 3); }
+    else { g.phase = 'calm'; g.t = srand(4, 7); }
   }
   G.wind = lerp(G.wind, g.phase === 'blow' ? g.dir : 0, 1 - Math.exp(-dt * 3));
 }

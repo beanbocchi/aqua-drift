@@ -4,27 +4,30 @@ import {
   MAX_CHARGES, START_CHARGES, CHARGE_EVERY, TROLL_COOLDOWN, COUNTDOWN_MS, RECONNECT_S,
   NAME_MAX, CHAT_MAX, AVATARS, AFK_MS, AUTO_START_S, MODES, TARGETS, trollById, REPEAT_MS, BEHIND_DIST, BEHIND_EVERY,
 } from '../../../shared/duel.js';
+import { TICK_MS, LEAD, LAG, EV_DELAY, SNAP_EVERY, unpackBatch, idleInput } from '../../../shared/netcode.js';
+import { createWorld, stepWorld, worldEvent, worldSummary, worldSnapshot, worldInfo } from '../../sim/sim.mjs';
 
 export const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
 export const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, max);
+export const DEV = process.env.AQUA_DEV === '1';
 
 export class BaseRoom extends Room {
   mode = 'duel';
   trolls = true;
   state = new RunState();
   extra = new Map();
+  hits = [];
 
   messages = {
     ready: (c, m) => this.setReady(c, !!(m && m.ready)),
     chat: (c, m) => this.chat(c, m && m.text),
     nudge: (c) => this.lobbyNudge(c),
-    pos: (c, m) => this.pos(c, m),
-    dead: (c, m) => this.dead(c, m),
+    in: (c, m) => this.input(c, m),
+    resync: (c, m) => this.resync(c, m),
     troll: (c, m) => this.troll(c, m && m.kind),
     target: (c, m) => this.setTargeting(c, m && m.mode),
-    bossHit: (c, m) => this.bossHit(c, m),
     virus: (c, m) => this.virus(c, m),
-    ...(process.env.AQUA_DEV === '1' && { skip: (c, m) => this.skip(c.sessionId, m) }),
+    ...(DEV && { skip: (c, m) => this.skip(c.sessionId, m || {}) }),
   };
 
   get cfg() { return MODES[this.mode]; }
@@ -55,7 +58,7 @@ export class BaseRoom extends Room {
     if (taken.includes(avatar)) avatar = [...Array(AVATARS).keys()].find((a) => !taken.includes(a)) ?? avatar;
     const p = new Player({ name: clean(options.name, NAME_MAX) || 'Guest', avatar });
     this.state.players.set(client.sessionId, p);
-    this.extra.set(client.sessionId, { nextCharge: CHARGE_EVERY, lastTroll: 0, lastChat: 0, lastNudge: 0, lastPos: 0, lastHit: 0, attacker: null, got: {}, behind: 0 });
+    this.extra.set(client.sessionId, { nextCharge: CHARGE_EVERY, lastTroll: 0, lastChat: 0, lastNudge: 0, attacker: null, got: {}, behind: 0, w: null });
     this.system(`${p.name} has signed in.`);
     if (this.state.phase === 'over') this.toLobby();
   }
@@ -89,6 +92,121 @@ export class BaseRoom extends Room {
   others(id) { return this.clients.filter((c) => c.sessionId !== id); }
   clientOf(id) { return this.clients.find((c) => c.sessionId === id); }
   alive() { return [...this.state.players].filter(([, p]) => p.alive); }
+  running() { return this.state.phase === 'play' || this.state.phase === 'countdown'; }
+  expected() { return Math.floor((Date.now() - this.t0) / TICK_MS); }
+
+  // ---------- Worlds ----------
+
+  input(client, m) {
+    const e = this.extra.get(client.sessionId);
+    if (!e || !e.w || !this.running() || !m || typeof m.n !== 'number') return;
+    const list = unpackBatch(m.d);
+    const n0 = m.n | 0;
+    for (let j = 0; j < list.length; j++) {
+      const t = n0 + j;
+      if (t >= e.w.s.tick && e.buf.size < 480) e.buf.set(t, list[j]);
+    }
+    if (list.length) e.lastIn = Date.now();
+    this.advance(client.sessionId, false);
+  }
+
+  /** Step a world through every buffered input it has reached, then catch it up if it fell too far behind. */
+  advance(id, catchUp) {
+    const e = this.extra.get(id);
+    const w = e && e.w;
+    if (!w) return;
+    const limit = this.expected() + LEAD;
+    const batch = [];
+    let t = w.s.tick;
+    while (t < limit && e.buf.has(t)) {
+      e.last = e.buf.get(t);
+      e.buf.delete(t);
+      batch.push(e.last);
+      t++;
+    }
+    if (catchUp) {
+      const behind = this.expected() - LAG;
+      if (t < behind) {
+        while (t < behind + LAG / 2) {
+          if (e.buf.has(t)) e.last = e.buf.get(t);
+          batch.push(e.buf.has(t) ? e.last : idleInput(e.last));
+          e.buf.delete(t);
+          t++;
+        }
+      }
+    }
+    if (!batch.length) return;
+    stepWorld(w, batch);
+    for (const k of e.buf.keys()) if (k < t) e.buf.delete(k);
+    this.afterStep(id, e);
+  }
+
+  afterStep(id, e) {
+    const w = e.w;
+    if (this.hits.length) {
+      const hits = this.hits;
+      this.hits = [];
+      for (const [hid, i, z] of hits) this.worldBossHit(hid, i, z);
+    }
+    const p = this.state.players.get(id);
+    if (p && !p.alive && e.reviveAt && w.s.tick >= e.reviveAt && !w.s.spectate) { p.alive = true; p.air = 100; e.reviveAt = 0; }
+    if (w.dead && p && p.alive && this.state.phase === 'play') {
+      const reason = w.dead;
+      w.dead = '';
+      this.eliminate(id, reason);
+      this.checkEnd();
+    } else if (w.dead && p && !p.alive) w.dead = '';
+    if (w.s.tick - e.snapAt >= SNAP_EVERY && (p && (p.alive || this.mode === 'coop'))) {
+      e.snapAt = w.s.tick;
+      this.clientOf(id)?.send('snap', worldSummary(w));
+    }
+  }
+
+  /** Schedule a world event a little ahead of the player's world so it lands on the same tick on both sides. */
+  event(id, k, d = {}) {
+    const e = this.extra.get(id);
+    if (!e || !e.w) return;
+    const ev = { t: e.w.s.tick + e.delay, k, d };
+    worldEvent(e.w, ev);
+    this.clientOf(id)?.send('ev', ev);
+    return ev;
+  }
+
+  resync(client, m) {
+    const e = this.extra.get(client.sessionId);
+    if (!e || !e.w || !this.running()) return;
+    if (m && typeof m.late === 'number') e.delay = Math.min(60, Math.max(e.delay, (m.late | 0) + EV_DELAY / 2));
+    const now = Date.now();
+    if (now - e.worldAt < 400) return;
+    e.worldAt = now;
+    e.snapAt = e.w.s.tick;
+    client.send('world', { s: worldSnapshot(e.w) });
+  }
+
+  syncPlayers() {
+    for (const [id, p] of this.state.players) {
+      const e = this.extra.get(id);
+      if (!e || !e.w) continue;
+      const i = worldInfo(e.w);
+      if (i.alive) {
+        p.x = i.x; p.y = i.y; p.face = i.face < 0 ? -1 : 1; p.tilt = i.tilt;
+        p.air = Math.round(i.air * 100);
+      }
+      p.cam = i.cam;
+      p.score = i.score;
+      p.dist = i.dist;
+      p.zone = i.zone;
+      while (p.score >= e.nextCharge) {
+        e.nextCharge += CHARGE_EVERY;
+        if (p.charges < MAX_CHARGES && p.alive) p.charges++;
+      }
+      this.syncWorld(id, p, e, i);
+    }
+  }
+
+  syncWorld() {}
+
+  // ---------- Rounds ----------
 
   everySecond() {
     const s = this.state;
@@ -102,7 +220,14 @@ export class BaseRoom extends Room {
     }
   }
 
-  tick() {}
+  tick(dt) {
+    if (!this.running()) return;
+    for (const id of this.state.players.keys()) this.advance(id, true);
+    this.syncPlayers();
+    if (this.state.phase === 'play') this.onTick(dt);
+  }
+
+  onTick() {}
 
   catchUp() {
     const alive = this.alive();
@@ -122,8 +247,9 @@ export class BaseRoom extends Room {
     const now = Date.now();
     for (const [id, p] of this.state.players) {
       const e = this.extra.get(id);
-      if (p.alive && p.connected && now - e.lastPos > AFK_MS) {
+      if (p.alive && p.connected && now - e.lastIn > AFK_MS) {
         this.eliminate(id, 'afk');
+        this.event(id, 'die');
         this.checkEnd();
       }
     }
@@ -146,6 +272,7 @@ export class BaseRoom extends Room {
     s.reason = '';
     s.startIn = 0;
     for (const p of s.players.values()) p.ready = false;
+    for (const e of this.extra.values()) e.w = null;
     this.unlock();
   }
 
@@ -161,13 +288,19 @@ export class BaseRoom extends Room {
     s.startIn = 0;
     s.storm = 1;
     this.stormT = 0;
+    this.t0 = Date.now();
     const zone = this.startZone();
     for (const [id, p] of s.players) {
       Object.assign(p, {
         ready: false, alive: true, x: 0, y: 0, cam: 0, score: 0, dist: 0, air: 100, zone,
         charges: START_CHARGES, place: 0, kos: 0, respawn: 0, energy: 0,
       });
-      Object.assign(this.extra.get(id), { nextCharge: CHARGE_EVERY, lastTroll: 0, lastPos: Date.now() + COUNTDOWN_MS, attacker: null, got: {}, behind: 0 });
+      const w = createWorld(s.seed, this.mode, zone, COUNTDOWN_MS);
+      w.onBossHit = (i, z) => this.hits.push([id, i, z]);
+      Object.assign(this.extra.get(id), {
+        nextCharge: CHARGE_EVERY, lastTroll: 0, lastIn: Date.now() + COUNTDOWN_MS, attacker: null, got: {}, behind: 0,
+        w, buf: new Map(), last: null, delay: EV_DELAY, snapAt: 0, worldAt: 0, reviveAt: 0,
+      });
     }
     this.onStart(zone);
     this.lock();
@@ -196,37 +329,8 @@ export class BaseRoom extends Room {
     const e = this.extra.get(client.sessionId);
     if (!p || this.state.phase === 'play' || Date.now() - e.lastNudge < 3000) return;
     e.lastNudge = Date.now();
-    for (const c of this.others(client.sessionId)) c.send('trolled', { kind: 'nudge', from: p.name });
+    for (const c of this.others(client.sessionId)) c.send('nudged', { from: p.name });
     this.system(`${p.name} just sent a nudge!`);
-  }
-
-  pos(client, m) {
-    const p = this.state.players.get(client.sessionId);
-    if (!p || !m || this.state.phase !== 'play' || !p.alive) return;
-    p.x = num(m.x, -1e7, 1e7);
-    p.y = num(m.y, -2000, 3000);
-    p.face = m.face < 0 ? -1 : 1;
-    p.tilt = num(m.tilt, -2, 2);
-    p.cam = num(m.cam, 0, 1e7);
-    p.score = num(m.score, 0, 4e9) | 0;
-    p.dist = num(m.dist, 0, 1e7);
-    p.air = num(m.air, 0, 100) | 0;
-    p.zone = num(m.zone, 0, 255) | 0;
-    const e = this.extra.get(client.sessionId);
-    e.lastPos = Date.now();
-    while (p.score >= e.nextCharge) {
-      e.nextCharge += CHARGE_EVERY;
-      if (p.charges < MAX_CHARGES) p.charges++;
-    }
-  }
-
-  dead(client, m) {
-    const p = this.state.players.get(client.sessionId);
-    if (!p || this.state.phase !== 'play' || !p.alive) return;
-    if (m && typeof m.score === 'number') p.score = num(m.score, 0, 4e9) | 0;
-    if (m && typeof m.dist === 'number') p.dist = num(m.dist, 0, 1e7);
-    this.eliminate(client.sessionId, clean(m && m.reason, 20) || 'crash');
-    this.checkEnd();
   }
 
   eliminate(id, reason) {
@@ -241,7 +345,7 @@ export class BaseRoom extends Room {
   onEliminated() {}
 
   checkEnd() {
-    if (this.state.phase !== 'play' && this.state.phase !== 'countdown') return;
+    if (!this.running()) return;
     const alive = this.alive();
     if (alive.length > 1) return;
     const [wid, w] = alive[0] || [];
@@ -253,6 +357,7 @@ export class BaseRoom extends Room {
     const s = this.state;
     if (s.phase === 'over') return;
     if (this.countdown) { this.countdown.clear(); this.countdown = null; }
+    this.syncPlayers();
     s.phase = 'over';
     s.winner = winner;
     s.reason = reason;
@@ -289,11 +394,15 @@ export class BaseRoom extends Room {
     p.charges -= T.cost;
     e.lastTroll = now;
     ve.attacker = { id, t: now };
-    this.clientOf(target)?.send('trolled', { kind, from: p.name });
+    this.event(target, 'troll', { kind, from: p.name });
     client.send('trollSent', { kind, to: victim.name });
   }
 
-  bossHit() {}
+  skip(id, m) {
+    if (!this.running()) return;
+    if (m.die) this.event(id, 'die');
+  }
+
+  worldBossHit() {}
   virus() {}
-  skip() {}
 }

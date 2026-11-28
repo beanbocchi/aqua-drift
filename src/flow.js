@@ -1,9 +1,10 @@
 // Screen flow: menu → run → crash dialog → restart / menu, plus pause and sound toggles.
 import { CRASH_TITLES, CRASH_MSGS } from './config.js';
 import { G, hooks } from './state.js';
-import { V } from './view.js';
+import { V, setFixedWidth } from './view.js';
+import { SIM_W } from '../shared/run.js';
 import { resetRun } from './game.js';
-import { newFish } from './fish.js';
+import { netCrash } from './netsim.js';
 import { zoneByIdx } from './level.js';
 import { addText } from './effects.js';
 import { sfx, initAudio, isMuted, setMuted } from './audio.js';
@@ -46,22 +47,10 @@ const NET_TITLES = { duel: 'Duel!', royale: 'Battle Royale!', coop: 'Co-op!' };
 export function startNetRun(mode, seed, ms, zone = 0) {
   hush();
   G.mode = mode;
-  G.storm = 1;
   G.spectate = false;
-  G.ghosts = [];
+  setFixedWidth(SIM_W);
   begin(zone > 0 ? `Restored to zone ${zone + 1}` : NET_TITLES[mode], seed, zone);
   G.duelHold = ms / 1000;
-}
-
-export function respawnNet() {
-  if (G.mode !== 'coop' || !G.spectate || G.state !== 'play') return;
-  G.spectate = false;
-  G.fishes = [newFish()];
-  G.air = 1;
-  G.nr = { phase: '', t: 0 };
-  G.duelHold = 1.5;
-  addText(V.VW / 2, 260, 'System restored!', '#d9ffb0', 36, true);
-  sfx.power();
 }
 
 export function stopNetRun() {
@@ -71,15 +60,9 @@ export function stopNetRun() {
 
 export function crash(reason) {
   if (G.mode !== 'solo') {
-    if (G.mode === 'coop' || G.mode === 'royale') {
-      G.spectate = true;
-      G.fishes = [];
-      if (G.mode === 'royale' && G.boss) { G.boss.dead = true; G.boss = null; G.bossOrbs = []; }
-      Object.assign(G.net, { cam: G.camX, v: G.scrollV, at: performance.now() });
-    } else G.state = 'crashed';
-    sfx.fall();
-    G.shake = 14;
-    hooks.duelCrash(reason || 'crash');
+    netCrash();
+    Object.assign(G.net, { cam: G.camX, v: G.scrollV, at: performance.now() });
+    if (!G.replay) { sfx.fall(); G.shake = 14; }
     return;
   }
   G.state = 'crashed';
@@ -114,6 +97,7 @@ export function toMenu() {
   if (G.state === 'menu' || G.state === 'boot') return;
   G.state = 'menu';
   G.mode = 'solo';
+  setFixedWidth(0);
   G.ghosts = [];
   G.spectate = false;
   G.storm = 1;

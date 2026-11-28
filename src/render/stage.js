@@ -1,4 +1,4 @@
-import { Application, Container } from 'pixi.js';
+import { Application, Container, Graphics } from 'pixi.js';
 import { V } from '../view.js';
 
 export const app = new Application();
@@ -34,16 +34,27 @@ export function resizeStage() {
   layoutLayers();
 }
 
+const clip = new Graphics();
 function layoutLayers() {
   for (const l of [layers.ambient, layers.hud]) {
     l.scale.set(V.S);
-    l.position.set(0, V.OY);
+    l.position.set(V.OX, V.OY);
   }
   layers.world.scale.set(V.S);
+  if (V.OX > 0.5) {
+    clip.clear().rect(V.OX, 0, V.VW * V.S, V.H).fill(0xffffff);
+    if (!clip.parent) app.stage.addChild(clip);
+    layers.world.mask = clip;
+    layers.ambient.mask = clip;
+  } else {
+    layers.world.mask = null;
+    layers.ambient.mask = null;
+    if (clip.parent) clip.parent.removeChild(clip);
+  }
 }
 
 export function placeWorld(camX, sx, sy) {
-  layers.world.position.set((sx - camX) * V.S, V.OY + sy * V.S);
+  layers.world.position.set(V.OX + (sx - camX) * V.S, V.OY + sy * V.S);
 }
 
 export const renderFrame = () => app.render();

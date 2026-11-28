@@ -7,9 +7,8 @@ import {
 export class RoyaleRoom extends BaseRoom {
   mode = 'royale';
 
-  tick(dt) {
+  onTick(dt) {
     const s = this.state;
-    if (s.phase !== 'play') return;
     this.virusT = (this.virusT || 0) + dt;
     if (this.virusT >= VIRUS_EVERY) {
       this.virusT = 0;
@@ -19,7 +18,7 @@ export class RoyaleRoom extends BaseRoom {
     if (this.stormT < STORM_EVERY) return;
     this.stormT = 0;
     s.storm = Math.round((s.storm + STORM_STEP) * 100) / 100;
-    this.broadcast('storm', { storm: s.storm });
+    for (const id of s.players.keys()) this.event(id, 'storm', { s: s.storm });
     this.system(`Bandwidth upgrade! Everyone now scrolls at ${Math.round(s.storm * 100)}% speed.`);
   }
 
@@ -63,7 +62,7 @@ export class RoyaleRoom extends BaseRoom {
     e.lastVirusSent = now;
     ve.lastVirus = now;
     ve.attacker = { id, t: now };
-    this.clientOf(to)?.send('infected', { kind: V.id, from: p.name });
+    this.event(to, 'virus', { kind: V.id, from: p.name });
     client.send('virusSent', { kind: V.id, to: victim.name });
   }
 }

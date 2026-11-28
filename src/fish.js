@@ -28,7 +28,7 @@ export function normalizeSpeed(f) {
 }
 
 const breakable = (o) => o.type === 'brick' || o.type === 'popup';
-const ceiling = () => viewTop() + (G.fx.toolbar > 0 ? TOOLBAR_H : 0);
+const ceiling = () => (G.mode === 'solo' ? viewTop() : 0) + (G.fx.toolbar > 0 ? TOOLBAR_H : 0);
 
 /** Pure circle-vs-rect test. Returns the contact or null; never mutates. */
 function contact(f, o) {

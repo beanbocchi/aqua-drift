@@ -3,3 +3,4 @@ dist/
 *.zip
 .playwright-mcp/
 bundle/
+server/sim/

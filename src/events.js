@@ -1,6 +1,6 @@
 // Random troll events (nudges, jumpers, a frozen scrollbar, floods) and the toilet warp.
 import { VH, FLOOD_H, ZONES, NUDGERS } from './config.js';
-import { G, primary } from './state.js';
+import { G, primary, sr, srand, sweighted } from './state.js';
 import { V } from './view.js';
 import { extendLevel, offY, zoneAt } from './level.js';
 import { addScore } from './scoring.js';
@@ -19,24 +19,32 @@ export function updateEvents(dt) {
   if (!f || !f.launched || G.flush) return;
   G.eventT -= dt;
   if (G.eventT > 0) return;
-  G.eventT = (rand(13, 24) - Math.min(7, G.runDistance / 2500)) * (G.mod.events || 1);
+  G.eventT = (srand(13, 24) - Math.min(7, G.runDistance / 2500)) * (G.mod.events || 1);
   const metres = G.runDistance / 10;
   const house = inHouse();
   const pool = [['jumper', house ? 6 : 4], ['nudge', 3]];
   if (metres > 120 && !G.nr.phase) pool.push(['notresp', 2]);
   if (metres > 60 && G.flood.t <= 0) pool.push(['flood', house ? 6 : 2]);
-  if (!triggerEvent(pickWeighted(pool))) G.eventT = 1.5;
+  if (!triggerEvent(sweighted(pool))) G.eventT = 1.5;
 }
 
 /** Returns false when the moment is wrong and the scheduler should retry soon. */
+export function runLater() {
+  if (!G.later.length) return;
+  const due = G.later.filter((l) => l.at <= G.wt);
+  if (!due.length) return;
+  G.later = G.later.filter((l) => l.at > G.wt);
+  for (const l of due) if (l.k === 'jumper' && G.level) spawnJumper(l.a);
+}
+
 export function triggerEvent(kind) {
   const f = primary();
   switch (kind) {
     case 'nudge': nudge(); return true;
     case 'jumper': {
       const fishy = inHouse();
-      const n = fishy ? 3 : 1 + (Math.random() < 0.35 ? 1 : 0);
-      for (let i = 0; i < n; i++) setTimeout(() => G.level && spawnJumper(fishy ? 'fish' : 'dolphin'), i * 380);
+      const n = fishy ? 3 : 1 + (sr() < 0.35 ? 1 : 0);
+      for (let i = 0; i < n; i++) G.later.push({ at: G.wt + i * 0.38, k: 'jumper', a: fishy ? 'fish' : 'dolphin' });
       say(fishy ? 'jumper' : 'dolphin', { cooldown: 25000 });
       return true;
     }
@@ -62,7 +70,7 @@ function nudge() {
   nudgeScreen();
   G.shake = Math.max(G.shake, 10);
   for (const f of G.fishes) {
-    const a = Math.atan2(f.vy, f.vx) + rand(-0.5, 0.5);
+    const a = Math.atan2(f.vy, f.vx) + srand(-0.5, 0.5);
     f.vx = Math.cos(a) * f.speed; f.vy = Math.sin(a) * f.speed;
   }
   say('nudge', { cooldown: 40000 });
@@ -70,12 +78,12 @@ function nudge() {
 
 // ---------- Dolphins and jumping fish ----------
 export function spawnJumper(kind) {
-  const dir = Math.random() < 0.5 ? -1 : 1;
-  const x = G.camX + V.VW * (dir > 0 ? rand(0.12, 0.45) : rand(0.55, 0.88));
+  const dir = sr() < 0.5 ? -1 : 1;
+  const x = G.camX + V.VW * (dir > 0 ? srand(0.12, 0.45) : srand(0.55, 0.88));
   const fishy = kind === 'fish';
   G.level.jumpers.push({
-    kind, x, y: VH + 50, vx: dir * rand(140, 230), vy: -rand(820, 960),
-    r: fishy ? 26 : 34, cd: 0, splashed: false, flap: Math.random() * TAU,
+    kind, x, y: VH + 50, vx: dir * srand(140, 230), vy: -srand(820, 960),
+    r: fishy ? 26 : 34, cd: 0, splashed: false, flap: sr() * TAU,
   });
   burst(x, VH - 30, 14, ['#ffffff', '#cdefff'], 'bubble');
   sfx.splash();

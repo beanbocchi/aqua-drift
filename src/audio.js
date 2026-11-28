@@ -1,8 +1,11 @@
 import { musicReady, initMusic, updateMusic, setMusicVolume, setMuffled, playCustomFile } from './music.js';
-import { initSfx, setSfxVolume, sfx } from './sfx.js';
+import { initSfx, setSfxVolume, sfx as raw } from './sfx.js';
 import { store } from './util.js';
+import { G } from './state.js';
 
-export { sfx, musicReady };
+const quiet = () => {};
+export const sfx = new Proxy(raw, { get: (t, k) => (G.replay ? quiet : t[k]) });
+export { musicReady };
 
 const SFX_VOLUME = 0.6;
 const MUSIC_VOLUME = 0.32;

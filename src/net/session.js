@@ -3,16 +3,19 @@ import {
   TROLLS, TARGETS, trollById, MAX_CHARGES, NAME_MAX, CODE_LEN, CODE_CHARS, AVATARS, DEFAULT_PORT, PUBLIC_SERVER,
   MODES, modeByLetter, KO_CHARGES, VIRUS, virusById, VIRUS_MAX,
 } from '../../shared/duel.js';
-import { ZONE_COUNT } from '../../shared/run.js';
+import { ZONE_COUNT, SIM_DT } from '../../shared/run.js';
+import { TICK_MS, SEND_EVERY, packBatch, idleInput } from '../../shared/netcode.js';
 import { FISH_R } from '../config.js';
 import { G, hooks } from '../state.js';
 import { V } from '../view.js';
-import { startNetRun, stopNetRun, respawnNet, toMenu } from '../flow.js';
+import { startNetRun, stopNetRun, toMenu } from '../flow.js';
 import { remoteBossHit } from '../boss.js';
+import { simStep } from '../game.js';
+import { queueEvent, applyNetEvent, summary, restoreWorld } from '../netsim.js';
 import { showOverlay } from '../ui.js';
 import { addText } from '../effects.js';
 import { toast } from '../toast.js';
-import { applyTroll, applyVirus, clearTrolls, fileOpen, declineFile } from './trolls.js';
+import { trollUi, virusUi, lobbyNudge, syncFile, clearTrolls, fileOpen, declineFile } from './trolls.js';
 import { initAudio, sfx } from '../audio.js';
 import { store } from '../util.js';
 
@@ -35,7 +38,7 @@ const profile = {
   mode: MODES[store.get('aquaDrift.mode', 'duel')] ? store.get('aquaDrift.mode', 'duel') : 'duel',
 };
 let client = null, room = null, leaving = false, busy = false;
-let lastPhase = '', sendT = 0, goT = 0, rosterT = 0, wasAlive = true, koBy = '', watchId = null, introT = 0;
+let lastPhase = '', goT = 0, rosterT = 0, wasAlive = true, koBy = '', watchId = null, introT = 0;
 const ghostMap = new Map();
 
 export function serverUrl() {
@@ -183,9 +186,11 @@ function bindRoom() {
   room.onStateChange(onState);
   room.onMessage('chat', logLine);
   room.onMessage('countdown', startCountdown);
-  room.onMessage('trolled', (m) => { applyTroll(m.kind, m.from); if (G.mode === 'royale') feedLine(`${m.from} → you: ${trollById(m.kind).label}`, 'bad'); });
+  room.onMessage('nudged', (m) => lobbyNudge(m.from));
+  room.onMessage('ev', onEvent);
+  room.onMessage('snap', onSnap);
+  room.onMessage('world', (m) => restore(m.s));
   room.onMessage('trollSent', (m) => { fired(m.kind); if (G.mode === 'royale') feedLine(`You → ${m.to}: ${trollById(m.kind).label}`, 'me'); });
-  room.onMessage('infected', (m) => { applyVirus(m.kind, m.from); feedLine(`☣ ${m.from} → you: ${virusById(m.kind).label}`, 'bad'); });
   room.onMessage('virusSent', (m) => { fired(m.kind); feedLine(`☣ You → ${m.to}: ${virusById(m.kind).label}`, 'me'); });
   room.onMessage('virusDenied', (m) => {
     sfx.wall();
@@ -197,15 +202,9 @@ function bindRoom() {
   });
   room.onMessage('moveTo', moveTo);
   room.onMessage('ko', onKo);
-  room.onMessage('storm', ({ storm }) => {
-    G.storm = storm;
-    toast('Bandwidth upgrade', `Everyone now scrolls at ${Math.round(storm * 100)}% speed`, 'bad');
-  });
-  room.onMessage('respawn', () => respawnNet());
   room.onMessage('bossHit', remoteBossHit);
-  room.onMessage('bossDown', ({ by }) => { if (by !== profile.name) addText(V.VW / 2, 280, `${by} closed it!`, '#ffffff', 24, true); });
   room.onDrop(() => status('Connection lost. Reconnecting…'));
-  room.onReconnect(() => status('Reconnected.', true));
+  room.onReconnect(() => { status('Reconnected.', true); askResync(0); });
   room.onLeave(() => {
     const was = leaving;
     room = null;
@@ -261,6 +260,7 @@ function onState(s) {
     const prev = lastPhase;
     lastPhase = s.phase;
     if (s.phase === 'over' && online()) {
+      stopWorlds();
       stopNetRun();
       clearTrolls();
       setTimeout(() => { if (room && room.state.phase === 'over') showOverlay('msn'); }, 900);
@@ -275,8 +275,6 @@ function onState(s) {
     wasAlive = me.alive;
   } else wasAlive = true;
   if (s.mode === 'royale' && G.spectate) follow(s);
-  if (s.mode === 'royale') G.storm = s.storm;
-  if (s.mode === 'coop') syncNet(s);
   syncGhosts(s);
   renderRoom(s);
 }
@@ -349,11 +347,110 @@ function renderVirus(me) {
   document.querySelectorAll('#virusBar .troll[data-v]').forEach((b) => { b.disabled = me.energy < virusById(b.dataset.v).cost; });
 }
 
-function syncNet(s) {
-  const n = G.net;
-  if (n.cam !== s.cam || n.v !== s.scrollV) { n.cam = s.cam; n.v = s.scrollV; n.at = performance.now(); }
-  n.cleared = s.cleared;
-  Object.assign(n.boss, { active: s.boss.active, hp: s.boss.hp, maxHp: s.boss.maxHp, target: s.boss.target });
+// ---------- Server worlds: send inputs, apply scheduled events, correct on divergence ----------
+let netOn = false, netT0 = 0, pending = [], pendingN = 0, resyncAt = 0;
+const inputs = new Map(), sums = new Map();
+
+/** The tick this client's world should be at now, or -1 outside an online run. */
+export function netWant(now) { return netOn && G.state === 'play' ? (now - netT0) / TICK_MS : -1; }
+
+export function netBeforeTick() {
+  if (!netOn || !room || G.state !== 'play') return;
+  if (!pending.length) pendingN = G.tick;
+  inputs.set(G.tick, G.in);
+  pending.push(G.in);
+  if (pending.length >= SEND_EVERY) flushInputs();
+}
+
+function flushInputs() {
+  if (room && pending.length) room.send('in', { n: pendingN, d: packBatch(pending) });
+  pending = [];
+}
+
+export function netAfterTick() {
+  if (!netOn) return;
+  sums.set(G.tick, summary().join());
+  sums.delete(G.tick - 400);
+  inputs.delete(G.tick - 700);
+}
+
+function askResync(late) {
+  const now = performance.now();
+  if (!room || now - resyncAt < 450) return;
+  resyncAt = now;
+  room.send('resync', late ? { late } : {});
+}
+
+const netLog = (...a) => { const l = G.net.log || (G.net.log = []); if (l.length < 50) l.push(a.join(' ')); };
+
+function onEvent(ev) {
+  if (!netOn) return;
+  if (ev.t > G.tick) { queueEvent(ev); return; }
+  applyNetEvent(ev.k, ev.d || {});
+  netLog('late', ev.k, ev.t, G.tick);
+  askResync(G.tick - ev.t + 1);
+}
+
+function onSnap(s) {
+  if (!netOn || !Array.isArray(s)) return;
+  const t = s[0];
+  if (t > G.tick) { askResync(0); netLog('ahead', t, G.tick); return; }
+  const mine = sums.get(t);
+  if (mine !== undefined && mine !== s.join()) { askResync(0); netLog('diff', s.join(), mine); }
+}
+
+/** Take the server's world and fast-forward it through our own inputs since then. */
+function restore(json) {
+  if (!netOn || typeof json !== 'string') return;
+  const target = G.tick;
+  const f = G.fishes[0];
+  const before = f ? [f.x, f.y] : null;
+  restoreWorld(json);
+  G.net.fixes = (G.net.fixes || 0) + 1;
+  G.replay = true;
+  let last = null;
+  try {
+    while (G.tick < target) {
+      last = inputs.get(G.tick) || idleInput(last);
+      G.in = last;
+      simStep(SIM_DT);
+      sums.set(G.tick, summary().join());
+    }
+  } finally { G.replay = false; }
+  if (pending.length && pendingN < G.tick) {
+    const drop = G.tick - pendingN;
+    pending = pending.slice(drop);
+    pendingN = G.tick;
+  }
+  const g = G.fishes[0];
+  if (before && g) { G.net.dx = before[0] - g.x; G.net.dy = before[1] - g.y; }
+}
+
+function startWorlds() {
+  netOn = true;
+  netT0 = performance.now();
+  pending = [];
+  inputs.clear();
+  sums.clear();
+}
+
+function stopWorlds() {
+  netOn = false;
+  pending = [];
+}
+
+function netUi(k, d) {
+  if (k === 'troll') {
+    trollUi(d.kind, d.from);
+    if (G.mode === 'royale') feedLine(`${d.from} → you: ${trollById(d.kind).label}`, 'bad');
+  } else if (k === 'virus') {
+    virusUi(d.kind, d.from);
+    feedLine(`☣ ${d.from} → you: ${virusById(d.kind).label}`, 'bad');
+  } else if (k === 'storm') {
+    toast('Bandwidth upgrade', `Everyone now scrolls at ${Math.round(d.s * 100)}% speed`, 'bad');
+  } else if (k === 'bossDown') {
+    if (d.by && d.by !== profile.name) addText(V.VW / 2, 280, `${d.by} closed it!`, '#ffffff', 24, true);
+  }
 }
 
 function syncGhosts(s) {
@@ -499,10 +596,9 @@ function startCountdown({ ms, seed, zone }) {
   G.ghosts = [];
   feed.innerHTML = '';
   startNetRun(roomMode(), seed, ms, zone || 0);
-  if (G.mode === 'coop') Object.assign(G.net, { cam: G.camX, v: 0, at: performance.now(), cleared: (zone || 0) - 1 });
+  startWorlds();
   showOverlay(null);
   goT = 0;
-  sendT = 0;
   wasAlive = true;
 }
 
@@ -650,15 +746,10 @@ export function updateSession(dt) {
     g.vx = (nx - g.x) / Math.max(dt, 1e-3); g.vy = (ny - g.y) / Math.max(dt, 1e-3);
     g.x = nx; g.y = ny;
   }
-  if (room && G.state === 'play' && !G.spectate && G.duelHold <= 0 && (sendT -= dt) <= 0) {
-    sendT = 1 / 12;
-    const f = G.fishes[0];
-    if (f) {
-      room.send('pos', {
-        x: Math.round(f.x), y: Math.round(f.y), face: f.face, tilt: +f.tilt.toFixed(2), cam: Math.round(G.camX),
-        score: G.score, dist: Math.round(G.runDistance), air: Math.round(G.air * 100), zone: G.zoneIdx,
-      });
-    }
+  syncFile();
+  if (G.mode === 'coop' && G.boss && room && room.state.boss.active && room.state.boss.zone === G.boss.lvl) {
+    const b = room.state.boss;
+    Object.assign(G.boss, { hp: b.hp, maxHp: b.maxHp, target: b.target });
   }
   updateHudDom(dt);
 }
@@ -666,6 +757,7 @@ export function updateSession(dt) {
 function endSession(msg) {
   const inRun = online();
   room = null;
+  stopWorlds();
   ghostMap.clear();
   G.ghosts = [];
   clearTrolls();
@@ -676,6 +768,7 @@ function endSession(msg) {
 }
 
 export async function leaveSession() {
+  stopWorlds();
   if (room) {
     leaving = true;
     const r = room;
@@ -691,10 +784,7 @@ export async function leaveSession() {
 }
 
 export function bindSession() {
-  hooks.duelCrash = (reason) => {
-    if (room) room.send('dead', { score: G.score, dist: Math.round(G.runDistance), reason });
-  };
-  hooks.bossHit = (i) => { if (room) room.send('bossHit', { i }); };
+  hooks.netUi = netUi;
   buildTrollBar();
   buildVirusBar();
   $('duelBtn').addEventListener('click', () => openMessenger());
@@ -738,6 +828,8 @@ export function bindSession() {
     if (e.key === 't' || e.key === 'T') { if (virus) cycleWatch(); else cycleTarget(); e.preventDefault(); }
   }, { capture: true });
 }
+
+export const debugRoom = () => room;
 
 export function pendingRoomCode() {
   const c = (new URLSearchParams(location.search).get('room') || '').toUpperCase();

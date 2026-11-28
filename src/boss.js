@@ -1,5 +1,5 @@
 import { VH, ZONE_LEN, ZONES, PADDLE_Y, AIR_GAIN } from './config.js';
-import { G, hooks } from './state.js';
+import { G, hooks, sr, srand } from './state.js';
 import { V } from './view.js';
 import { addScore, addAir } from './scoring.js';
 import { spawnCapsule, spawnAir, zoneByIdx } from './level.js';
@@ -20,19 +20,11 @@ const coop = () => G.mode === 'coop';
 
 export const bossStop = () => (G.bossCleared < G.zoneIdx ? (coop() ? bossGate(G.zoneIdx) : (G.zoneIdx + 1) * ZONE_LEN - V.VW - 60) : Infinity);
 
-function syncNetBoss() {
-  const b = G.net.boss;
-  G.bossCleared = Math.max(G.bossCleared, G.net.cleared);
-  if (!b.active) {
-    if (G.boss) {
-      if (G.net.cleared >= G.boss.lvl) defeat(G.boss);
-      else { G.boss.dead = true; G.boss = null; G.bossOrbs = []; }
-    }
-    return false;
-  }
-  if (!G.boss) spawn();
-  Object.assign(G.boss, { hp: b.hp, maxHp: b.maxHp, target: b.target });
-  return true;
+/** Co-op: the server says the team closed this zone's dialog. */
+export function netBossDown(z) {
+  if (G.bossCleared >= z) return;
+  if (G.boss && G.boss.lvl === z) defeat(G.boss);
+  else G.bossCleared = z;
 }
 
 export function remoteBossHit(m) {
@@ -58,10 +50,8 @@ function spawn() {
 }
 
 export function updateBoss(dt) {
-  if (coop()) { if (!syncNetBoss()) return; } else {
-    if (G.camX < bossStop() - 1) return;
-    if (!G.boss) spawn();
-  }
+  if (G.camX < bossStop() - 1) return;
+  if (!G.boss) spawn();
   const o = G.boss;
   o.t += dt;
   o.flash = Math.max(0, o.flash - dt * 4);
@@ -73,8 +63,8 @@ export function updateBoss(dt) {
 
   if (k >= 1 && (o.orbT -= dt) <= 0) {
     o.orbT = Math.max(1.1, 2.8 - o.lvl * 0.25);
-    const sx = o.x + BOSS_W / 2 + rand(-140, 140), sy = o.y + BOSS_H;
-    const tx = G.camX + G.paddle.x + G.paddle.w / 2 + rand(-50, 50);
+    const sx = o.x + BOSS_W / 2 + srand(-140, 140), sy = o.y + BOSS_H;
+    const tx = G.camX + G.paddle.x + G.paddle.w / 2 + srand(-50, 50);
     const a = Math.atan2(PADDLE_Y - sy, tx - sx), sp = 230 + o.lvl * 25;
     G.bossOrbs.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 15, t: 0 });
     sfx.orb();
@@ -109,12 +99,13 @@ export function hitBoss(o, c) {
   const i = [0, 1, 2].find((k) => c.cx >= o.x + btnX(k) - 8 && c.cx <= o.x + btnX(k) + BTN_W + 8);
   if (c.cy < c.oy + o.h - 2 || i === undefined) { sfx.ding(); return; }
   const crit = i === o.target;
-  if (coop()) hooks.bossHit(i);
+  const team = coop();
+  if (team) hooks.bossHit(i);
   else o.hp = Math.max(0, o.hp - (crit ? 3 : 1));
   o.flash = 1;
-  addAir(crit ? AIR_GAIN.bossHit * 3 : AIR_GAIN.bossHit);
-  if (crit) spawnAir(c.cx, c.cy + 20);
-  const pts = addScore(crit ? 300 : 100);
+  addAir(team ? AIR_GAIN.bossHit * 2 : crit ? AIR_GAIN.bossHit * 3 : AIR_GAIN.bossHit);
+  if (crit && !team) spawnAir(c.cx, c.cy + 20);
+  const pts = addScore(team ? 150 : crit ? 300 : 100);
   addText(c.cx, c.cy + 50, crit ? `${o.B.buttons[i]}! Critical +${pts}` : `${o.B.buttons[i]} +${pts}`, crit ? '#fff2a0' : '#ffffff', crit ? 28 : 22);
   burst(c.cx, c.cy, crit ? 26 : 12, ['#ffffff', '#cfefff', '#8fd8ff'], 'shard');
   sfx.close();
@@ -122,7 +113,7 @@ export function hitBoss(o, c) {
   if (coop()) return;
   if (crit) {
     let n = i;
-    while (n === i) n = (Math.random() * 3) | 0;
+    while (n === i) n = (sr() * 3) | 0;
     o.target = n;
   }
   if (o.hp <= 0) defeat(o);

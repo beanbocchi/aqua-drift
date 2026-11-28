@@ -13,6 +13,7 @@ WORKDIR /app/server
 COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY server/src ./src
+COPY --from=web /app/server/sim ./sim
 COPY shared /app/shared
 COPY --from=web /app/dist /app/web
 ENV NODE_ENV=production PORT=6767 WEB_DIR=/app/web

@@ -3,33 +3,35 @@ import { PADDLE_W } from './config.js';
 import { store } from './util.js';
 
 export const freshFx = () => ({ wide: 0, slow: 0, shield: 0, magnet: 0, pierce: 0, tiny: 0, toolbar: 0, reverse: 0 });
+export const freshInput = () => ({ dir: 0, drag: 0, px: 0, py: 0, moved: 0, launch: 0, dec: 0, acc: 0 });
 
-export const G = {
+export const freshWorld = () => ({
   state: 'boot',              // boot | menu | play | paused | crashed
   mode: 'solo',               // solo | duel | royale | coop
   duelHold: 0,                // online countdown before the auto-launch
-  ghosts: [],                 // other players' fish
-  spectate: false,            // co-op: crashed, waiting for a restore
+  spectate: false,            // online: crashed, watching / waiting for a restore
   storm: 1,
-  net: { cam: 0, v: 0, at: 0, cleared: -1, boss: { active: false, hp: 0, maxHp: 0, target: 1 } },
-  t: 0,                       // real time
+  tick: 0,
+  rng: Math.random,           // world randomness; seeded per run
+  in: freshInput(),           // this tick's input
+  later: [],                  // scheduled world actions
+  evq: [],                    // server events waiting for their tick
+  fileT: 0,                   // incoming "Send file" troll, seconds until it auto-accepts
+  t: 0,                       // run time
   wt: 0,                      // world time (slowed by Aero Peek)
   score: 0,
-  best: store.get('aquaDrift.best', 0),
-  runBest0: 0,                // best score when the run began
   combo: 0,
+  comboT: 0,
+  airHits: 0,
   runDistance: 0,
   runStartX: 0,
   level: null,
   camX: 0,
+  scrollV: 0,
+  aim: -1.25,
   paddle: { x: 400, w: PADDLE_W, glow: 0, v: 0 },
   platformLocked: true,
   fishes: [],                 // fishes[0] is the one the camera follows
-  particles: [],
-  texts: [],
-  ambientBubbles: [],
-  decor: [],                  // menu-only jumping dolphins
-  shake: 0,
   fx: freshFx(),
   nr: { phase: '', t: 0 },    // "Not Responding" troll: '' | warn | frozen
   flush: null,                // toilet warp animation
@@ -38,10 +40,9 @@ export const G = {
   zoneIdx: 0,
   zoneOrder: [0, 1, 2, 3, 4],
   seed: 0,
-  checkpoint: null,
-  restores: 0,
   mod: {},
   air: 1,
+  airDropT: 8,
   airWarn: 0,
   wind: 0,
   gust: { phase: 'calm', t: 4, dir: 1 },
@@ -49,11 +50,40 @@ export const G = {
   bossOrbs: [],
   bossCleared: -1,
   runButterflies: 0,
+});
+
+export const SIM_KEYS = Object.keys(freshWorld());
+
+export const G = {
+  ...freshWorld(),
+  ghosts: [],                 // other players' fish
+  net: { cam: 0, v: 0, at: 0, boss: { hp: 0, maxHp: 0, target: 1 } },
+  replay: false,              // re-simulating after a server correction: no sound or effects
+  best: store.get('aquaDrift.best', 0),
+  runBest0: 0,                // best score when the run began
+  checkpoint: null,
+  restores: 0,
+  particles: [],
+  texts: [],
+  ambientBubbles: [],
+  decor: [],                  // menu-only jumping dolphins
+  shake: 0,
   keys: new Set(),
   pointer: { x: 0, y: 0, seen: false, moved: false, drag: false },
 };
 
 export const primary = () => G.fishes[0] || null;
 
+/** World randomness: seeded per run so the server and every client agree. */
+export const sr = () => G.rng();
+export const srand = (a, b) => a + G.rng() * (b - a);
+export function sweighted(pool) {
+  let sum = 0;
+  for (const [, w] of pool) sum += w;
+  let r = G.rng() * sum;
+  for (const [k, w] of pool) if ((r -= w) <= 0) return k;
+  return pool[0][0];
+}
+
 /** Late-bound callbacks so game logic never imports the flow/UI layer. */
-export const hooks = { crash() {}, duelCrash() {}, bossHit() {} };
+export const hooks = { crash() {}, bossHit() {}, netUi() {} };
