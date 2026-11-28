@@ -1,8 +1,8 @@
 # Image credits
 
 All images are existing royalty-free photos. None were generated. They were only
-resized or cropped, and the fish photo's plain white background was removed so it
-has transparency. Everything else (glass, gloss, light rays and the scrollbar
+resized or cropped, and the fish photos' plain white backgrounds were removed so they
+have transparency (some were also mirrored to face right). Everything else (glass, gloss, light rays and the scrollbar
 platform) is drawn live in code.
 
 | File | Source | License |
@@ -16,6 +16,16 @@ platform) is drawn live in code.
 | `assets/aurora.jpg` | "Polarlicht", U.S. Air Force photo by Senior Airman Joshua Strang, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Polarlicht.jpg | Public domain |
 | `assets/earth.jpg` | "Earth's thin blue atmosphere traces the planet's horizon above the Pacific Ocean (iss074e0089803)", NASA Johnson Space Center, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Earth%27s_thin_blue_atmosphere_traces_the_planet%27s_horizon_above_the_Pacific_Ocean_(iss074e0089803).jpg | Public domain |
 | `assets/butterfly.png` | *Charaxes alticola* museum specimen, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Charaxes_alticola.jpg | CC0 |
+| `assets/fish-puffer.png` | *Canthigaster rostrata*, inflated, Smithsonian Institution, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Canthigaster_rostrata_inflated_SI.jpg | No known copyright restrictions |
+| `assets/fish-sword.png` | *Xiphias gladius* illustration, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Xiphias_gladius1.jpg | Public domain |
+| `assets/fish-cherub.png` | *Centropyge argi*, from Williams et al., PLOS ONE (2010), Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Centropyge_argi_-_pone.0010676.g102.png | CC BY 2.5 |
+| `assets/fish-goldie.png` | *Holacanthus tricolor*, from Williams et al., PLOS ONE (2010), Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Holacanthus_tricolor_-_pone.0010676.g103.png | CC BY 2.5 |
+| `assets/aero-lagoon.jpg` | "Underwater" by Romain Guy, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Underwater_(52090559189).jpg | CC0 |
+| `assets/aero-room.jpg` | "White minimal interior (Unsplash)" by Breather, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:White_minimal_interior_(Unsplash).jpg | CC0 |
+| `assets/aero-hills.jpg` | "Rising Cloud" by Marsel Minga, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Mm00a_1004_Rising_Cloud_(77011239).jpeg | CC0 |
+| `assets/aero-sky.jpg` | "Fluffy Clouds" by Almapayokels, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Fluffy_Clouds.jpg | CC0 |
+| `assets/aero-drops.jpg` | "Dew on a thin leaf in macro (Unsplash)" by Jono Hislop, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Dew_on_a_thin_leaf_in_macro_(Unsplash).jpg | CC0 |
+| `assets/aero-orbit.jpg` | Earth's limb above the Pacific (iss064e006316), NASA, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Iss064e006316_(Nov_21,_2020)_---_Earth%27s_limb,_or_horizon,_is_pictured_from_the_International_Space_Station_as_it_orbited_above_the_Pacific_Ocean_off_the_coast_of_Chile.jpg | Public domain |
 
 ## Special thanks
 

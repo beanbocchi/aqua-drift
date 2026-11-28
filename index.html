@@ -26,6 +26,7 @@
   <button id="pauseBtn" class="glass icon-btn" aria-label="Pause game" title="Pause (P)">Pause</button>
   <button id="muteBtn" class="glass icon-btn" aria-label="Toggle sound" title="Sound (M)">Sound</button>
   <button id="swimBtn" class="glass swim-btn" aria-label="Launch">Launch</button>
+  <button id="abilityBtn" class="glass ability-btn" title="Fish ability (E or right click)"><img class="ab-fish" alt=""><span class="ab-name"></span><kbd>E</kbd><i class="ab-cd"></i></button>
   <div id="duelHud" class="hidden">
     <div class="glass panel opp">
       <div class="dp" id="oppDp"></div>
@@ -88,6 +89,7 @@
         <div class="msn-info" id="msnInfo"></div>
         <div class="msn-result" id="msnResult"></div>
         <div class="msn-contacts" id="msnContacts"></div>
+        <div class="fish-pick compact" role="radiogroup" aria-label="Choose your fish"></div>
         <div class="msn-log" id="msnLog" aria-live="polite"></div>
         <form class="msn-send" id="msnForm"><input id="msnInput" maxlength="160" placeholder="Type a message…" autocomplete="off" aria-label="Message"><button class="win-btn">Send</button></form>
         <div class="win-actions">
@@ -113,13 +115,16 @@
       <button class="glass pill-btn" id="achBtn">Achievements <b id="achCount">0/0</b></button>
       <label class="glass pill-btn" title="Play an audio or video file from your computer instead of the built-in theme">My music<input type="file" id="musicFile" accept="audio/*,video/mp4,video/webm" hidden></label>
     </div>
-    <div class="howto">
+    <div class="fish-pick" role="radiogroup" aria-label="Choose your fish"></div>
+    <div class="fish-info"></div>
+    <details class="howto" id="howto">
+      <summary>How to play</summary>
       <div><b>A D / ← →</b> move the scrollbar · don't let the bubble fall through</div>
-      <div><b>Click / Space</b> to <b>launch</b>, then keep the bubble up with the scrollbar. Grab <b>pearls</b> for air and break things back-to-back for a <b>combo</b></div>
+      <div><b>Click / Space</b> to <b>launch</b>. Catch falling <b>O₂ bubbles</b> with the scrollbar for air · <b>E</b> uses your fish's ability</div>
       <div>Catch falling <b>capsules</b> with the scrollbar. Avoid the ones that say <b class="bad">FREE!!</b></div>
       <div>Hit a pop-up's red <b>X</b> to close it instantly · touch the <b>golden toilet</b> to warp</div>
       <div><b>P</b> pause · <b>M</b> sound · online, <b>1–5</b> troll and <b>T</b> picks who to troll</div>
-    </div>
+    </details>
     <p class="best">Best: <span id="bestMenu">0</span></p>
     <p class="thanks">Special thanks to Đậu Văn Đăng Khoa for supporting me with his toilet</p>
   </div>
@@ -136,6 +141,15 @@
   </div>
 </div>
 
+<div id="bsod" class="hidden" role="alert">
+  <p>A problem has been detected and AquaOS has been shut down to prevent damage to your fish.</p>
+  <p id="bsodCode">FISH_OUT_OF_WATER</p>
+  <p>If this is the first time you've seen this Stop error screen, restart your bubble. If this screen appears again, follow these steps:</p>
+  <p>Check to make sure any new pearls are properly collected. Disable BIOS memory options such as caching or shadowing. Do not feed the fish after midnight.</p>
+  <p>Technical information:</p>
+  <p>*** STOP: 0x0000F15H (0xB0BB1E5, 0x00000A1R, 0xDEADF15H, 0x00000000)</p>
+  <p class="bsod-dump">Beginning dump of physical memory… <span id="bsodPct">0</span>%</p>
+</div>
 <div id="crash" class="overlay hidden">
   <div class="win" role="dialog" aria-labelledby="crashTitle">
     <div class="win-title"><span>Aqua Drift</span><button class="win-x" id="crashX" aria-label="Close to main menu">✕</button></div>

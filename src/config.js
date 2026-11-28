@@ -59,10 +59,11 @@ export const POWER = {
   reverse: { label: 'cute_fish.exe', msg: 'Controls reversed lol', color: '#ff7a1a', dur: 4, troll: true },
   air:     { label: 'Air bubble', msg: '+Air', color: '#5fd8ff', dur: 0 },
   toolbar: { label: 'Fish Toolbar', msg: 'Fish Toolbar installed', color: '#ff7a1a', dur: 12, troll: true },
+  p2p:     { label: 'free_song.mp3', msg: 'Downloading free_song.mp3…', color: '#3aa83a', dur: 0 },
 };
 export const CAPSULE_POOL = [
   ['multi', 3], ['wide', 3], ['slow', 2], ['shield', 2], ['magnet', 2], ['pierce', 2],
-  ['shake', 1.4], ['tiny', 2.2], ['toolbar', 2],
+  ['shake', 1.4], ['tiny', 2.2], ['toolbar', 2], ['p2p', 1.6],
 ];
 
 export const POPUPS = [
@@ -131,6 +132,11 @@ export const LINES = {
   jumper: ['and not to mention the gorgeous fishes jumping around and splashing,'],
   notresp: ['oh my god, the scrollbar is not responding. just like the good old days.'],
   flush: ['wow, look at this beautiful frutiger aero toilet.'],
+  dlreal: ['you found the real download button. legends say it was never found again.'],
+  dlfake: ['that was not the download button. it never is.', 'man, fake download buttons. my childhood.'],
+  scan: ['your pc has (1,337) issues. who could have seen this coming.'],
+  monkey: ['you punched the monkey. claim your $20 prize never.'],
+  adware: ['congratulations, your browser now has three more toolbars.'],
   flood: ['the wonderful water covering the ground,'],
   combo: ['frutiger aero is so awesome man'],
   nudge: ['man, nudges. my childhood.'],
@@ -195,3 +201,35 @@ export const BOOT_LINES = [
   'Applying gloss…',
   '99%… almost…',
 ];
+
+// Fish classes: a passive trade-off plus one active ability (E). Numbers tuned with test/balance.mjs.
+export const FISH = {
+  electra: {
+    name: 'Electra', role: 'All-rounder', r: 33, speed: 1, drain: 1, air: 1, score: 1, caps: 1, luck: 0,
+    pro: 'No weak spots', con: 'No strong spots',
+    ab: 'hover', cd: 12, dur: 1.0, abName: 'Bubble Brake', abDesc: 'Your fish nearly stops for a second so the scrollbar can catch up',
+  },
+  puffer: {
+    name: 'Puffer', role: 'Tank', r: 33, speed: 0.88, drain: 1.06, air: 1, score: 1, caps: 1, luck: 0,
+    pro: 'Slow, steady bubble: easy to read', con: 'Breathes 6% faster',
+    ab: 'puff', cd: 14, dur: 0, abName: 'Puff', abDesc: 'Shatters every pane of glass around the bubble',
+  },
+  sword: {
+    name: 'Swordfish', role: 'Striker', r: 32, speed: 1.03, drain: 1, air: 1, score: 1.28, caps: 1, luck: 0,
+    pro: '+28% score', con: 'Small, fast bubble: hard to catch',
+    ab: 'dash', cd: 8, dur: 0.6, abName: 'Dash', abDesc: 'Charges ahead, piercing every pane in the way',
+  },
+  cherub: {
+    name: 'Cherub', role: 'Breather', r: 33, speed: 1, drain: 1, air: 1.35, score: 0.8, caps: 1, luck: 0,
+    pro: 'Air bubbles give 35% more', con: '-20% score',
+    ab: 'halo', cd: 32, dur: 4, abName: 'Halo', abDesc: 'A 4-second floor shield under the whole screen',
+  },
+  goldie: {
+    name: 'Goldie', role: 'Lucky', r: 33, speed: 1, drain: 1.0, air: 1, score: 1, caps: 1.4, luck: 0.5,
+    pro: 'More capsules, and half the scams turn good', con: 'Wish never breaks glass',
+    ab: 'wish', cd: 14, dur: 0, abName: 'Wish', abDesc: 'Turns every capsule on screen good and pulls it over the scrollbar, or drops a new good one',
+  },
+};
+export const FISH_IDS = Object.keys(FISH);
+export const FISH_IMG = { electra: 'fish', puffer: 'fish-puffer', sword: 'fish-sword', cherub: 'fish-cherub', goldie: 'fish-goldie' };
+export const GOOD_CAPSULES = ['multi', 'wide', 'slow', 'shield', 'magnet', 'pierce', 'shake'];

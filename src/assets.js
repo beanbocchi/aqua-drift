@@ -14,6 +14,7 @@ export function loadAssets() {
   return Promise.all([
     loadImage('bg', 'assets/bg.jpg'),
     loadImage('fish', 'assets/fish.png'),
+    ...['puffer', 'sword', 'cherub', 'goldie'].map((k) => loadImage('fish-' + k, `assets/fish-${k}.png`)),
     loadImage('butterfly', 'assets/butterfly.png'),
     loadImage('glass', 'assets/glass.jpg'),
     loadImage('pillar', 'assets/pillar.jpg'),

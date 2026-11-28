@@ -2,17 +2,18 @@
 // pickups and the occasional sponsored toilet.
 import {
   VH, TOP_MARGIN, PILLAR_W, START_WALL_X, WALL_W, ZONE_LEN, ZONES, BOSS_ARENA,
-  BRICK_COLORS, PLASTIC_COLORS, POPUPS, CAPSULE_POOL,
+  BRICK_COLORS, PLASTIC_COLORS, POPUPS, CAPSULE_POOL, POWER,
   AIR_DROP,
 } from './config.js';
-import { G, sr, sweighted } from './state.js';
+import { G, sr, sweighted, breed } from './state.js';
 import { V } from './view.js';
 import { rng32, pickWeighted, TAU } from './util.js';
+import { addDownloadPage, addScanPopup, addMonkey } from './web2.js';
 
 export function offY(o) { return o.mov ? Math.sin(G.wt * o.mov.spd + o.mov.ph) * o.mov.amp : 0; }
 
 /** The red close button on a pop-up window's title bar. */
-export const popupClose = (o, oy) => ({ x: o.x + o.w - 40, y: oy + 4, w: 32, h: 18 });
+export const popupClose = (o, oy) => (o.scan ? { x: o.x + o.w - 17, y: oy + 6, w: 12, h: 10 } : { x: o.x + o.w - 40, y: oy + 4, w: 32, h: 18 });
 
 export const zoneByIdx = (i) => ZONES[G.zoneOrder[((i % ZONES.length) + ZONES.length) % ZONES.length]];
 export const zoneAt = (x) => zoneByIdx(Math.floor(Math.max(0, x) / ZONE_LEN));
@@ -82,7 +83,12 @@ export function extendLevel(level, untilX) {
     // The open water between two gates.
     const midX = x + PW + (spacing - PW) / 2;
     const roll = r();
-    if (difficulty >= 2 && roll < 0.2) {
+    const special = r();
+    if (difficulty >= 2 && special < 0.11) {
+      if (roll < 0.4) addDownloadPage(level, midX, TOP_MARGIN + 40 + r() * (VH - 480), r);
+      else if (roll < 0.75) addScanPopup(level, midX, TOP_MARGIN + 40 + r() * (VH - 460), r);
+      else addMonkey(level, midX, TOP_MARGIN + 30 + r() * 120, r);
+    } else if (difficulty >= 2 && roll < 0.2) {
       const w = 178, h = 104;
       const v = (r() * POPUPS.length) | 0;
       const py = TOP_MARGIN + 30 + r() * (VH - 420 - h);
@@ -127,6 +133,8 @@ export function spawnAir(x, y) {
 }
 
 export function spawnCapsule(x, y, chance) {
-  if (!G.level || sr() > chance * (G.mod.capsules || 1)) return;
-  G.level.capsules.push({ x, y, kind: sweighted(CAPSULE_POOL), r: 17, ph: sr() * TAU, dx: x });
+  if (!G.level || sr() > chance * (G.mod.capsules || 1) * breed().caps) return;
+  let kind = sweighted(CAPSULE_POOL);
+  if (POWER[kind].troll && sr() < breed().luck) kind = sweighted(CAPSULE_POOL.filter(([k]) => !POWER[k].troll));
+  G.level.capsules.push({ x, y, kind, r: 17, ph: sr() * TAU, dx: x });
 }

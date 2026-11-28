@@ -3,7 +3,9 @@ import {
   AIR_GAIN,
   AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, ZONES,
 } from './config.js';
-import { G, primary, freshFx, freshInput, hooks, srand } from './state.js';
+import { G, primary, freshFx, freshInput, hooks, srand, breed } from './state.js';
+import { updateAbility, abilitySpeed } from './ability.js';
+import { updateWeb2 } from './web2.js';
 import { V } from './view.js';
 import { buildLevel, extendLevel, offY, zoneByIdx, shuffleZones } from './level.js';
 import { newFish, stepFish, normalizeSpeed } from './fish.js';
@@ -31,6 +33,7 @@ export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
   G.later = [];
   G.evq = [];
   G.fileT = 0;
+  G.abT = 0; G.abOn = 0;
   G.storm = 1;
   G.zoneOrder = shuffleZones(seed);
   G.mod = modFor(seed);
@@ -81,7 +84,8 @@ function launch(f) {
   say('intro', { cooldown: 1e12 });
 }
 
-let wantLaunch = false, wantDec = false, wantAcc = false;
+let wantLaunch = false, wantDec = false, wantAcc = false, wantAb = false;
+export const useAbility = () => { if (G.state === 'play') wantAb = true; };
 export function stroke() { if (G.state === 'play') wantLaunch = true; }
 export const declineFileInput = () => { wantDec = true; };
 export const acceptFileInput = () => { wantAcc = true; };
@@ -95,8 +99,8 @@ export function sampleInput() {
   const moved = G.pointer.moved && (px !== lastPx || py !== lastPy) ? 1 : 0;
   if (moved) { lastPx = px; lastPy = py; }
   G.pointer.moved = false;
-  const i = { dir, drag: G.pointer.drag ? 1 : 0, px, py, moved, launch: wantLaunch ? 1 : 0, dec: wantDec ? 1 : 0, acc: wantAcc ? 1 : 0 };
-  wantLaunch = wantDec = wantAcc = false;
+  const i = { dir, drag: G.pointer.drag ? 1 : 0, px, py, moved, launch: wantLaunch ? 1 : 0, dec: wantDec ? 1 : 0, acc: wantAcc ? 1 : 0, ab: wantAb ? 1 : 0 };
+  wantLaunch = wantDec = wantAcc = wantAb = false;
   return i;
 }
 
@@ -253,6 +257,7 @@ function updatePlay(dt) {
 
   if (!updateAir(wdt)) return;
   updateWind(dt);
+  updateAbility(dt);
 
   scrollCamera(dt, wdt);
   updateBoss(wdt);
@@ -260,7 +265,7 @@ function updatePlay(dt) {
   const base = BASE_SPEED + Math.min(MAX_SPEED_BONUS, G.camX / 60);
   const water = floodSurface();
   for (const f of G.fishes) {
-    f.speed = base * (f.y > water ? 0.82 : 1);
+    f.speed = base * breed().speed * abilitySpeed() * (f.y > water ? 0.82 : 1);
     zoneForce(f, wdt);
     normalizeSpeed(f);
     const steps = Math.ceil((f.speed * wdt) / 7);
@@ -295,6 +300,7 @@ function updatePlay(dt) {
   }
   updateCapsules(wdt);
   updateJumpers(wdt);
+  updateWeb2();
 }
 
 function collectPickups(dt, f0) {

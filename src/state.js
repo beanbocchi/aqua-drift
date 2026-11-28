@@ -1,13 +1,16 @@
 // The single mutable game state shared by every module.
-import { PADDLE_W } from './config.js';
+import { PADDLE_W, FISH } from './config.js';
 import { store } from './util.js';
 
 export const freshFx = () => ({ wide: 0, slow: 0, shield: 0, magnet: 0, pierce: 0, tiny: 0, toolbar: 0, reverse: 0 });
-export const freshInput = () => ({ dir: 0, drag: 0, px: 0, py: 0, moved: 0, launch: 0, dec: 0, acc: 0 });
+export const freshInput = () => ({ dir: 0, drag: 0, px: 0, py: 0, moved: 0, launch: 0, dec: 0, acc: 0, ab: 0 });
 
 export const freshWorld = () => ({
   state: 'boot',              // boot | menu | play | paused | crashed
   mode: 'solo',               // solo | duel | royale | coop
+  breed: 'electra',             // fish class (config FISH)
+  abT: 0,                     // ability cooldown left
+  abOn: 0,                    // ability time left
   duelHold: 0,                // online countdown before the auto-launch
   spectate: false,            // online: crashed, watching / waiting for a restore
   storm: 1,
@@ -73,6 +76,7 @@ export const G = {
 };
 
 export const primary = () => G.fishes[0] || null;
+export const breed = () => FISH[G.breed] || FISH.electra;
 
 /** World randomness: seeded per run so the server and every client agree. */
 export const sr = () => G.rng();

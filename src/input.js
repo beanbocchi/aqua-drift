@@ -11,6 +11,7 @@ export function bindInput(h) {
     G.keys.add(k);
     if (e.repeat) return;
     if (G.state === 'play' && ACTION_KEYS.includes(k)) { h.stroke(); return; }
+    if (G.state === 'play' && (k === 'e' || k === 'shift')) { h.ability(); return; }
     if (k === 'escape' && h.closeDialogs()) return;
     if (k === 'm') { h.toggleMute(); return; }
     switch (G.state) {
@@ -41,6 +42,7 @@ export function bindInput(h) {
     const v = toVirtual(e);
     G.pointer.x = v.x; G.pointer.y = v.y; G.pointer.seen = true;
     if (G.state !== 'play') return;
+    if (e.button === 2) { h.ability(); return; }
     if (e.pointerType === 'mouse') h.stroke();
     else G.pointer.drag = true;
   });

@@ -1,11 +1,12 @@
 import { Container, Sprite, Graphics, Text, Color } from 'pixi.js';
-import { POWER, PILLAR_HP, VH } from '../config.js';
+import { POWER, PILLAR_HP, VH, FISH_IMG } from '../config.js';
 import { G } from '../state.js';
 import { V, viewTop } from '../view.js';
 import { offY, popupClose } from '../level.js';
 import { predictPath } from '../fish.js';
 import { clamp } from '../util.js';
 import { BOSS_W, BOSS_H, BTN_W, BTN_H, BTN_Y, btnX } from '../boss.js';
+import { DL_SLOTS, SCAN_BTN, MONKEY } from '../web2.js';
 import { layers } from './stage.js';
 import { baked, bakeTexture, photo } from './bake.js';
 import { Binder, SpritePool } from './binder.js';
@@ -111,7 +112,9 @@ const popups = new Binder(obstacles, (o) => {
   const c = new Container();
   const cb = popupClose(o, 0);
   const rel = { x: cb.x - o.x, y: cb.y, w: cb.w, h: cb.h };
-  const body = sprite(baked(`popup:${o.v}:${o.w}:${o.h}`, o.w + 40, o.h + 46, (g) => art.popup(g, o, rel), { ox: 20, oy: 18 }));
+  const body = sprite(o.scan
+    ? baked(`scan:${o.w}:${o.h}`, o.w + 40, o.h + 46, (g) => art.scanPopup(g, o.w, o.h, SCAN_BTN, rel), { ox: 20, oy: 18 })
+    : baked(`popup:${o.v}:${o.w}:${o.h}`, o.w + 40, o.h + 46, (g) => art.popup(g, o, rel), { ox: 20, oy: 18 }));
   body.position.set(-20, -18);
   const ring = new Graphics().roundRect(rel.x - 3, rel.y - 3, rel.w + 6, rel.h + 6, 6).stroke({ width: 2, color: 0xffffff });
   c.addChild(body, ring);
@@ -122,6 +125,37 @@ const popups = new Binder(obstacles, (o) => {
   syncHits(c, o, `pcrack:${Math.round(o.seed)}:${o.w}:${o.h}`);
   c.parts.ring.alpha = 0.5 * (0.6 + 0.4 * Math.sin(G.t * 6 + o.seed));
   c.position.set(o.x, o.y + offY(o));
+});
+
+const downloads = new Binder(obstacles, (o) => {
+  const c = new Container();
+  const body = sprite(baked(`dl:${o.real}`, o.w + 40, o.h + 46, (g) => art.downloadPage(g, o.w, o.h, DL_SLOTS, o.real), { ox: 20, oy: 18 }));
+  body.position.set(-20, -18);
+  const used = DL_SLOTS.map((b) => {
+    const s = sprite(baked(`dlused:${b.w}:${b.h}`, b.w + 4, b.h + 4, (g) => art.usedButton(g, { x: 2, y: 2, w: b.w, h: b.h })));
+    s.position.set(b.x - 2, b.y - 2); s.visible = false;
+    return s;
+  });
+  const flash = new Graphics().roundRect(0, 0, o.w, o.h, 8).fill(0xffffff);
+  c.addChild(body, ...used, flash);
+  c.parts = { used, flash };
+  return c;
+}, (c, o) => {
+  o.used.forEach((u, i) => { c.parts.used[i].visible = !!u; });
+  c.parts.flash.alpha = (o.flash || 0) * 0.5;
+  c.position.set(o.x, o.y + offY(o));
+});
+
+const monkeys = new Binder(obstacles, () => {
+  const c = new Container();
+  const body = sprite(baked('monkey', MONKEY.w + 8, MONKEY.h + 8, (g) => art.monkeyBanner(g, MONKEY.w, MONKEY.h, MONKEY.head), { ox: 4, oy: 4 }));
+  body.position.set(-4, -4);
+  c.addChild(body);
+  c.parts = { body };
+  return c;
+}, (c, o) => {
+  c.parts.body.alpha = 0.85 + 0.15 * Math.sin(G.t * 14);
+  c.position.set(o.x, o.y);
 });
 
 const bossBtn = { x: btnX, y: BTN_Y, w: BTN_W, h: BTN_H };
@@ -255,7 +289,7 @@ function makeFish(f) {
   const flip = new Container();
   const tilt = new Container();
   body.addChild(flip); flip.addChild(tilt);
-  const t = photo('fish');
+  const t = photo(FISH_IMG[f.breed || G.breed] || 'fish') || photo('fish');
   const img = t ? sprite(t, 0, 0.5) : null;
   if (img) tilt.addChild(img);
   const d = f.r * 2 + 4;
@@ -376,7 +410,7 @@ function syncAim() {
   beads.end();
 }
 
-const binders = [ghosts, pillars, bricks, popups, bosses, toilets, pearls, butterflies, capsules, jumpers, fishes, worldTexts];
+const binders = [ghosts, pillars, bricks, popups, downloads, monkeys, bosses, toilets, pearls, butterflies, capsules, jumpers, fishes, worldTexts];
 
 export function syncWorld() {
   const lv = G.level;
@@ -391,6 +425,8 @@ export function syncWorld() {
       else if (o.type === 'brick') bricks.bind(o);
       else if (o.type === 'popup') popups.bind(o);
       else if (o.type === 'boss') bosses.bind(o);
+      else if (o.type === 'dl') downloads.bind(o);
+      else if (o.type === 'monkey') monkeys.bind(o);
     }
     for (const o of lv.toilets) if (!o.taken && o.x > x0 && o.x < x1) toilets.bind(o);
     for (const p of lv.pearls) if (!p.taken && p.x > x0 && p.x < x1) pearls.bind(p);

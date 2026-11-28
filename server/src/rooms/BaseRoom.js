@@ -5,6 +5,7 @@ import {
   NAME_MAX, CHAT_MAX, AVATARS, AFK_MS, AUTO_START_S, MODES, TARGETS, trollById, REPEAT_MS, BEHIND_DIST, BEHIND_EVERY,
 } from '../../../shared/duel.js';
 import { TICK_MS, LEAD, LAG, EV_DELAY, SNAP_EVERY, unpackBatch, idleInput } from '../../../shared/netcode.js';
+import { BREEDS } from '../../../shared/run.js';
 import { createWorld, stepWorld, worldEvent, worldSummary, worldSnapshot, worldInfo } from '../../sim/sim.mjs';
 
 export const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
@@ -26,6 +27,7 @@ export class BaseRoom extends Room {
     resync: (c, m) => this.resync(c, m),
     troll: (c, m) => this.troll(c, m && m.kind),
     target: (c, m) => this.setTargeting(c, m && m.mode),
+    fish: (c, m) => this.setBreed(c, m && m.breed),
     virus: (c, m) => this.virus(c, m),
     ...(DEV && { skip: (c, m) => this.skip(c.sessionId, m || {}) }),
   };
@@ -56,7 +58,7 @@ export class BaseRoom extends Room {
     const taken = [...this.state.players.values()].map((p) => p.avatar);
     let avatar = num(options.avatar, 0, AVATARS - 1) | 0;
     if (taken.includes(avatar)) avatar = [...Array(AVATARS).keys()].find((a) => !taken.includes(a)) ?? avatar;
-    const p = new Player({ name: clean(options.name, NAME_MAX) || 'Guest', avatar });
+    const p = new Player({ name: clean(options.name, NAME_MAX) || 'Guest', avatar, breed: BREEDS.includes(options.breed) ? options.breed : 'electra' });
     this.state.players.set(client.sessionId, p);
     this.extra.set(client.sessionId, { nextCharge: CHARGE_EVERY, lastTroll: 0, lastChat: 0, lastNudge: 0, attacker: null, got: {}, behind: 0, w: null });
     this.system(`${p.name} has signed in.`);
@@ -127,7 +129,7 @@ export class BaseRoom extends Room {
     if (catchUp) {
       const behind = this.expected() - LAG;
       if (t < behind) {
-        while (t < behind + LAG / 2) {
+        while (t < behind) {
           if (e.buf.has(t)) e.last = e.buf.get(t);
           batch.push(e.buf.has(t) ? e.last : idleInput(e.last));
           e.buf.delete(t);
@@ -193,6 +195,7 @@ export class BaseRoom extends Room {
         p.air = Math.round(i.air * 100);
       }
       p.cam = i.cam;
+      p.tick = i.tick;
       p.score = i.score;
       p.dist = i.dist;
       p.zone = i.zone;
@@ -295,7 +298,7 @@ export class BaseRoom extends Room {
         ready: false, alive: true, x: 0, y: 0, cam: 0, score: 0, dist: 0, air: 100, zone,
         charges: START_CHARGES, place: 0, kos: 0, respawn: 0, energy: 0,
       });
-      const w = createWorld(s.seed, this.mode, zone, COUNTDOWN_MS);
+      const w = createWorld(s.seed, this.mode, zone, COUNTDOWN_MS, p.breed);
       w.onBossHit = (i, z) => this.hits.push([id, i, z]);
       Object.assign(this.extra.get(id), {
         nextCharge: CHARGE_EVERY, lastTroll: 0, lastIn: Date.now() + COUNTDOWN_MS, attacker: null, got: {}, behind: 0,
@@ -304,7 +307,9 @@ export class BaseRoom extends Room {
     }
     this.onStart(zone);
     this.lock();
-    this.broadcast('countdown', { ms: COUNTDOWN_MS, seed: s.seed, zone });
+    const breeds = {};
+    for (const [id, p] of s.players) breeds[id] = p.breed;
+    this.broadcast('countdown', { ms: COUNTDOWN_MS, seed: s.seed, zone, breeds });
     this.countdown = this.clock.setTimeout(() => { this.countdown = null; s.phase = 'play'; }, COUNTDOWN_MS);
   }
 
@@ -366,6 +371,11 @@ export class BaseRoom extends Room {
     if (w) { w.wins++; this.system(`${w.name} wins round ${s.round}!`); }
     for (const p of s.players.values()) p.ready = false;
     this.unlock();
+  }
+
+  setBreed(client, breed) {
+    const p = this.state.players.get(client.sessionId);
+    if (p && BREEDS.includes(breed) && !this.running()) p.breed = breed;
   }
 
   setTargeting(client, mode) {

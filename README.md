@@ -33,12 +33,29 @@ Unzip it and open `index.html`; no install or server is needed.
   zones). Break 4 bricks
   before you touch the scrollbar again for a trick shot.
 
+## Fish
+
+Pick a fish on the menu (or in the multiplayer lobby). Each one has a small
+trade-off and an ability on E, Shift, right click or the ability button. The
+numbers were tuned with headless runs of a human-like bot (`node
+test/balance.mjs`) until every fish scored within the measurement noise of the
+others, so the choice is about play style:
+
+| Fish | Role | Trade-off | Ability |
+| --- | --- | --- | --- |
+| Electra | All-rounder | None | Bubble Brake (12 s): the fish nearly stops for a second |
+| Puffer | Tank | Slower bubble, breathes 6% faster | Puff (14 s): shatters every pane around the bubble |
+| Swordfish | Striker | +28% score, small fast bubble | Dash (8 s): charges ahead, piercing glass |
+| Cherub | Breather | Air bubbles give 35% more, −20% score | Halo (32 s): a 4 second floor shield |
+| Goldie | Lucky | More capsules and half the scams turn good | Wish (14 s): turns every capsule good and pulls it over the scrollbar |
+
 ## Controls
 
 | Action | Input |
 | --- | --- |
 | Aim and launch | Mouse (or A / D) to aim, then click, Space, W, ↑ or Enter (Launch button on touch) |
 | Move the scrollbar thumb | A / D or ← → (drag on touch) |
+| Fish ability | E, Shift, right click, or the ability button |
 | Pause | P, Esc, or the Pause button |
 | Sound | M or the Sound button |
 
@@ -74,6 +91,19 @@ shrinks you and a Fish Toolbar that lowers the ceiling.
 Random events also happen: MSN nudges, jumping dolphins, a "(Not Responding)"
 scrollbar, floods, and pop-up windows you can close with their red X for bonus
 points. Golden toilets warp you ahead. There are 21 achievements.
+
+The 2007 internet also leaks in from the second zone on:
+
+- **Download pages** with four DOWNLOAD buttons. Only the small plain one is
+  real (+500, a good capsule and air); every flashy one opens an ad, and three
+  wrong buttons get you a 404.
+- **"Your PC has (3) issues!"** scanners. The huge SCAN NOW button installs
+  adware (a toolbar and more pop-ups). Hit the tiny X instead.
+- **Punch the monkey** banners slide across the screen; hit the monkey's head
+  for +300 and some air.
+- A **free_song.mp3** capsule might be a real song or might be malware, and an
+  **adware** event floods the screen with pop-ups.
+- Some crashes end on a blue screen first.
 
 ## Scoring
 
@@ -145,6 +175,12 @@ tick on both sides. Every half second the server sends a summary of the world;
 if the browser disagrees, it takes the server's world and replays its own
 inputs from there. A dropped player has 20 seconds to reconnect before the
 round is forfeited.
+
+Other players are drawn from a buffer of their recent positions, a few ticks
+in the past, so they move smoothly even when packets arrive in bursts. When a
+player's tab goes to the background, the server keeps walking their world
+forward at a steady pace and everyone else sees them drift smoothly instead
+of teleporting.
 
 Online the world is always 1280 units wide, so every screen sees the same
 course; wider screens show the backdrop at the sides.

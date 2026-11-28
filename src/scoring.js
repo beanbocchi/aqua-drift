@@ -1,6 +1,6 @@
 // Score, combo multiplier, and breaking obstacles.
 import { COMBO_TIME, PILLAR_HP, AIR_GAIN, AIR_DROP } from './config.js';
-import { G, sr } from './state.js';
+import { G, sr, breed } from './state.js';
 import { V } from './view.js';
 import { spawnCapsule, spawnAir } from './level.js';
 import { burst, addText } from './effects.js';
@@ -14,7 +14,7 @@ export const addAir = (a) => { G.air = Math.min(1, G.air + (a > 0 ? a * (G.mod.a
 export const comboMult = () => Math.min(8, 1 + Math.floor(G.combo / 3));
 
 export function addScore(base) {
-  const p = Math.round(base * comboMult() * (G.mod.score || 1));
+  const p = Math.round(base * comboMult() * (G.mod.score || 1) * breed().score);
   G.score += p;
   return p;
 }

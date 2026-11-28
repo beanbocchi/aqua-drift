@@ -8,7 +8,7 @@ import { TICK_MS, SEND_EVERY, packBatch, idleInput } from '../../shared/netcode.
 import { FISH_R } from '../config.js';
 import { G, hooks } from '../state.js';
 import { V } from '../view.js';
-import { startNetRun, stopNetRun, toMenu } from '../flow.js';
+import { startNetRun, stopNetRun, toMenu, myBreed } from '../flow.js';
 import { remoteBossHit } from '../boss.js';
 import { simStep } from '../game.js';
 import { queueEvent, applyNetEvent, summary, restoreWorld } from '../netsim.js';
@@ -135,7 +135,8 @@ export function openMessenger(code = '') {
   else $('msnName').focus();
 }
 
-const joinOpts = () => ({ name: profile.name || 'Guest', avatar: profile.avatar });
+const joinOpts = () => ({ name: profile.name || 'Guest', avatar: profile.avatar, breed: myBreed() });
+export function sendBreed(b) { if (room) room.send('fish', { breed: b }); }
 
 async function connect(kind, code = '') {
   const url = serverUrl();
@@ -286,14 +287,12 @@ function watchList(s) {
 function follow(s) {
   const list = watchList(s);
   if (!list.some(([id]) => id === watchId)) watchId = list[0] ? list[0][0] : null;
-  const w = watchId && s.players.get(watchId);
-  if (!w) return;
-  const n = G.net, now = performance.now();
-  if (w.cam === n.cam) return;
-  const dt = (now - n.at) / 1000;
-  n.v = Math.abs(w.cam - n.cam) < 400 && dt > 0.02 && dt < 1 ? Math.max(0, Math.min(800, (w.cam - n.cam) / dt)) : n.v;
-  n.cam = w.cam;
-  n.at = now;
+}
+
+function followWatched() {
+  const g = watchId && ghostMap.get(watchId);
+  if (!g || g.buf.length < 2) return;
+  Object.assign(G.net, { cam: g.cam, v: Math.max(0, Math.min(900, g.camV || 0)), at: performance.now() });
 }
 
 function cycleWatch() {
@@ -460,17 +459,55 @@ function syncGhosts(s) {
   }
   const seen = new Set();
   for (const [id, p] of others(s)) {
-    if (!p.alive || !p.connected) continue;
-    seen.add(id);
+    if (!p.connected) continue;
     let g = ghostMap.get(id);
-    if (!g || Math.abs(g.x - p.x) > 1500) {
-      g = { x: p.x, y: p.y, vx: 0, vy: 0, r: FISH_R, scale: 1, sq: 0, launched: true, face: 1, tilt: 0 };
+    if (!g) {
+      g = { x: p.x, y: p.y, vx: 0, vy: 0, r: FISH_R, scale: 1, sq: 0, launched: true, face: 1, tilt: 0, buf: [], delay: 8, cam: p.cam, show: false };
       ghostMap.set(id, g);
     }
-    Object.assign(g, { tx: p.x, ty: p.y, face: p.face, tilt: p.tilt, name: p.name, avatar: p.avatar });
+    seen.add(id);
+    Object.assign(g, { name: p.name, avatar: p.avatar, breed: p.breed, alive: p.alive });
+    const last = g.buf[g.buf.length - 1];
+    if (!last || p.tick > last.t) {
+      g.buf.push({ t: p.tick, x: p.x, y: p.y, face: p.face, tilt: p.tilt, cam: p.cam, alive: p.alive });
+      if (g.buf.length > 90) g.buf.shift();
+    }
   }
   for (const id of ghostMap.keys()) if (!seen.has(id)) ghostMap.delete(id);
-  G.ghosts = [...ghostMap.values()];
+}
+
+/**
+ * Snapshot interpolation: every world shares the tick clock, so a ghost is drawn
+ * where it was at (our tick - its delay), between the two snapshots around that tick.
+ * The delay follows how far behind its newest snapshot is, so a player whose tab is
+ * hidden (and whose world the server walks on alone) still moves smoothly.
+ */
+function interpolateGhosts(dt) {
+  const now = G.tick;
+  const shown = [];
+  for (const g of ghostMap.values()) {
+    const b = g.buf;
+    if (b.length < 2) continue;
+    const newest = b[b.length - 1];
+    const want = now - newest.t + 5;
+    g.delay += (want - g.delay) * (want > g.delay ? 1 - Math.exp(-dt * 8) : 1 - Math.exp(-dt * 0.8));
+    const rt = now - g.delay;
+    let i = b.length - 2;
+    while (i > 0 && b[i].t > rt) i--;
+    const a = b[i], c = b[i + 1];
+    const span = c.t - a.t || 1;
+    const k = Math.max(0, Math.min(1.15, (rt - a.t) / span));
+    const jump = Math.abs(c.x - a.x) > 1200;
+    const nx = jump ? c.x : a.x + (c.x - a.x) * k, ny = jump ? c.y : a.y + (c.y - a.y) * k;
+    g.vx = (c.x - a.x) / span * 60; g.vy = (c.y - a.y) / span * 60;
+    g.x = nx; g.y = ny;
+    g.cam = a.cam + (c.cam - a.cam) * Math.min(1, k);
+    g.camV = (c.cam - a.cam) / span * 60;
+    g.face = c.face; g.tilt = a.tilt + (c.tilt - a.tilt) * Math.min(1, k);
+    while (b.length > 3 && b[1].t < rt - 30) b.shift();
+    if ((k < 1 ? a.alive : c.alive) && lastPhase === 'play') shown.push(g);
+  }
+  G.ghosts = shown;
 }
 
 const REASONS = {
@@ -590,12 +627,12 @@ function renderRoom(s) {
   renderResult(s, me);
 }
 
-function startCountdown({ ms, seed, zone }) {
+function startCountdown({ ms, seed, zone, breeds }) {
   clearTrolls();
   ghostMap.clear();
   G.ghosts = [];
   feed.innerHTML = '';
-  startNetRun(roomMode(), seed, ms, zone || 0);
+  startNetRun(roomMode(), seed, ms, zone || 0, breeds && room ? breeds[room.sessionId] : myBreed());
   startWorlds();
   showOverlay(null);
   goT = 0;
@@ -739,13 +776,8 @@ export function updateSession(dt) {
     return;
   }
   updateCountdown(dt);
-  const k = 1 - Math.exp(-dt * 12);
-  for (const g of G.ghosts) {
-    if (g.tx === undefined) continue;
-    const nx = g.x + (g.tx - g.x) * k, ny = g.y + (g.ty - g.y) * k;
-    g.vx = (nx - g.x) / Math.max(dt, 1e-3); g.vy = (ny - g.y) / Math.max(dt, 1e-3);
-    g.x = nx; g.y = ny;
-  }
+  interpolateGhosts(dt);
+  if (G.mode === 'royale' && G.spectate) followWatched();
   syncFile();
   if (G.mode === 'coop' && G.boss && room && room.state.boss.active && room.state.boss.zone === G.boss.lvl) {
     const b = room.state.boss;

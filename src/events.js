@@ -9,6 +9,7 @@ import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
 import { say } from './narrator.js';
 import { toast } from './toast.js';
+import { adwareBurst } from './web2.js';
 import { rand, pick, pickWeighted, clamp, TAU } from './util.js';
 
 const inHouse = () => zoneAt(G.camX + V.VW / 2).key === 'house';
@@ -25,6 +26,7 @@ export function updateEvents(dt) {
   const pool = [['jumper', house ? 6 : 4], ['nudge', 3]];
   if (metres > 120 && !G.nr.phase) pool.push(['notresp', 2]);
   if (metres > 60 && G.flood.t <= 0) pool.push(['flood', house ? 6 : 2]);
+  if (metres > 200) pool.push(['adware', 1.5]);
   if (!triggerEvent(sweighted(pool))) G.eventT = 1.5;
 }
 
@@ -41,6 +43,7 @@ export function triggerEvent(kind) {
   const f = primary();
   switch (kind) {
     case 'nudge': nudge(); return true;
+    case 'adware': adwareBurst(); return true;
     case 'jumper': {
       const fishy = inHouse();
       const n = fishy ? 3 : 1 + (sr() < 0.35 ? 1 : 0);

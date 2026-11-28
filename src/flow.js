@@ -1,5 +1,5 @@
 // Screen flow: menu → run → crash dialog → restart / menu, plus pause and sound toggles.
-import { CRASH_TITLES, CRASH_MSGS } from './config.js';
+import { CRASH_TITLES, CRASH_MSGS, FISH } from './config.js';
 import { G, hooks } from './state.js';
 import { V, setFixedWidth } from './view.js';
 import { SIM_W } from '../shared/run.js';
@@ -29,7 +29,9 @@ function begin(text, seed, zone = 0) {
   if (G.mod.id !== 'vanilla') toast('Patch notes: ' + G.mod.name, G.mod.desc, 'ach', 5);
 }
 
-export function startGame() { if (G.state === 'menu') { hush(); G.mode = 'solo'; G.duelHold = 0; begin('Endless Run'); sfx.launch(); } }
+export const myBreed = () => (FISH[store.get('aquaDrift.fish', 'electra')] ? store.get('aquaDrift.fish', 'electra') : 'electra');
+
+export function startGame() { if (G.state === 'menu') { hush(); G.mode = 'solo'; G.breed = myBreed(); G.duelHold = 0; begin('Endless Run'); sfx.launch(); } }
 export function restartRun() { if (G.state === 'crashed') begin('fish.exe restarted'); }
 
 export function restoreRun() {
@@ -44,9 +46,10 @@ export function restoreRun() {
 
 const NET_TITLES = { duel: 'Duel!', royale: 'Battle Royale!', coop: 'Co-op!' };
 
-export function startNetRun(mode, seed, ms, zone = 0) {
+export function startNetRun(mode, seed, ms, zone = 0, breed = 'electra') {
   hush();
   G.mode = mode;
+  G.breed = FISH[breed] ? breed : 'electra';
   G.spectate = false;
   setFixedWidth(SIM_W);
   begin(zone > 0 ? `Restored to zone ${zone + 1}` : NET_TITLES[mode], seed, zone);
@@ -88,9 +91,36 @@ export function crash(reason) {
     isBest,
     checkpoint: G.checkpoint,
   });
-  showOverlay('crash');
-  say(isBest ? 'best' : 'crash', { force: true });
-  document.getElementById('restartBtn').focus();
+  const done = () => {
+    if (G.state !== 'crashed') return;
+    showOverlay('crash');
+    say(isBest ? 'best' : 'crash', { force: true });
+    document.getElementById('restartBtn').focus();
+  };
+  if (reason !== 'air' && Math.random() < 1 / 8) bsod(done);
+  else done();
+}
+
+const BSOD_CODES = ['FISH_OUT_OF_WATER', 'IRQL_NOT_LESS_OR_EQUAL_TO_PEARL', 'BUBBLE_POPPED_IN_NONPAGED_AREA', 'SCROLLBAR_WATCHDOG_TIMEOUT', 'KMODE_EXCEPTION_NOT_HANDLED_BY_FISH'];
+
+function bsod(then) {
+  const el = document.getElementById('bsod');
+  document.getElementById('bsodCode').textContent = pick(BSOD_CODES);
+  const pct = document.getElementById('bsodPct');
+  el.classList.remove('hidden');
+  const t0 = performance.now();
+  const tick = setInterval(() => { pct.textContent = Math.min(100, Math.floor((performance.now() - t0) / 22)); }, 60);
+  const end = (e) => {
+    if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
+    clearInterval(tick); clearTimeout(timer);
+    window.removeEventListener('keydown', end, true);
+    el.removeEventListener('pointerdown', end);
+    el.classList.add('hidden');
+    then();
+  };
+  const timer = setTimeout(end, 2400);
+  window.addEventListener('keydown', end, true);
+  el.addEventListener('pointerdown', end);
 }
 
 export function toMenu() {

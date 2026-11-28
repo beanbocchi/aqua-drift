@@ -1,10 +1,11 @@
 // The fish-in-a-bubble: creation, collision physics, and the aim-line prediction.
 import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H } from './config.js';
-import { G } from './state.js';
+import { G, breed } from './state.js';
 import { V, viewTop } from './view.js';
 import { offY, popupClose } from './level.js';
 import { destroyObs, addScore, crackPillar } from './scoring.js';
 import { hitBoss } from './boss.js';
+import { hitDownload, hitScan, hitMonkey } from './web2.js';
 import { say } from './narrator.js';
 import { burst, addText } from './effects.js';
 import { sfx } from './audio.js';
@@ -12,7 +13,7 @@ import { unlock } from './achievements.js';
 import { clamp } from './util.js';
 
 export function newFish() {
-  return { x: 0, y: 0, vx: 0, vy: 0, r: FISH_R, speed: BASE_SPEED, launched: false, sq: 0, face: 1, tilt: 0, scale: 1 };
+  return { x: 0, y: 0, vx: 0, vy: 0, r: breed().r || FISH_R, speed: BASE_SPEED, launched: false, sq: 0, face: 1, tilt: 0, scale: 1 };
 }
 
 /** Rescale velocity to the fish's speed, keeping some vertical motion. */
@@ -66,6 +67,9 @@ function hitRect(f, o) {
   f.sq = 1;
 
   if (o.type === 'boss') { hitBoss(o, c); return; }
+  if (o.type === 'dl') { hitDownload(o, c); return; }
+  if (o.type === 'monkey') { hitMonkey(o, c); return; }
+  if (o.scan && hitScan(o, c)) return;
   if (o.type === 'pillar' && !o.fixed) { crackPillar(o, c.cx, c.cy, c.oy); return; }
   if (!breakable(o)) {
     sfx.wall();

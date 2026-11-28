@@ -23,9 +23,10 @@ hooks.crash = (reason) => {
 };
 hooks.bossHit = (i) => { if (cur && cur.onBossHit) cur.onBossHit(i, G.boss ? G.boss.lvl : -1); };
 
-export function createWorld(seed, mode, zone, ms) {
+export function createWorld(seed, mode, zone, ms, breed = 'electra') {
   Object.assign(G, freshWorld());
   G.mode = mode;
+  G.breed = breed;
   G.replay = true;
   resetRun(seed, zone);
   G.state = 'play';

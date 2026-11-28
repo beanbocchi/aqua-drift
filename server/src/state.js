@@ -3,6 +3,7 @@ import { schema, t } from '@colyseus/schema';
 export const Player = schema({
   name: t.string().default(''),
   avatar: t.uint8().default(0),
+  breed: t.string().default('electra'),
   ready: t.boolean().default(false),
   connected: t.boolean().default(true),
   alive: t.boolean().default(false),
@@ -11,6 +12,7 @@ export const Player = schema({
   face: t.int8().default(1),
   tilt: t.float32().default(0),
   cam: t.float32().default(0),
+  tick: t.uint32().default(0),
   score: t.uint32().default(0),
   dist: t.float32().default(0),
   air: t.uint8().default(100),

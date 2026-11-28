@@ -2,7 +2,7 @@
 import { POWER, PADDLE_Y, VH, MAX_FISH, AIR_DROP } from './config.js';
 import { addAir } from './scoring.js';
 import { pingBoss } from './boss.js';
-import { G, primary } from './state.js';
+import { G, primary, breed } from './state.js';
 import { V } from './view.js';
 import { offY } from './level.js';
 import { newFish } from './fish.js';
@@ -12,6 +12,7 @@ import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
 import { say } from './narrator.js';
 import { toast } from './toast.js';
+import { openMp3 } from './web2.js';
 
 export function spawnExtraFish(n) {
   const src = primary();
@@ -39,6 +40,7 @@ export function aeroShake() {
 }
 
 export function applyPower(kind, x, y) {
+  if (kind === 'p2p') { openMp3(x, y); return; }
   const P = POWER[kind];
   addText(x, y - 30, P.msg, P.troll ? '#ffd2d2' : '#ffffff', 24);
   burst(x, y, 20, [P.color, '#ffffff'], 'spark');
@@ -71,7 +73,7 @@ export function updateCapsules(dt) {
     if (!got && !c.air) for (const f of G.fishes) if (Math.hypot(f.x - c.dx, f.y - c.y) < f.r + c.r) { got = true; break; }
     if (got && c.air) {
       c.dead = true;
-      addAir(AIR_DROP.value);
+      addAir(AIR_DROP.value * breed().air);
       addText(c.dx, PADDLE_Y - 40, '+Air', '#bff4ff', 24);
       burst(c.dx, PADDLE_Y, 16, ['#ffffff', '#bff4ff', '#5fd8ff'], 'bubble');
       sfx.pearl();

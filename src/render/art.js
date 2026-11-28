@@ -342,6 +342,10 @@ function capsuleIcon(g, kind, r) {
       }
       break;
     case 'tiny': g.font = `900 ${r * 0.9}px ${FONT}`; g.fillText('$', 0, r * 0.05); break;
+    case 'p2p':
+      g.beginPath(); g.moveTo(0, -r * 0.5); g.lineTo(0, r * 0.2); g.moveTo(-r * 0.3, -r * 0.05); g.lineTo(0, r * 0.25); g.lineTo(r * 0.3, -r * 0.05); g.stroke();
+      g.beginPath(); g.moveTo(-r * 0.42, r * 0.45); g.lineTo(r * 0.42, r * 0.45); g.stroke();
+      break;
     case 'toolbar':
       circle(g, -r * 0.1, -r * 0.1, r * 0.3); g.stroke();
       g.beginPath(); g.moveTo(r * 0.12, r * 0.12); g.lineTo(r * 0.42, r * 0.42); g.stroke();
@@ -568,4 +572,131 @@ export function errorOrb(g, r) {
   popupIcon(g, 'error', 0, 0, r);
   g.fillStyle = radial(g, -r * 0.3, -r * 0.45, 0, -r * 0.3, -r * 0.45, r * 0.7, [[0, 'rgba(255,255,255,0.85)'], [1, 'rgba(255,255,255,0)']]);
   circle(g, 0, 0, r); g.fill();
+}
+
+// ---------- 2007 internet hazards ----------
+function ieFrame(g, w, h, title, url) {
+  g.save();
+  g.shadowColor = 'rgba(0,40,80,0.4)'; g.shadowBlur = 18; g.shadowOffsetY = 5;
+  rrect(g, 0, 0, w, h, 8);
+  g.fillStyle = 'rgba(150,205,240,0.9)'; g.fill();
+  g.restore();
+  g.fillStyle = linear(g, 0, 0, 0, 30, [[0, 'rgba(255,255,255,0.8)'], [1, 'rgba(170,215,245,0.4)']]);
+  rrect(g, 0, 0, w, 30, 8); g.fill();
+  rrect(g, 0, 0, w, h, 8); g.strokeStyle = 'rgba(10,40,70,0.75)'; g.lineWidth = 1; g.stroke();
+  g.font = `600 11px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = '#0a2236'; g.fillText(title, 9, 10, w - 40);
+  rrect(g, 8, 17, w - 16, 11, 3); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = 'rgba(60,110,160,0.6)'; g.stroke();
+  g.font = `400 8.5px ${FONT}`; g.fillStyle = '#2a5a8a'; g.fillText(url, 13, 22.5, w - 30);
+  g.fillStyle = '#ffffff'; g.fillRect(5, 31, w - 10, h - 36);
+}
+
+function adButton(g, b, top, bottom, label, sub) {
+  rrect(g, b.x, b.y, b.w, b.h, 6);
+  g.fillStyle = linear(g, 0, b.y, 0, b.y + b.h, [[0, top], [0.5, bottom], [0.52, bottom], [1, top]]);
+  g.fill();
+  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.stroke();
+  rrect(g, b.x + 2, b.y + 2, b.w - 4, b.h * 0.45, 4);
+  g.fillStyle = 'rgba(255,255,255,0.35)'; g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 2;
+  const words = label.split(' ');
+  if (b.h > b.w * 0.6 && words.length > 1) {
+    g.font = `900 ${Math.min(15, b.w * 0.15)}px ${FONT}`;
+    words.forEach((w, i) => g.fillText(w, b.x + b.w / 2, b.y + b.h * (0.5 + (i - (words.length - 1) / 2) * 0.26), b.w - 8));
+  } else {
+    g.font = `900 ${Math.min(15, b.h * 0.42)}px ${FONT}`;
+    g.fillText(label, b.x + b.w / 2, b.y + b.h * (sub ? 0.4 : 0.52), b.w - 8);
+  }
+  if (sub) { g.font = `600 8px ${FONT}`; g.fillText(sub, b.x + b.w / 2, b.y + b.h * 0.76, b.w - 8); }
+  g.restore();
+  g.font = `500 7px ${FONT}`; g.fillStyle = '#9aa'; g.textAlign = 'left';
+  g.fillText('Advertisement', b.x, b.y - 4);
+}
+
+const AD_STYLES = [
+  ['#9cf26a', '#2f9e12', 'DOWNLOAD', 'Fast & Free!'],
+  ['#ffcf6a', '#e07a10', '▶ START', 'Download'],
+  ['#7fd0ff', '#1872d8', 'DOWNLOAD NOW', ''],
+  ['#ff9fd0', '#d81872', 'GET IT FREE', '100% safe'],
+];
+
+/** A download site with one real link and a pile of ad buttons. slots/real come from the sim. */
+export function downloadPage(g, w, h, slots, real) {
+  ieFrame(g, w, h, 'FreeFishDownloads.com - Download aqua_drift_setup.exe', 'http://www.freefishdownloads.com/download.php?id=1337&ref=ad');
+  let ad = 0;
+  slots.forEach((b, i) => {
+    if (i === real) {
+      rrect(g, b.x, b.y + 2, b.w, b.h - 4, 3);
+      g.fillStyle = linear(g, 0, b.y, 0, b.y + b.h, [[0, '#f6f6f6'], [1, '#dcdcdc']]);
+      g.fill(); g.strokeStyle = '#8a8a8a'; g.stroke();
+      g.font = `400 9.5px ${FONT}`; g.fillStyle = '#1a4fa0'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('Download (6.7 MB)', b.x + b.w / 2, b.y + b.h / 2, b.w - 6);
+      g.fillRect(b.x + 14, b.y + b.h / 2 + 6, b.w - 28, 0.8);
+    } else {
+      const s = AD_STYLES[(ad++ + i) % AD_STYLES.length];
+      adButton(g, b, s[0], s[1], s[2], b.h > 30 && b.h < b.w * 0.6 ? s[3] : '');
+    }
+  });
+  g.font = `500 7.5px ${FONT}`; g.fillStyle = '#888'; g.textAlign = 'left';
+  g.fillText('aqua_drift_setup.exe · 6.7 MB · Downloads: 1,024,768', 12, h - 10, w - 20);
+}
+
+export function usedButton(g, b) {
+  rrect(g, b.x, b.y, b.w, b.h, 6);
+  g.fillStyle = 'rgba(235,235,235,0.97)'; g.fill();
+  g.strokeStyle = '#bbb'; g.stroke();
+  g.font = `600 9px ${FONT}`; g.fillStyle = '#b33'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('Ad opened in new window', b.x + b.w / 2, b.y + b.h / 2, b.w - 6);
+}
+
+/** "Your PC has issues" scanner: a huge trap button and a tiny real close box. */
+export function scanPopup(g, w, h, btn, cb) {
+  g.save();
+  g.shadowColor = 'rgba(80,0,0,0.4)'; g.shadowBlur = 18; g.shadowOffsetY = 5;
+  rrect(g, 0, 0, w, h, 6); g.fillStyle = '#c62a1a'; g.fill();
+  g.restore();
+  g.fillStyle = linear(g, 0, 0, 0, 24, [[0, '#ff7a5a'], [1, '#b81e10']]);
+  rrect(g, 0, 0, w, 24, 6); g.fill();
+  g.font = `700 11px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  g.fillText('⚠ WARNING! System Alert', 8, 12, w - 30);
+  rrect(g, cb.x, cb.y, cb.w, cb.h, 2); g.fillStyle = '#e5806e'; g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(cb.x + 3, cb.y + 2.5); g.lineTo(cb.x + cb.w - 3, cb.y + cb.h - 2.5); g.moveTo(cb.x + cb.w - 3, cb.y + 2.5); g.lineTo(cb.x + 3, cb.y + cb.h - 2.5); g.stroke();
+  g.fillStyle = '#fff8e8'; g.fillRect(4, 26, w - 8, h - 30);
+  popupIcon(g, 'warn', 26, 48, 13);
+  g.fillStyle = '#a01010'; g.font = `800 12px ${FONT}`; g.textAlign = 'left';
+  g.fillText('Your PC has (3) issues!', 46, 42, w - 54);
+  g.fillStyle = '#333'; g.font = `500 9px ${FONT}`;
+  g.fillText('Spyware, bubbles and 2 viruses found.', 46, 57, w - 54);
+  rrect(g, 30, 70, w - 60, 10, 3); g.fillStyle = '#ddd'; g.fill();
+  rrect(g, 30, 70, (w - 60) * 0.83, 10, 3); g.fillStyle = linear(g, 0, 70, 0, 80, [[0, '#9cf26a'], [1, '#2f9e12']]); g.fill();
+  g.font = `600 7.5px ${FONT}`; g.fillStyle = '#555'; g.textAlign = 'center'; g.fillText('Scanning… 83%', w / 2, 86);
+  adButton(g, btn, '#9cf26a', '#2f9e12', 'SCAN NOW!', '');
+  g.fillStyle = '#fff8e8'; g.fillRect(btn.x, btn.y - 9, btn.w, 7);
+  g.font = `500 6.5px ${FONT}`; g.fillStyle = '#999'; g.textAlign = 'center';
+  g.fillText('Recommended by 9 out of 10 fish', w / 2, h - 7);
+}
+
+/** Flashing banner ad: punch the monkey (on the left) to win. */
+export function monkeyBanner(g, w, h, head) {
+  rrect(g, 0, 0, w, h, 4);
+  g.fillStyle = linear(g, 0, 0, w, 0, [[0, '#ffe14a'], [0.5, '#ffb000'], [1, '#ff6a00']]);
+  g.fill(); g.strokeStyle = '#7a3a00'; g.lineWidth = 2; g.stroke();
+  const cx = head.x + head.w / 2, cy = head.y + head.h / 2, r = head.h / 2;
+  g.fillStyle = '#7a4a1e'; circle(g, cx, cy, r); g.fill();
+  g.fillStyle = '#7a4a1e'; circle(g, cx - r * 0.95, cy - r * 0.1, r * 0.3); g.fill(); circle(g, cx + r * 0.95, cy - r * 0.1, r * 0.3); g.fill();
+  g.fillStyle = '#f2c79a'; circle(g, cx, cy + r * 0.18, r * 0.62); g.fill();
+  g.fillStyle = '#222'; circle(g, cx - r * 0.25, cy - r * 0.05, r * 0.1); g.fill(); circle(g, cx + r * 0.25, cy - r * 0.05, r * 0.1); g.fill();
+  g.strokeStyle = '#5a2a00'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy + r * 0.3, r * 0.25, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+  g.strokeStyle = '#d00'; g.lineWidth = 2;
+  circle(g, cx, cy, r + 3); g.stroke();
+  g.beginPath(); g.moveTo(cx - r - 6, cy); g.lineTo(cx + r + 6, cy); g.moveTo(cx, cy - r - 6); g.lineTo(cx, cy + r + 6); g.stroke();
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.save(); g.shadowColor = '#fff'; g.shadowBlur = 4;
+  g.font = `900 17px ${FONT}`; g.fillStyle = '#c40000';
+  g.fillText('PUNCH THE MONKEY!', head.x + head.w + 12, h * 0.36, w - head.w - 24);
+  g.restore();
+  g.font = `800 12px ${FONT}`; g.fillStyle = '#1a3a8a';
+  g.fillText('WIN $20!!! Click here →', head.x + head.w + 12, h * 0.72, w - head.w - 24);
 }

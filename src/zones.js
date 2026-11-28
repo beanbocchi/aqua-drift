@@ -1,6 +1,6 @@
 import { AIR_DRAIN, AIR_DRAIN_STEP, AIR_DROP } from './config.js';
 import { zoneByIdx, spawnAir } from './level.js';
-import { G, hooks, sr, srand } from './state.js';
+import { G, hooks, sr, srand, breed } from './state.js';
 import { V } from './view.js';
 import { addText } from './effects.js';
 import { sfx } from './audio.js';
@@ -24,7 +24,7 @@ function dropAir(dt) {
 
 export function updateAir(dt) {
   dropAir(dt);
-  G.air -= AIR_DRAIN * (1 + G.zoneIdx * AIR_DRAIN_STEP) * (G.mod.drain || 1) * (G.boss ? AIR_DROP.bossDrain : 1) * dt;
+  G.air -= AIR_DRAIN * (1 + G.zoneIdx * AIR_DRAIN_STEP) * (G.mod.drain || 1) * breed().drain * (G.boss ? AIR_DROP.bossDrain : 1) * dt;
   if (G.air < 0.25 && (G.airWarn -= dt) <= 0) {
     G.airWarn = 1.1;
     sfx.airLow();

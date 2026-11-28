@@ -1,8 +1,10 @@
+import * as web2 from './web2.js';
 import { G, hooks } from './state.js';
 import { V, canvas, resizeView, reportFrame, onViewChange } from './view.js';
 import { loadAssets } from './assets.js';
 import { initAudio, updateAudio, isMuted, useOwnMusic, musicReady } from './audio.js';
-import { update, stroke, sampleInput } from './game.js';
+import { update, stroke, sampleInput, useAbility } from './game.js';
+import { bindFishPicker, updateAbilityButton } from './fishpick.js';
 import { SIM_DT } from '../shared/run.js';
 import { initRenderer, resizeRenderer, draw } from './render/index.js';
 import { app, layers } from './render/stage.js';
@@ -35,11 +37,13 @@ G.paddle.x = V.VW / 2 - G.paddle.w / 2;
 let skipBoot = () => {};
 const handlers = {
   start: startGame, restart: restartRun, restore: restoreRun, toMenu, togglePause, toggleMute,
-  stroke, initAudio, useOwnMusic, closeDialogs, skipBoot: () => skipBoot(),
+  stroke, ability: useAbility, initAudio, useOwnMusic, closeDialogs, skipBoot: () => skipBoot(),
 };
 bindInput(handlers);
 bindUi(handlers);
 bindSession();
+bindFishPicker(handlers);
+document.getElementById('howto').open = innerHeight >= 860;
 setSoundButtons(isMuted());
 refreshMenu();
 
@@ -113,6 +117,7 @@ function frame(now) {
   } else { acc = 0; alpha = 1; }
   updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack());
   if (G.state === 'play') updateHud();
+  updateAbilityButton();
   updateSession(raw);
   if (rendererReady) drawSmooth(alpha, raw);
   requestAnimationFrame(frame);
@@ -121,5 +126,5 @@ requestAnimationFrame((n) => { last = n; frame(n); });
 
 // Test hook (only with ?debug in the URL).
 if (/[?&]debug\b/.test(location.search)) {
-  window.__aqua = { G, V, app, layers, room: debugRoom, trigger: triggerEvent, power: (k) => applyPower(k, G.camX + V.VW / 2, 300) };
+  window.__aqua = { G, V, app, layers, room: debugRoom, trigger: triggerEvent, power: (k) => applyPower(k, G.camX + V.VW / 2, 300), web2 };
 }
