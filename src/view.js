@@ -36,8 +36,13 @@ export function reportFrame(dt) {
     quality++; slow = 0; avg = 1 / 60;
     resizeView();
     onChange();
+  } else if (slow > 4 && floor === 0 && quality === MAX_PX.length - 1) {
+    slow = 0;
+    onStruggle();
   }
 }
+let onStruggle = () => {};
+export function onStruggling(fn) { onStruggle = fn; }
 
 export const viewTop = () => -V.OY / V.S;
 export const toVirtual = (e) => ({ x: (e.clientX - V.OX) / V.S, y: (e.clientY - V.OY) / V.S });

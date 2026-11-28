@@ -5,7 +5,7 @@ import {
 } from './config.js';
 import { G, hooks } from './state.js';
 import { settings, setSetting } from './settings.js';
-import { setLite } from './view.js';
+import { setLite, onStruggling } from './view.js';
 import { sfx } from './audio.js';
 import { V } from './view.js';
 import { comboMult } from './scoring.js';
@@ -192,6 +192,13 @@ function bindSettings() {
   for (const id of ['setClose', 'setOk']) $(id).addEventListener('click', () => openSettings(false));
   $('setWin').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); openSettings(false); } });
   if (settings.lite) applyLite();
+  onStruggling(() => {
+    if (settings.lite || settings.autoLite) return;
+    setSetting('autoLite', true);
+    setSetting('lite', true);
+    applyLite();
+    toast('Battery saver turned on', 'Your device was working hard, so we dimmed some effects. Change it in Options.', 'balloon', 7);
+  });
 }
 
 // ---------- Boot splash: hangs at 99% for comedic effect ----------
