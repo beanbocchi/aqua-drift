@@ -1,7 +1,7 @@
 import { Client } from '@colyseus/sdk';
 import {
   TROLLS, TARGETS, trollById, MAX_CHARGES, NAME_MAX, CODE_LEN, CODE_CHARS, AVATARS, DEFAULT_PORT, PUBLIC_SERVER,
-  MODES, modeByLetter, KO_CHARGES,
+  MODES, modeByLetter, KO_CHARGES, VIRUS, virusById, VIRUS_MAX,
 } from '../../shared/duel.js';
 import { ZONE_COUNT } from '../../shared/run.js';
 import { FISH_R } from '../config.js';
@@ -12,7 +12,7 @@ import { remoteBossHit } from '../boss.js';
 import { showOverlay } from '../ui.js';
 import { addText } from '../effects.js';
 import { toast } from '../toast.js';
-import { applyTroll, clearTrolls, fileOpen, declineFile } from './trolls.js';
+import { applyTroll, applyVirus, clearTrolls, fileOpen, declineFile } from './trolls.js';
 import { initAudio, sfx } from '../audio.js';
 import { store } from '../util.js';
 
@@ -35,7 +35,7 @@ const profile = {
   mode: MODES[store.get('aquaDrift.mode', 'duel')] ? store.get('aquaDrift.mode', 'duel') : 'duel',
 };
 let client = null, room = null, leaving = false, busy = false;
-let lastPhase = '', sendT = 0, goT = 0, rosterT = 0, wasAlive = true, koBy = '';
+let lastPhase = '', sendT = 0, goT = 0, rosterT = 0, wasAlive = true, koBy = '', watchId = null, introT = 0;
 const ghostMap = new Map();
 
 export function serverUrl() {
@@ -185,6 +185,12 @@ function bindRoom() {
   room.onMessage('countdown', startCountdown);
   room.onMessage('trolled', (m) => { applyTroll(m.kind, m.from); if (G.mode === 'royale') feedLine(`${m.from} → you: ${trollById(m.kind).label}`, 'bad'); });
   room.onMessage('trollSent', (m) => { fired(m.kind); if (G.mode === 'royale') feedLine(`You → ${m.to}: ${trollById(m.kind).label}`, 'me'); });
+  room.onMessage('infected', (m) => { applyVirus(m.kind, m.from); feedLine(`☣ ${m.from} → you: ${virusById(m.kind).label}`, 'bad'); });
+  room.onMessage('virusSent', (m) => { fired(m.kind); feedLine(`☣ You → ${m.to}: ${virusById(m.kind).label}`, 'me'); });
+  room.onMessage('virusDenied', (m) => {
+    sfx.wall();
+    if (m.why === 'guard') toast('Antivirus', `${m.to}'s antivirus is still scanning. Try again in a moment.`, 'bad', 2.2);
+  });
   room.onMessage('trollDenied', (m) => {
     sfx.wall();
     if (m.why === 'repeat') toast('Blocked', `${m.to} already has ${trollById(m.kind).label} open. Mix it up!`, 'bad', 2.5);
@@ -239,7 +245,7 @@ function onKo(m) {
   const me = room && room.state.players.get(room.sessionId);
   const mine = me && m.victim === me.name;
   if (m.killer) {
-    feedLine(`${m.killer} KO'd ${m.victim} · #${m.place}`, m.killer === (me && me.name) ? 'me' : mine ? 'bad' : '');
+    feedLine(`${m.virus ? '☣ ' : ''}${m.killer} KO'd ${m.victim} · #${m.place}`, m.killer === (me && me.name) ? 'me' : mine ? 'bad' : '');
     if (mine) koBy = m.killer;
     else if (me && m.killer === me.name) { sfx.combo(6); addText(V.VW / 2, 220, `KO! +${KO_CHARGES} charges`, '#fff2a0', 32, true); }
   } else feedLine(`${m.victim} ${SHORT[m.reason] || 'crashed'} · #${m.place}`, mine ? 'bad' : '');
@@ -265,13 +271,82 @@ function onState(s) {
     if (s.phase === 'countdown') koBy = '';
   }
   if (s.mode === 'royale' && s.phase === 'play' && me) {
-    if (wasAlive && !me.alive && online()) setTimeout(() => { if (room && room.state.phase === 'play') showOverlay('msn'); }, 1400);
+    if (wasAlive && !me.alive && online()) { introT = 4.5; watchId = null; sfx.error(); }
     wasAlive = me.alive;
   } else wasAlive = true;
+  if (s.mode === 'royale' && G.spectate) follow(s);
   if (s.mode === 'royale') G.storm = s.storm;
   if (s.mode === 'coop') syncNet(s);
   syncGhosts(s);
   renderRoom(s);
+}
+
+function watchList(s) {
+  return others(s).filter(([, p]) => p.alive && p.connected).sort((a, b) => b[1].dist - a[1].dist);
+}
+
+function follow(s) {
+  const list = watchList(s);
+  if (!list.some(([id]) => id === watchId)) watchId = list[0] ? list[0][0] : null;
+  const w = watchId && s.players.get(watchId);
+  if (!w) return;
+  const n = G.net, now = performance.now();
+  if (w.cam === n.cam) return;
+  const dt = (now - n.at) / 1000;
+  n.v = Math.abs(w.cam - n.cam) < 400 && dt > 0.02 && dt < 1 ? Math.max(0, Math.min(800, (w.cam - n.cam) / dt)) : n.v;
+  n.cam = w.cam;
+  n.at = now;
+}
+
+function cycleWatch() {
+  if (!room || !G.spectate || G.mode !== 'royale') return;
+  const list = watchList(room.state);
+  if (!list.length) return;
+  const i = list.findIndex(([id]) => id === watchId);
+  watchId = list[(i + 1) % list.length][0];
+  sfx.ding();
+  renderVirus(room.state.players.get(room.sessionId));
+}
+
+export function sendVirus(kind) {
+  if (!room || room.state.phase !== 'play' || G.mode !== 'royale' || !G.spectate) return;
+  const me = room.state.players.get(room.sessionId);
+  const V = virusById(kind);
+  if (!me || !V || me.energy < V.cost || !watchId) { sfx.wall(); return; }
+  room.send('virus', { kind, to: watchId });
+}
+
+function buildVirusBar() {
+  const bar = $('virusBar');
+  bar.innerHTML = '<div class="vlabel"><b>☣ Virus</b><span id="virusWatch"></span></div><div class="charges energy" aria-label="Virus energy"></div>';
+  const pips = bar.querySelector('.energy');
+  for (let i = 0; i < VIRUS_MAX; i++) pips.appendChild(document.createElement('i'));
+  VIRUS.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.className = 'troll';
+    b.dataset.v = v.id;
+    b.title = `${v.desc} (costs ${v.cost})`;
+    b.innerHTML = `<kbd>${i + 1}</kbd><span></span><span class="cost">${'●'.repeat(v.cost)}</span>`;
+    b.querySelector('span').textContent = v.label;
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); sendVirus(v.id); });
+    bar.appendChild(b);
+  });
+  const tb = document.createElement('button');
+  tb.className = 'troll';
+  tb.innerHTML = '<kbd>T</kbd><span>Switch</span><span class="cost">target</span>';
+  tb.addEventListener('pointerdown', (e) => { e.preventDefault(); cycleWatch(); });
+  bar.appendChild(tb);
+}
+
+let virusKey = '';
+function renderVirus(me) {
+  const w = watchId && room.state.players.get(watchId);
+  const key = [me.energy, w && w.name].join('|');
+  if (key === virusKey) return;
+  virusKey = key;
+  $('virusWatch').textContent = w ? `infecting ${w.name}` : 'nobody left';
+  document.querySelectorAll('#virusBar .energy i').forEach((i, k) => i.classList.toggle('on', k < me.energy));
+  document.querySelectorAll('#virusBar .troll[data-v]').forEach((b) => { b.disabled = me.energy < virusById(b.dataset.v).cost; });
 }
 
 function syncNet(s) {
@@ -432,7 +507,7 @@ function startCountdown({ ms, seed, zone }) {
 }
 
 function fired(kind) {
-  const b = document.querySelector(`.troll[data-k="${kind}"]`);
+  const b = document.querySelector(`.troll[data-k="${kind}"], .troll[data-v="${kind}"]`);
   if (b) { b.classList.remove('fired'); void b.offsetWidth; b.classList.add('fired'); }
   sfx.close();
 }
@@ -477,12 +552,12 @@ function buildTrollBar() {
   bar.appendChild(tb);
 }
 
-function rosterRow(p, mine, lead) {
-  const r = el('div', 'r' + (mine ? ' me' : '') + (p.alive ? '' : ' out'));
+function rosterRow(p, mine, lead, watched) {
+  const r = el('div', 'r' + (mine ? ' me' : '') + (p.alive ? '' : ' out') + (watched ? ' watched' : ''));
   const dp = el('i', 'dp');
   setDp(dp, p.avatar);
   const gap = Math.round((p.dist - lead) / 10);
-  const right = !p.alive ? (p.respawn > 0 ? `${Math.ceil(p.respawn)} s` : p.place && G.mode === 'royale' ? `#${p.place}` : 'out')
+  const right = !p.alive ? (p.respawn > 0 ? `${Math.ceil(p.respawn)} s` : p.place && G.mode === 'royale' ? `☣ #${p.place}` : 'out')
     : mine ? metres(p.dist) : gap >= 0 ? `+${gap} m` : `${gap} m`;
   const name = el('span', 'n', p.name);
   const bar = el('span', 'a');
@@ -504,7 +579,7 @@ function renderRoster(s, me) {
   const lead = G.runDistance;
   let rows = list.slice(0, 7);
   if (!rows.some(([id]) => id === room.sessionId)) rows = [...rows.slice(0, 6), list.find(([id]) => id === room.sessionId)];
-  for (const [id, p] of rows) if (p) box.appendChild(rosterRow(p, id === room.sessionId, lead));
+  for (const [id, p] of rows) if (p) box.appendChild(rosterRow(p, id === room.sessionId, G.spectate ? (s.players.get(watchId) || p).dist : lead, id === watchId && G.spectate));
   const tb = $('targetBtn');
   if (tb && me) tb.querySelector('span').textContent = (TARGETS.find((t) => t.id === me.targeting) || TARGETS[0]).label;
 }
@@ -519,11 +594,17 @@ function updateHudDom(dt) {
   hud.dataset.mode = G.mode;
   const me = s.players.get(room.sessionId);
   if (!me) return;
+  const virus = G.mode === 'royale' && G.spectate;
+  hud.dataset.virus = virus ? '1' : '';
+  if (virus) renderVirus(me);
+  if (introT > 0) introT -= dt;
   const spec = $('spectate');
-  spec.classList.toggle('hidden', !G.spectate);
-  if (G.spectate) {
-    const txt = me.respawn > 0 ? `You crashed · restoring in ${Math.ceil(me.respawn)} s`
-      : 'Out of restores · close the error dialog to bring everyone back';
+  const showSpec = G.spectate && (G.mode === 'coop' || introT > 0);
+  spec.classList.toggle('hidden', !showSpec);
+  if (showSpec) {
+    const txt = virus ? `You're out (#${me.place}) · now you're a virus ☣ · press 1–4 to infect, T to switch`
+      : me.respawn > 0 ? `You crashed · restoring in ${Math.ceil(me.respawn)} s`
+        : 'Out of restores · close the error dialog to bring everyone back';
     if (spec.textContent !== txt) spec.textContent = txt;
   }
   if (G.mode !== 'duel' && (rosterT -= dt) <= 0) { rosterT = 0.2; renderRoster(s, me); }
@@ -615,6 +696,7 @@ export function bindSession() {
   };
   hooks.bossHit = (i) => { if (room) room.send('bossHit', { i }); };
   buildTrollBar();
+  buildVirusBar();
   $('duelBtn').addEventListener('click', () => openMessenger());
   $('msnQuick').addEventListener('click', () => connect('quick'));
   $('msnCreate').addEventListener('click', () => connect('create'));
@@ -650,8 +732,10 @@ export function bindSession() {
     if (e.key === 'Escape' && fileOpen()) { declineFile(); e.stopImmediatePropagation(); return; }
     if (e.repeat) return;
     const i = '12345'.indexOf(e.key);
-    if (i >= 0 && TROLLS[i]) { sendTroll(TROLLS[i].id); e.preventDefault(); }
-    if (e.key === 't' || e.key === 'T') { cycleTarget(); e.preventDefault(); }
+    const virus = G.mode === 'royale' && G.spectate;
+    if (i >= 0 && virus && VIRUS[i]) { sendVirus(VIRUS[i].id); e.preventDefault(); }
+    else if (i >= 0 && !virus && TROLLS[i]) { sendTroll(TROLLS[i].id); e.preventDefault(); }
+    if (e.key === 't' || e.key === 'T') { if (virus) cycleWatch(); else cycleTarget(); e.preventDefault(); }
   }, { capture: true });
 }
 

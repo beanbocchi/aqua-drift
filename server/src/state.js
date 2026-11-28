@@ -21,6 +21,7 @@ export const Player = schema({
   kos: t.uint8().default(0),
   targeting: t.string().default('random'),
   respawn: t.float32().default(0),
+  energy: t.uint8().default(0),
 }, 'Player');
 
 export const Boss = schema({

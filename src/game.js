@@ -147,8 +147,8 @@ export function update(dt) {
 
 // Faster every zone; it halts at the zone's end until the boss is beaten. Co-op follows the server camera.
 function scrollCamera(dt, wdt) {
-  const stop = bossStop();
-  if (G.mode === 'coop') {
+  const stop = G.spectate && G.mode !== 'coop' ? Infinity : bossStop();
+  if (G.mode === 'coop' || G.spectate) {
     const n = G.net;
     const want = Math.min(stop, n.cam + n.v * Math.min(0.5, (performance.now() - n.at) / 1000));
     const d = want - G.camX;
@@ -174,7 +174,7 @@ function updatePlay(dt) {
   if (G.spectate) {
     extendLevel(L, G.camX + V.VW * 4);
     scrollCamera(dt, wdt);
-    updateBoss(wdt);
+    if (G.mode === 'coop') updateBoss(wdt);
     return;
   }
   if (G.combo && (G.comboT -= dt) <= 0) G.combo = 0;

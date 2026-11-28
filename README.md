@@ -103,7 +103,11 @@ rooms also start on their own 20 seconds after a second player arrives.
   player crashes within 15 seconds of your troll, you get the KO and 2 extra
   charges. Every 45 seconds a "bandwidth upgrade" makes everyone scroll 12%
   faster. The last fish swimming wins; the rest are ranked by when they went
-  out.
+  out. A player who is out becomes a **virus**: the camera follows a
+  survivor (**T** switches who), virus energy fills every 2.5 seconds, and
+  keys 1–4 drop a Pop-up ad (1), a Fake capsule to dodge (2), Not Responding
+  (3) or a Flood (4) on them. Each survivor takes at most one virus hit every
+  4 seconds, and a virus that finishes someone off gets the KO.
 - **Co-op** (1–8): the team shares one camera and fights the zone bosses
   together. A boss has more HP for every player, any player's hit counts, and
   the glowing button is still a triple-damage critical. The team starts with 2

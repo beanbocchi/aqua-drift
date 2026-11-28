@@ -1,8 +1,9 @@
 import { G } from '../state.js';
 import { sfx } from '../audio.js';
-import { nudgeScreen, addText } from '../effects.js';
+import { nudgeScreen, addText, burst } from '../effects.js';
 import { toast } from '../toast.js';
 import { V } from '../view.js';
+import { VH, POPUPS } from '../config.js';
 
 const $ = (id) => document.getElementById(id);
 const wink = $('wink');
@@ -66,6 +67,31 @@ export function applyTroll(kind, from) {
     addText(V.VW / 2, 260, `${from} sent you a FREE mp3 Player!!`, '#ffb0b0', 28, true);
     sfx.scam();
   }
+}
+
+const victim = () => G.state === 'play' && !G.spectate && G.level && G.fishes.length;
+
+export function applyVirus(kind, from) {
+  if (!victim()) return;
+  const f = G.fishes[0];
+  const ahead = G.camX + V.VW * (0.7 + Math.random() * 0.12);
+  if (kind === 'popup') {
+    const w = 178, h = 104;
+    const y = f.y < VH / 2 ? VH * 0.55 - h / 2 : 140;
+    G.level.obs.push({ type: 'popup', x: ahead - w / 2, y, w, h, hp: 3, maxHp: 3, v: (Math.random() * POPUPS.length) | 0, mov: null, flash: 1, seed: Math.random() * 1000 });
+    burst(ahead, y + h / 2, 18, ['#ffffff', '#c6ff9a', '#7ad34a'], 'spark');
+    sfx.error();
+  } else if (kind === 'capsule') {
+    const x = G.camX + G.paddle.x + G.paddle.w / 2 + (Math.random() - 0.5) * 240;
+    G.level.capsules.push({ x, y: 120, kind: 'tiny', r: 17, ph: Math.random() * 6.28, dx: x });
+    sfx.ding();
+  } else if (kind === 'notresp') {
+    if (!G.nr.phase) G.nr = { phase: 'warn', t: 0.9 };
+  } else if (kind === 'flood') {
+    G.flood.t = Math.max(G.flood.t, 7);
+    sfx.flood();
+  }
+  addText(V.VW / 2, 200, `${from} (virus) hit you!`, '#c6ff9a', 26, true);
 }
 
 export function clearTrolls() {

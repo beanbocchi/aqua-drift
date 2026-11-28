@@ -71,7 +71,12 @@ export function stopNetRun() {
 
 export function crash(reason) {
   if (G.mode !== 'solo') {
-    if (G.mode === 'coop') { G.spectate = true; G.fishes = []; } else G.state = 'crashed';
+    if (G.mode === 'coop' || G.mode === 'royale') {
+      G.spectate = true;
+      G.fishes = [];
+      if (G.mode === 'royale' && G.boss) { G.boss.dead = true; G.boss = null; G.bossOrbs = []; }
+      Object.assign(G.net, { cam: G.camX, v: G.scrollV, at: performance.now() });
+    } else G.state = 'crashed';
     sfx.fall();
     G.shake = 14;
     hooks.duelCrash(reason || 'crash');

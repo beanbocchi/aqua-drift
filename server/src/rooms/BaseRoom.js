@@ -23,6 +23,7 @@ export class BaseRoom extends Room {
     troll: (c, m) => this.troll(c, m && m.kind),
     target: (c, m) => this.setTargeting(c, m && m.mode),
     bossHit: (c, m) => this.bossHit(c, m),
+    virus: (c, m) => this.virus(c, m),
     ...(process.env.AQUA_DEV === '1' && { skip: (c, m) => this.skip(c.sessionId, m) }),
   };
 
@@ -164,7 +165,7 @@ export class BaseRoom extends Room {
     for (const [id, p] of s.players) {
       Object.assign(p, {
         ready: false, alive: true, x: 0, y: 0, cam: 0, score: 0, dist: 0, air: 100, zone,
-        charges: START_CHARGES, place: 0, kos: 0, respawn: 0,
+        charges: START_CHARGES, place: 0, kos: 0, respawn: 0, energy: 0,
       });
       Object.assign(this.extra.get(id), { nextCharge: CHARGE_EVERY, lastTroll: 0, lastPos: Date.now() + COUNTDOWN_MS, attacker: null, got: {}, behind: 0 });
     }
@@ -293,5 +294,6 @@ export class BaseRoom extends Room {
   }
 
   bossHit() {}
+  virus() {}
   skip() {}
 }

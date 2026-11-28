@@ -24,6 +24,18 @@ export const TROLLS = [
 ];
 export const trollById = (id) => TROLLS.find((t) => t.id === id);
 
+export const VIRUS = [
+  { id: 'popup', cost: 1, label: 'Pop-up ad', desc: 'Drops a pop-up window in their way' },
+  { id: 'capsule', cost: 2, label: 'Fake capsule', desc: 'Drops a FREE mp3 Player capsule they must dodge' },
+  { id: 'notresp', cost: 3, label: 'Not Responding', desc: 'Their scrollbar freezes for a moment' },
+  { id: 'flood', cost: 4, label: 'Flood', desc: 'Water rises over their screen' },
+];
+export const virusById = (id) => VIRUS.find((v) => v.id === id);
+export const VIRUS_MAX = 6;
+export const VIRUS_EVERY = 2.5;
+export const VIRUS_GUARD = 4000;
+export const VIRUS_COOLDOWN = 1000;
+
 export const AVATARS = 6;
 
 export const TARGETS = [
