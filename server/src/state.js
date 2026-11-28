@@ -4,6 +4,7 @@ export const Player = schema({
   name: t.string().default(''),
   avatar: t.uint8().default(0),
   breed: t.string().default('electra'),
+  skin: t.string().default('classic'),
   ready: t.boolean().default(false),
   connected: t.boolean().default(true),
   alive: t.boolean().default(false),

@@ -3,7 +3,9 @@ import { G } from './state.js';
 import { settings, setSetting } from './settings.js';
 import { MENU_SCENES, sceneThumb, nextWallpaper, wallpaperFade } from './render/backdrop.js';
 import { sfx } from './audio.js';
-import { ZONES } from './config.js';
+import { ZONES, SKINS, ACHIEVEMENTS } from './config.js';
+import { achieved } from './achievements.js';
+import { sendSkin } from './net/session.js';
 
 const $ = (id) => document.getElementById(id);
 const NAMES = { dew: 'Morning Dew', ...Object.fromEntries(ZONES.map((z) => [z.key, z.name])) };
@@ -52,10 +54,35 @@ async function renderPicker() {
   grid.querySelector('.slideshow').style.backgroundImage = shots.map((u) => `url(${u})`).join(',');
 }
 
+const skinOk = (s) => !s.ach || achieved[s.ach];
+function renderSkins() {
+  const row = $('skinRow');
+  row.innerHTML = '';
+  if (!skinOk(SKINS.find((s) => s.id === settings.skin) || SKINS[0])) setSetting('skin', 'classic');
+  for (const s of SKINS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'skin-sw' + (settings.skin === s.id ? ' sel' : '');
+    b.dataset.k = s.id;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(settings.skin === s.id));
+    b.style.setProperty('--sw', s.css);
+    const ok = skinOk(s);
+    b.disabled = !ok;
+    const ach = s.ach && ACHIEVEMENTS.find((a) => a.id === s.ach);
+    b.title = ok ? s.name : `${s.name} · unlock with “${ach.name}”: ${ach.desc}`;
+    b.setAttribute('aria-label', b.title);
+    if (!ok) b.textContent = '🔒';
+    row.appendChild(b);
+  }
+  $('skinName').textContent = '· ' + (SKINS.find((s) => s.id === settings.skin) || SKINS[0]).name;
+}
+
 function openPersonalize(on) {
   $('wallWin').classList.toggle('hidden', !on);
   if (!on) return;
   $('optGadgets').checked = settings.gadgets;
+  renderSkins();
   renderPicker();
   $('wallOk').focus();
 }
@@ -96,6 +123,15 @@ export function bindPersonalize() {
     for (const w of $('wallGrid').children) { w.classList.toggle('sel', w === b); w.setAttribute('aria-pressed', String(w === b)); }
     sfx.ding();
   });
+  $('skinRow').addEventListener('click', (e) => {
+    const b = e.target.closest('.skin-sw');
+    if (!b || b.disabled || b.dataset.k === settings.skin) return;
+    setSetting('skin', b.dataset.k);
+    sendSkin(b.dataset.k);
+    renderSkins();
+    sfx.pearl();
+  });
+  $('setPersonalize').addEventListener('click', () => { $('setWin').classList.add('hidden'); openPersonalize(true); });
   $('optGadgets').addEventListener('change', (e) => { setSetting('gadgets', e.target.checked); applyGadgets(); });
   for (const id of ['wallClose', 'wallOk']) $(id).addEventListener('click', () => openPersonalize(false));
   $('wallWin').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') openPersonalize(false); });

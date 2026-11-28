@@ -1,5 +1,6 @@
 import { Container, Sprite, Graphics, Text, Color, TilingSprite } from 'pixi.js';
-import { POWER, PILLAR_HP, VH, FISH_IMG } from '../config.js';
+import { POWER, PILLAR_HP, VH, FISH_IMG, SKINS } from '../config.js';
+import { settings } from '../settings.js';
 import { G } from '../state.js';
 import { V, viewTop } from '../view.js';
 import { offY, popupClose } from '../level.js';
@@ -29,6 +30,7 @@ recordTag.anchor.set(0.5, 0);
 record.addChild(recordGlow, recordBubbles, recordGate, recordTag);
 L.addChild(obstacles, record, pickups, aim, beadLayer, ribbon, fishLayer, fx, textLayer);
 
+const SKIN = Object.fromEntries(SKINS.map((s) => [s.id, s]));
 const sprite = (texture, ax = 0, ay = 0) => { const s = new Sprite(texture); s.anchor.set(ax, ay); return s; };
 const tints = new Map();
 const tintOf = (css) => {
@@ -341,8 +343,10 @@ function syncFish(c, f) {
   p.iri2.scale.set(-(1 + sq), 1 - sq);
   p.iri.rotation = G.t * 0.7 + f.x * 0.002;
   p.iri2.rotation = -G.t * 0.45 + 1.7;
-  p.iri.alpha = 0.42 + 0.12 * Math.sin(G.t * 1.3);
-  p.iri2.alpha = 0.22 + 0.1 * Math.sin(G.t * 0.9 + 2);
+  const sk = SKIN[f.name ? f.skin : settings.skin] || SKINS[0];
+  p.bubble.tint = sk.tint;
+  p.iri.alpha = Math.min(1, (0.42 + 0.12 * Math.sin(G.t * 1.3)) * sk.film);
+  p.iri2.alpha = Math.min(1, (0.22 + 0.1 * Math.sin(G.t * 0.9 + 2)) * sk.film);
   p.ring.visible = G.fx.pierce > 0 && !f.name;
   p.ring.alpha = 0.5 + 0.4 * Math.sin(G.t * 12);
 }

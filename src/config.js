@@ -78,6 +78,16 @@ export const POPUPS = [
   { title: 'Flood Warning', lines: ['Your living room is now', 'a Frutiger Aero aquarium.'], icon: 'warn' },
 ];
 
+/** Bubble colors, unlocked by achievements. film: how strong the soap-film shimmer is. */
+export const SKINS = [
+  { id: 'classic', name: 'Classic', tint: 0xffffff, film: 1, css: '#e8fbff' },
+  { id: 'mint', name: 'Mint Glass', tint: 0xa8ffd8, film: 1, css: '#a8ffd8', ach: 'record' },
+  { id: 'rose', name: 'Rose Quartz', tint: 0xffb3dd, film: 1, css: '#ffb3dd', ach: 'combo8' },
+  { id: 'gold', name: 'Golden Hour', tint: 0xffe28a, film: 0.8, css: '#ffe28a', ach: 'm1000' },
+  { id: 'violet', name: 'Aurora', tint: 0xc9b0ff, film: 1.2, css: '#c9b0ff', ach: 'orbit' },
+  { id: 'film', name: 'Soap Film', tint: 0xffffff, film: 2.2, css: 'conic-gradient(#ff9ad5, #fff59a, #9affd0, #9ac8ff, #e0a8ff, #ff9ad5)', ach: 'boss' },
+];
+
 export const ACHIEVEMENTS = [
   { id: 'boss', name: 'End Task', desc: 'Defeat an error dialog boss' },
   { id: 'first', name: 'Hello, World', desc: 'Launch your first fish' },

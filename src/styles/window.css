@@ -211,3 +211,16 @@ body.snapping::after { content: ''; position: fixed; inset: 0; background: #fff;
 .wall-pic.slideshow { background-size: 50% 50%; background-position: 0 0, 100% 0, 0 100%, 100% 100%; background-repeat: no-repeat; }
 body.nogadgets #sidebar { display: none; }
 #desktop.refreshing { opacity: 0; transition: none; }
+.skin-head { margin-top: 6px !important; }
+.skin-head span { color: #4a6278; font-size: 13px; }
+.skin-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.skin-sw {
+  all: unset; box-sizing: border-box; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; font-size: 14px;
+  background: radial-gradient(circle at 35% 28%, #fff 0 14%, transparent 34%), radial-gradient(circle, transparent 52%, rgba(255, 255, 255, 0.9) 78%, rgba(255, 255, 255, 0.4) 100%), var(--sw);
+  border: 1px solid rgba(0, 60, 110, 0.35); box-shadow: 0 2px 5px rgba(0, 40, 80, 0.25);
+}
+.skin-sw:hover:not(:disabled) { transform: scale(1.08); }
+.skin-sw.sel { outline: 2px solid #3c7fb1; outline-offset: 2px; }
+.skin-sw:focus-visible { outline: 2px dotted #000; outline-offset: 2px; }
+.skin-sw:disabled { cursor: not-allowed; filter: grayscale(0.85); opacity: 0.55; }
+.win-actions .win-btn + .win-btn { margin-left: 6px; }

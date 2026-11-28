@@ -19,6 +19,7 @@ import { toast } from '../toast.js';
 import { trollUi, virusUi, lobbyNudge, syncFile, clearTrolls, fileOpen, declineFile } from './trolls.js';
 import { initAudio, sfx } from '../audio.js';
 import { store } from '../util.js';
+import { settings } from '../settings.js';
 import { joinChat, leaveChat, bindChat } from './chat.js';
 
 const $ = (id) => document.getElementById(id);
@@ -142,7 +143,8 @@ export function openMessenger(code = '') {
   else $('msnName').focus();
 }
 
-const joinOpts = () => ({ name: profile.name || 'Guest', avatar: profile.avatar, breed: myBreed() });
+const joinOpts = () => ({ name: profile.name || 'Guest', avatar: profile.avatar, breed: myBreed(), skin: settings.skin });
+export function sendSkin(skin) { if (room) room.send('skin', { skin }); }
 export function sendBreed(b) { if (room) room.send('fish', { breed: b }); }
 
 async function connect(kind, code = '') {
@@ -524,7 +526,7 @@ function syncGhosts(s) {
       ghostMap.set(id, g);
     }
     seen.add(id);
-    Object.assign(g, { name: p.name, avatar: p.avatar, breed: p.breed, alive: p.alive });
+    Object.assign(g, { name: p.name, avatar: p.avatar, breed: p.breed, skin: p.skin, alive: p.alive });
     const last = g.buf[g.buf.length - 1];
     const t = p.tick + p.t0;
     if (!last || t > last.t) {
