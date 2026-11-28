@@ -1,0 +1,103 @@
+// Win7 desktop right-click menu and the Personalization window for the menu wallpaper.
+import { G } from './state.js';
+import { settings, setSetting } from './settings.js';
+import { MENU_SCENES, sceneThumb, nextWallpaper, wallpaperFade } from './render/backdrop.js';
+import { sfx } from './audio.js';
+import { ZONES } from './config.js';
+
+const $ = (id) => document.getElementById(id);
+const NAMES = { dew: 'Morning Dew', ...Object.fromEntries(ZONES.map((z) => [z.key, z.name])) };
+const thumbs = new Map();
+
+function applyGadgets() { document.body.classList.toggle('nogadgets', !settings.gadgets); }
+
+function closeCtx() { $('ctxMenu').classList.add('hidden'); }
+
+function openCtx(x, y) {
+  const m = $('ctxMenu');
+  m.querySelector('[data-c=gadgets]').classList.toggle('on', settings.gadgets);
+  m.classList.remove('hidden');
+  const w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.min(x, innerWidth - w - 4) + 'px';
+  m.style.top = Math.min(y, innerHeight - h - 4) + 'px';
+  m.querySelector('button').focus();
+}
+
+function refresh() {
+  const d = $('desktop');
+  d.classList.add('refreshing');
+  setTimeout(() => d.classList.remove('refreshing'), 160);
+}
+
+async function renderPicker() {
+  const grid = $('wallGrid');
+  grid.innerHTML = '';
+  for (const key of ['slideshow', ...MENU_SCENES]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wall' + (settings.wallpaper === key ? ' sel' : '');
+    b.dataset.k = key;
+    b.setAttribute('aria-pressed', String(settings.wallpaper === key));
+    const pic = document.createElement('span');
+    pic.className = 'wall-pic' + (key === 'slideshow' ? ' slideshow' : '');
+    const label = document.createElement('span');
+    label.textContent = key === 'slideshow' ? 'Slide show (all)' : NAMES[key];
+    b.append(pic, label);
+    grid.appendChild(b);
+    if (key === 'slideshow') continue;
+    if (!thumbs.has(key)) thumbs.set(key, await sceneThumb(key).catch(() => ''));
+    pic.style.backgroundImage = thumbs.get(key) ? `url(${thumbs.get(key)})` : '';
+  }
+  const shots = [...thumbs.values()].filter(Boolean).slice(0, 4);
+  grid.querySelector('.slideshow').style.backgroundImage = shots.map((u) => `url(${u})`).join(',');
+}
+
+function openPersonalize(on) {
+  $('wallWin').classList.toggle('hidden', !on);
+  if (!on) return;
+  $('optGadgets').checked = settings.gadgets;
+  renderPicker();
+  $('wallOk').focus();
+}
+export const personalizeOpen = () => !$('wallWin').classList.contains('hidden') || !$('ctxMenu').classList.contains('hidden');
+export function closePersonalize() { closeCtx(); openPersonalize(false); }
+
+export function bindPersonalize() {
+  applyGadgets();
+  const menu = $('menu');
+  menu.addEventListener('contextmenu', (e) => {
+    if (G.state !== 'menu' || e.target.closest('.menu-card, input, textarea')) return;
+    e.preventDefault();
+    openCtx(e.clientX, e.clientY);
+  });
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#ctxMenu')) closeCtx(); }, true);
+  $('ctxMenu').addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') closeCtx();
+    const items = [...$('ctxMenu').querySelectorAll('button')], i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+  });
+  $('ctxMenu').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-c]');
+    if (!b) return;
+    closeCtx();
+    ({
+      refresh,
+      next: () => { nextWallpaper(); if (settings.wallpaper !== 'slideshow') { const i = MENU_SCENES.indexOf(settings.wallpaper); setSetting('wallpaper', MENU_SCENES[(i + 1) % MENU_SCENES.length]); } },
+      gadgets: () => { setSetting('gadgets', !settings.gadgets); applyGadgets(); },
+      personalize: () => openPersonalize(true),
+    })[b.dataset.c]();
+  });
+  $('wallGrid').addEventListener('click', (e) => {
+    const b = e.target.closest('.wall');
+    if (!b || b.dataset.k === settings.wallpaper) return;
+    wallpaperFade();
+    setSetting('wallpaper', b.dataset.k);
+    for (const w of $('wallGrid').children) { w.classList.toggle('sel', w === b); w.setAttribute('aria-pressed', String(w === b)); }
+    sfx.ding();
+  });
+  $('optGadgets').addEventListener('change', (e) => { setSetting('gadgets', e.target.checked); applyGadgets(); });
+  for (const id of ['wallClose', 'wallOk']) $(id).addEventListener('click', () => openPersonalize(false));
+  $('wallWin').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') openPersonalize(false); });
+  $('wallWin').addEventListener('click', (e) => { if (e.target.id === 'wallWin') openPersonalize(false); });
+}

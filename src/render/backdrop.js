@@ -1,11 +1,12 @@
-import { Container, Sprite, TilingSprite, Graphics, Texture, FillGradient, BlurFilter, ColorMatrixFilter } from 'pixi.js';
+import { Container, Sprite, TilingSprite, Graphics, Texture, FillGradient, BlurFilter, ColorMatrixFilter, Rectangle } from 'pixi.js';
 import { ZONE_LEN, ZONES } from '../config.js';
 import { G } from '../state.js';
 import { V } from '../view.js';
 import { img } from '../assets.js';
 import { rng32, smooth, clamp, TAU } from '../util.js';
 import { zoneByIdx } from '../level.js';
-import { layers } from './stage.js';
+import { app, layers } from './stage.js';
+import { settings } from '../settings.js';
 import { baked, bakeTexture } from './bake.js';
 import * as art from './art.js';
 import { turbines, seeds, butterflies, fishSchools, rainGlass, ribbons } from './scenery.js';
@@ -341,11 +342,40 @@ function scene(i, inGame) {
   return s;
 }
 
+export const MENU_SCENES = MENU;
+let t0 = 0, i0 = 0, from = -1, fadeT = -9;
+const shown = () => { const z = menuBlend(); return z.blend > 0.5 ? z.next : z.base; };
+/** Slideshow: skip ahead now. Fixed picture: call before changing it so the old one fades out. */
+export function nextWallpaper() {
+  if (MENU.indexOf(settings.wallpaper) < 0) { i0 = Math.floor(i0 + (G.t - t0) / 7) + 0.8; t0 = G.t; return; }
+  from = shown(); fadeT = G.t;
+}
+export const wallpaperFade = () => { from = shown(); fadeT = G.t; };
+
+function menuBlend() {
+  const fixed = MENU.indexOf(settings.wallpaper);
+  if (fixed < 0) {
+    const zf = i0 + (G.t - t0) / 7, base = Math.floor(zf);
+    return { base, next: base + 1, blend: smooth(clamp((zf - base - 0.8) / 0.2, 0, 1)) };
+  }
+  const k = smooth(clamp((G.t - fadeT) / 0.8, 0, 1));
+  if (k < 1 && from >= 0 && mod(from, MENU.length) !== fixed) return { base: from, next: fixed, blend: k };
+  return { base: fixed, next: fixed + 1, blend: 0 };
+}
+
+/** A small snapshot of one menu scene for the Personalize window. */
+export async function sceneThumb(key, w = 220) {
+  const s = scene(MENU.indexOf(key), false);
+  const vis = s.root.visible, a = s.root.alpha;
+  s.root.visible = true; s.root.alpha = 1;
+  s.update(G.t * 40 * V.S, G.t);
+  try { return await app.renderer.extract.base64({ target: s.root, frame: new Rectangle(0, 0, V.W, V.H), resolution: w / V.W }); }
+  finally { s.root.visible = vis; s.root.alpha = a; }
+}
+
 export function zoneBlend() {
   if (!G.level || G.state === 'menu' || G.state === 'boot') {
-    const zf = G.t / 7;
-    const base = Math.floor(zf);
-    return { base, blend: smooth(clamp((zf - base - 0.8) / 0.2, 0, 1)) };
+    return menuBlend();
   }
   const zf = Math.max(0, G.camX) / ZONE_LEN;
   const base = Math.floor(zf);
@@ -369,10 +399,10 @@ function pushBack(inGame) {
 
 export function syncBackdrop() {
   const cam = (G.level && G.state !== 'menu' ? G.camX : G.t * 40) * V.S;
-  const { base, blend } = zoneBlend();
+  const { base, blend, next = base + 1 } = zoneBlend();
   const inGame = !!G.level && G.state !== 'menu' && G.state !== 'boot';
   pushBack(inGame);
-  const a = scene(base, inGame), b = blend > 0.001 ? scene(base + 1, inGame) : null;
+  const a = scene(base, inGame), b = blend > 0.001 ? scene(next, inGame) : null;
   for (const s of scenes.values()) s.root.visible = s === a || s === b;
   a.root.alpha = 1;
   a.update(cam, G.t);

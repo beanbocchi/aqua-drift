@@ -187,3 +187,27 @@ body.snapping::after { content: ''; position: fixed; inset: 0; background: #fff;
 @keyframes snapflash { from { opacity: 0.85; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { body.snapping::after { display: none; } }
 #snipWin { z-index: 40; }
+
+/* Win7 desktop context menu */
+.ctx {
+  position: fixed; z-index: 60; min-width: 210px; padding: 2px; display: grid;
+  background: #f0f0f0; border: 1px solid #979797; box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.3);
+  background-image: linear-gradient(90deg, transparent 27px, #e2e3e3 27px, #e2e3e3 28px, #fff 28px, #fff 29px, transparent 29px);
+  font-size: 12px; color: #000;
+}
+.ctx button { all: unset; display: flex; align-items: center; height: 22px; padding: 0 24px 0 32px; position: relative; border: 1px solid transparent; border-radius: 3px; cursor: default; }
+.ctx button:hover, .ctx button:focus-visible { background: linear-gradient(#f2f9fd, #e1f1fb); border-color: #a8d8eb; }
+.ctx .ctx-ico { position: absolute; left: 6px; font-style: normal; width: 16px; text-align: center; }
+.ctx [data-c=gadgets].on::before { content: '✓'; position: absolute; right: 8px; color: #1e3287; }
+.ctx hr { border: 0; border-top: 1px solid #e0e0e0; border-bottom: 1px solid #fff; margin: 3px 2px 3px 30px; }
+#wallWin { z-index: 40; }
+#wallWin .win-body { display: grid; gap: 8px; }
+.wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 10px; margin: 4px 0; max-height: 58vh; overflow-y: auto; padding: 2px; }
+.wall { all: unset; display: grid; gap: 4px; justify-items: center; padding: 5px; border: 1px solid transparent; border-radius: 3px; font-size: 12px; color: #1e3287; cursor: pointer; text-align: center; }
+.wall:hover { background: #e5f3fb; border-color: #bce4f9; }
+.wall.sel { background: #cce8ff; border-color: #84acdd; }
+.wall:focus-visible { outline: 1px dotted #000; }
+.wall-pic { display: block; width: 100%; aspect-ratio: 16 / 10; background: #8fc6e8 center / cover no-repeat; border: 1px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+.wall-pic.slideshow { background-size: 50% 50%; background-position: 0 0, 100% 0, 0 100%, 100% 100%; background-repeat: no-repeat; }
+body.nogadgets #sidebar { display: none; }
+#desktop.refreshing { opacity: 0; transition: none; }

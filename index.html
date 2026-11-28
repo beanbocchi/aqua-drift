@@ -259,6 +259,27 @@
   </div>
 </div>
 
+<div id="ctxMenu" class="ctx hidden" role="menu">
+  <button type="button" role="menuitem" data-c="refresh">Refresh</button>
+  <button type="button" role="menuitem" data-c="next">Next desktop background</button>
+  <hr>
+  <button type="button" role="menuitem" data-c="gadgets"><i class="ctx-ico">▦</i>Gadgets</button>
+  <button type="button" role="menuitem" data-c="personalize"><i class="ctx-ico">🖼️</i>Personalize</button>
+</div>
+
+<div id="wallWin" class="overlay hidden">
+  <div class="win wide" role="dialog" aria-labelledby="wallTitle">
+    <div class="win-title"><span id="wallTitle">Personalization</span><button class="win-x" id="wallClose" aria-label="Close">✕</button></div>
+    <div class="win-body">
+      <h3>Change the visuals on your computer</h3>
+      <p>Click a picture to make it your menu background.</p>
+      <div id="wallGrid" class="wall-grid"></div>
+      <label class="opt-check"><input type="checkbox" id="optGadgets">Show desktop gadgets</label>
+      <div class="win-actions"><button class="win-btn primary" id="wallOk">Save changes</button></div>
+    </div>
+  </div>
+</div>
+
 <div id="boot" class="overlay">
   <div class="glass card small boot-card">
     <div class="spinner" aria-hidden="true"></div>
