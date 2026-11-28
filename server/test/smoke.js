@@ -272,6 +272,8 @@ assert.ok(me(sb).t0 > firstT0);
 assert.equal(sa.state.phase, 'play');
 SA.stop(); SB.stop();
 await Promise.all([sa.leave(), sb.leave()]);
+const lb = await (await fetch(url + '/leaderboard')).json();
+assert.ok(Array.isArray(lb.today) && Array.isArray(lb.all));
 console.log('sea ok');
 console.log('smoke ok');
 process.exit(0);

@@ -253,3 +253,9 @@ h2 { font-size: clamp(34px, 8vw, 46px); margin-bottom: 8px; }
 .dicon span { font-size: 12px; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.7); line-height: 1.2; }
 .dicon:hover { background: rgba(170, 215, 255, 0.22); border-color: rgba(200, 230, 255, 0.5); }
 .dicon.sel, .dicon:focus-visible { background: rgba(110, 180, 255, 0.4); border-color: rgba(190, 225, 255, 0.85); outline: none; }
+.gtop small { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.gtop ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 3px; font-size: 12.5px; }
+.gtop li { padding-left: 2px; }
+.gtop li::marker { font-weight: 700; color: #fff2a0; }
+.gtop li span { display: inline-block; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.gtop li b { float: right; color: #c6ff9a; }

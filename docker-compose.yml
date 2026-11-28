@@ -7,3 +7,8 @@ services:
       - "6767:6767"
     environment:
       PORT: "6767"
+    volumes:
+      - aqua-data:/data
+
+volumes:
+  aqua-data:

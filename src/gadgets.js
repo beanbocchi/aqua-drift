@@ -1,6 +1,7 @@
 // A Vista sidebar beside the menu: clock, weather, CPU meter and a headline feed.
 import { G } from './state.js';
 import { pick } from './util.js';
+import { serverUrl } from './net/session.js';
 
 const HEADLINES = [
   'Scientists confirm bubbles are now 200% glossier',
@@ -53,6 +54,33 @@ export function bindGadgets() {
   };
   setInterval(tick, 1000);
   tick();
+  let topAt = -1e9;
+  setInterval(() => {
+    if (G.state !== 'menu' || performance.now() - topAt < 60000 || getComputedStyle(bar).display === 'none') return;
+    topAt = performance.now();
+    loadTop($('.gtop'));
+  }, 1000);
+}
+
+async function loadTop(box) {
+  const url = serverUrl();
+  if (!url) return;
+  try {
+    const r = await fetch(url + '/leaderboard', { cache: 'no-store' });
+    const { today = [], all = [] } = await r.json();
+    const list = today.length ? today : all;
+    box.querySelector('small').textContent = today.length ? 'Top fish today' : 'Top fish ever';
+    const ol = box.querySelector('ol');
+    ol.innerHTML = '';
+    for (const row of list.slice(0, 5)) {
+      const li = document.createElement('li');
+      const n = document.createElement('span'); n.textContent = row.name;
+      const s = document.createElement('b'); s.textContent = row.score.toLocaleString('en-US');
+      li.append(n, s);
+      ol.appendChild(li);
+    }
+    box.classList.toggle('hidden', !list.length);
+  } catch { /* offline */ }
 }
 
 const BIN_LINES = ['The Recycle Bin is full of old pop-up ads.', 'Emptying… 3,402 cookies deleted. They were delicious.', 'Restored: one (1) slightly used scrollbar.', 'You cannot recycle a fish. Please stop.'];

@@ -14,6 +14,7 @@ import { simStep } from '../game.js';
 import { queueEvent, applyNetEvent, summary, restoreWorld } from '../netsim.js';
 import { showOverlay } from '../ui.js';
 import { addText } from '../effects.js';
+import { showDeadBar } from '../deadbar.js';
 import { toast } from '../toast.js';
 import { trollUi, virusUi, lobbyNudge, syncFile, clearTrolls, fileOpen, declineFile } from './trolls.js';
 import { initAudio, sfx } from '../audio.js';
@@ -251,7 +252,12 @@ const SHORT = { air: 'ran out of air', crash: 'fell through', forfeit: 'signed o
 function onKo(m) {
   const me = room && room.state.players.get(room.sessionId);
   if (G.mode === 'sea') {
-    if (!me || m.victim !== me.name) feedLine(`${m.victim} ${SHORT[m.reason] || 'crashed'} · ${metres(m.dist || 0)}`);
+    const mine = me && m.victim === me.name;
+    if (!mine) feedLine(`${m.victim} ${SHORT[m.reason] || 'crashed'} · ${metres(m.dist || 0)}${m.rank ? ` · #${m.rank} today!` : ''}`, m.rank === 1 ? 'me' : '');
+    else if (m.rank) {
+      toast(`#${m.rank} on today's leaderboard!`, `${fmt(m.score)} points. The whole open sea can see it.`, 'balloon', 5);
+      if (G.dead) { G.dead.rank = m.rank; showDeadBar(); }
+    }
     return;
   }
   const mine = me && m.victim === me.name;

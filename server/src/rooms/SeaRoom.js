@@ -2,6 +2,7 @@ import { BaseRoom } from './BaseRoom.js';
 import { BREEDS } from '../../../shared/run.js';
 import { EV_DELAY, TICK_MS } from '../../../shared/netcode.js';
 import { createWorld, worldInfo } from '../../sim/sim.mjs';
+import { submit } from '../leaderboard.js';
 
 const DEAD_KICK_MS = 15 * 60 * 1000;
 
@@ -62,7 +63,8 @@ export class SeaRoom extends BaseRoom {
       e.w = null;
       e.deadAt = Date.now();
     }
-    this.broadcast('ko', { victim: p.name, reason, dist: p.dist, score: p.score });
+    const rank = submit({ name: p.name, score: p.score, dist: p.dist, breed: p.breed });
+    this.broadcast('ko', { victim: p.name, reason, dist: p.dist, score: p.score, rank });
   }
 
   checkEnd() {}

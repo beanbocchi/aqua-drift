@@ -7,6 +7,7 @@ import { CoopRoom } from './rooms/CoopRoom.js';
 import { SeaRoom } from './rooms/SeaRoom.js';
 import { ChatRoom } from './rooms/ChatRoom.js';
 import { DEFAULT_PORT } from '../../shared/duel.js';
+import { topBoard } from './leaderboard.js';
 
 const port = Number(process.env.PORT) || DEFAULT_PORT;
 const web = process.env.WEB_DIR;
@@ -23,6 +24,7 @@ const server = defineServer({
   },
   express: (app) => {
     app.get('/healthz', (_req, res) => res.send('ok'));
+    app.get('/leaderboard', (_req, res) => { res.set('Access-Control-Allow-Origin', '*'); res.set('Cache-Control', 'no-store'); res.json(topBoard()); });
     if (web) app.use(express.static(web, { maxAge: '10m' }));
   },
 });

@@ -18,6 +18,8 @@ COPY shared /app/shared
 COPY --from=web /app/dist /app/web
 ENV NODE_ENV=production PORT=6767 WEB_DIR=/app/web
 EXPOSE 6767
+RUN mkdir -p /data && chown node:node /data
+ENV DATA_DIR=/data
 USER node
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:6767/healthz || exit 1
 CMD ["node", "src/index.js"]
