@@ -261,3 +261,5 @@ body.online #pauseBtn { display: none; }
   .troll { min-width: 50px; padding: 4px 5px; }
   .troll kbd { display: none; }
 }
+
+#duelHud[data-mode="sea"] .roster { top: 96px; transform: none; }

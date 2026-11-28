@@ -331,13 +331,35 @@ const ghosts = new Binder(fishLayer, (f) => {
   tag.anchor.set(0.5, 1);
   tag.position.set(0, -f.r - 8);
   tag.resolution = V.DPR * V.S;
-  c.addChild(tag);
+  const say = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '600', fontSize: 15, fill: '#0b4f7a', wordWrap: true, wordWrapWidth: 240, align: 'center' } });
+  say.anchor.set(0.5, 1);
+  say.resolution = V.DPR * V.S;
+  const sayBg = new Graphics();
+  c.addChild(tag, sayBg, say);
   c.parts.tag = tag;
+  c.parts.say = say;
+  c.parts.sayBg = sayBg;
   return c;
 }, (c, f) => {
   syncFish(c, f);
-  if (c.parts.tag.text !== f.name) c.parts.tag.text = f.name;
-  c.alpha = 0.5;
+  const p = c.parts;
+  if (p.tag.text !== f.name) p.tag.text = f.name;
+  p.body.alpha = p.bubble.alpha = 0.5;
+  p.tag.alpha = 0.85;
+  const talking = f.say && f.sayUntil > performance.now();
+  const text = talking ? f.say : '';
+  if (p.say.text !== text) {
+    p.say.text = text;
+    p.sayBg.clear();
+    if (text) {
+      const w = p.say.width + 18, h = p.say.height + 10, y = -f.r - 30;
+      p.say.position.set(0, y - 5);
+      p.sayBg.roundRect(-w / 2, y - h, w, h, 10).fill({ color: 0xffffff, alpha: 0.92 }).stroke({ width: 1.5, color: 0x7fd0ff })
+        .poly([-6, y, 6, y, 0, y + 7]).fill({ color: 0xffffff, alpha: 0.92 });
+    }
+  }
+  const left = talking ? (f.sayUntil - performance.now()) / 1000 : 0;
+  p.say.alpha = p.sayBg.alpha = Math.min(1, left * 2);
 });
 
 const tex = {

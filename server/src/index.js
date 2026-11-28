@@ -5,6 +5,7 @@ import { DuelRoom } from './rooms/DuelRoom.js';
 import { RoyaleRoom } from './rooms/RoyaleRoom.js';
 import { CoopRoom } from './rooms/CoopRoom.js';
 import { SeaRoom } from './rooms/SeaRoom.js';
+import { ChatRoom } from './rooms/ChatRoom.js';
 import { DEFAULT_PORT } from '../../shared/duel.js';
 
 const port = Number(process.env.PORT) || DEFAULT_PORT;
@@ -18,6 +19,7 @@ const server = defineServer({
     royale: defineRoom(RoyaleRoom).filterBy(['code']),
     coop: defineRoom(CoopRoom).filterBy(['code']),
     sea: defineRoom(SeaRoom),
+    chat: defineRoom(ChatRoom),
   },
   express: (app) => {
     app.get('/healthz', (_req, res) => res.send('ok'));

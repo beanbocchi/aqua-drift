@@ -18,6 +18,7 @@ import { toast } from '../toast.js';
 import { trollUi, virusUi, lobbyNudge, syncFile, clearTrolls, fileOpen, declineFile } from './trolls.js';
 import { initAudio, sfx } from '../audio.js';
 import { store } from '../util.js';
+import { joinChat, leaveChat, bindChat } from './chat.js';
 
 const $ = (id) => document.getElementById(id);
 const win = document.querySelector('.msn');
@@ -658,11 +659,16 @@ async function playSea() {
     bindRoom();
     lastPhase = room.state.phase || 'play';
     room.send('swim', {});
+    joinChat(client, { name: seaName(), avatar: profile.avatar }, onSay);
     return true;
   } catch {
     room = null;
     return false;
   } finally { busy = false; }
+}
+
+function onSay(m) {
+  for (const g of ghostMap.values()) if (g.name === m.name) { g.say = m.text; g.sayUntil = performance.now() + 5000; }
 }
 
 function onSpawn({ seed, zone, score, t0, breed }) {
@@ -701,6 +707,8 @@ function updateEdgeMarks() {
   if (show) {
     const r = $('roster');
     const rosterBottom = r && r.offsetParent ? r.getBoundingClientRect().bottom : 0;
+    const chat = $('chat');
+    if (rosterBottom && innerWidth > 600) chat.style.top = (rosterBottom + 10) + 'px';
     for (const [id, g] of ghostMap) {
       if (!g.alive || !G.ghosts.includes(g)) continue;
       const sx = g.x - G.camX;
@@ -889,6 +897,7 @@ function endSession(msg) {
   const inRun = online();
   if (G.mode === 'sea') {
     room = null;
+    leaveChat();
     stopWorlds();
     ghostMap.clear();
     G.ghosts = [];
@@ -909,6 +918,7 @@ function endSession(msg) {
 
 export async function leaveSession() {
   stopWorlds();
+  leaveChat();
   if (room) {
     leaving = true;
     const r = room;
@@ -926,6 +936,7 @@ export async function leaveSession() {
 export function bindSession() {
   hooks.netUi = netUi;
   bindSea();
+  bindChat();
   buildTrollBar();
   buildVirusBar();
   $('duelBtn').addEventListener('click', () => openMessenger());
