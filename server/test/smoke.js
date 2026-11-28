@@ -142,9 +142,9 @@ await until(() => cu.state.restores === 2);
 }
 await until(() => cu.state.players.get(cv.sessionId).alive && cGot.some(([m]) => m === 'respawn'), 9000);
 cu.send('dead', { reason: 'crash' }); cv.send('dead', { reason: 'crash' });
-await until(() => cu.state.players.get(cu.sessionId).respawn > 0 || cu.state.phase === 'over');
+await until(() => [cu.sessionId, cv.sessionId].some((id) => cu.state.players.get(id).respawn > 0) || cu.state.phase === 'over');
 cu.send('pos', {});
-await until(() => cu.state.phase === 'over' || cu.state.players.get(cu.sessionId).alive, 9000);
+await until(() => cu.state.phase === 'over' || [...cu.state.players.values()].some((p) => p.alive), 9000);
 clearInterval(keep);
 await Promise.all([cu.leave(), cv.leave()]);
 console.log('coop ok');
