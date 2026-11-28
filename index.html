@@ -17,10 +17,15 @@
     <div id="combo" class="combo hidden">×1</div>
   </div>
   <div class="glass panel meters">
-    <div class="meter-head"><span class="label" id="zoneLabel">Aqua Lagoon</span><span class="dist" id="stageLabel">0 m</span></div>
-    <div class="bar"><div id="progress" class="fill energy"></div></div>
-    <div class="meter-head"><span class="label">Bubble air</span><span class="dist" id="airLabel">100%</span></div>
-    <div class="bar" id="airBar"><div id="air" class="fill air"></div></div>
+    <div class="air-orb" id="airBar" role="meter" aria-label="Bubble air" aria-valuemin="0" aria-valuemax="100">
+      <div class="orb-water" id="air"><i></i><i></i><i></i></div>
+      <span class="orb-pct" id="airLabel">100%</span>
+    </div>
+    <div class="meter-col">
+      <div class="meter-head"><span class="label" id="zoneLabel">Aqua Lagoon</span><span class="dist" id="stageLabel">0 m</span></div>
+      <div class="bar"><div id="progress" class="fill energy"></div></div>
+      <div class="meter-head air-head"><span class="label">Bubble air</span></div>
+    </div>
   </div>
   <div id="chips"></div>
   <button id="pauseBtn" class="glass icon-btn" aria-label="Pause game" title="Pause (P)">Pause</button>

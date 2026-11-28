@@ -61,7 +61,8 @@ export function updateHud() {
   const air = Math.round(G.air * 100);
   if (air !== lastAir) {
     lastAir = air;
-    ui.air.style.width = air + '%';
+    ui.air.style.height = air + '%';
+    ui.airBar.setAttribute('aria-valuenow', air);
     ui.airLabel.textContent = air + '%';
     ui.airBar.classList.toggle('low', air < 25);
   }
