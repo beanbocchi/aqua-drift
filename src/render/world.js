@@ -297,8 +297,10 @@ function makeFish(f) {
   const d = f.r * 2 + 4;
   const bubble = sprite(baked(`bubble:strong:${f.r}`, d, d, (g) => art.glassBubble(g, 0, 0, f.r, true), { ox: d / 2, oy: d / 2 }), 0.5, 0.5);
   const ring = new Graphics().circle(0, 0, f.r + 4).stroke({ width: 4, color: 0xff78dc });
-  c.addChild(body, bubble, ring);
-  c.parts = { body, flip, tilt, img, bubble, ring };
+  const film = () => { const s = sprite(baked(`film:${f.r}`, d, d, (g) => art.soapFilm(g, d / 2, d / 2, f.r + 1)), 0.5, 0.5); s.blendMode = 'screen'; return s; };
+  const iri = film(), iri2 = film();
+  c.addChild(body, bubble, iri, iri2, ring);
+  c.parts = { body, flip, tilt, img, bubble, ring, iri, iri2 };
   return c;
 }
 
@@ -319,6 +321,12 @@ function syncFish(c, f) {
   }
   const sq = f.sq * 0.12;
   p.bubble.scale.set(1 + sq, 1 - sq);
+  p.iri.scale.set(1 + sq, 1 - sq);
+  p.iri2.scale.set(-(1 + sq), 1 - sq);
+  p.iri.rotation = G.t * 0.7 + f.x * 0.002;
+  p.iri2.rotation = -G.t * 0.45 + 1.7;
+  p.iri.alpha = 0.42 + 0.12 * Math.sin(G.t * 1.3);
+  p.iri2.alpha = 0.22 + 0.1 * Math.sin(G.t * 0.9 + 2);
   p.ring.visible = G.fx.pierce > 0 && !f.name;
   p.ring.alpha = 0.5 + 0.4 * Math.sin(G.t * 12);
 }
@@ -345,6 +353,7 @@ const ghosts = new Binder(fishLayer, (f) => {
   const p = c.parts;
   if (p.tag.text !== f.name) p.tag.text = f.name;
   p.body.alpha = p.bubble.alpha = 0.5;
+  p.iri.alpha *= 0.5; p.iri2.alpha *= 0.5;
   p.tag.alpha = 0.85;
   const talking = f.say && f.sayUntil > performance.now();
   const text = talking ? f.say : '';
@@ -367,6 +376,7 @@ const tex = {
   dot: () => baked('dot', 16, 16, (g) => art.dot(g, 8), { ox: 8, oy: 8 }),
   bubble: () => baked('bubble:8', 20, 20, (g) => art.glassBubble(g, 0, 0, 8, false), { ox: 10, oy: 10 }),
   bead: () => baked('bead:6', 24, 24, (g) => art.bead(g, 6), { ox: 12, oy: 12 }),
+  ring: () => baked('ripple', 68, 68, (g) => { g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2.5; g.beginPath(); g.arc(34, 34, 31, 0, Math.PI * 2); g.stroke(); g.strokeStyle = 'rgba(160,230,255,0.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(34, 34, 27, 0, Math.PI * 2); g.stroke(); }),
 };
 
 const particles = new SpritePool(fx);
@@ -375,6 +385,15 @@ function syncParticles() {
   for (const p of G.particles) {
     const a = 1 - p.life / p.max;
     let s;
+    if (p.kind === 'ring') {
+      s = particles.next(tex.ring());
+      s.tint = 0xffffff; s.rotation = 0;
+      const k = Math.max(0, p.life) / p.max;
+      s.scale.set(p.size * (0.3 + k * 1.4) / 32, p.size * (0.3 + k * 1.4) / 32 * 0.32);
+      s.position.set(p.x, p.y);
+      s.alpha = p.life < 0 ? 0 : (1 - k) * 0.85;
+      continue;
+    }
     if (p.kind === 'shard') {
       s = particles.next(tex.shard());
       s.tint = tintOf(p.color);

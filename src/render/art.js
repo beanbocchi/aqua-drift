@@ -700,3 +700,22 @@ export function monkeyBanner(g, w, h, head) {
   g.font = `800 12px ${FONT}`; g.fillStyle = '#1a3a8a';
   g.fillText('WIN $20!!! Click here →', head.x + head.w + 12, h * 0.72, w - head.w - 24);
 }
+
+/** Soap-film shimmer for a bubble rim: a rainbow conic sweep that only shows near the edge. */
+export function soapFilm(g, cx, cy, r) {
+  const cg = g.createConicGradient(0, cx, cy);
+  const cols = ['rgba(255,120,220,0.9)', 'rgba(120,240,255,0.9)', 'rgba(255,240,120,0.85)', 'rgba(170,140,255,0.9)', 'rgba(120,255,190,0.85)', 'rgba(255,120,220,0.9)'];
+  cols.forEach((c, i) => cg.addColorStop(i / (cols.length - 1), c));
+  g.fillStyle = cg;
+  circle(g, cx, cy, r); g.fill();
+  g.globalCompositeOperation = 'destination-in';
+  const m = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+  m.addColorStop(0, 'rgba(0,0,0,0)');
+  m.addColorStop(0.62, 'rgba(0,0,0,0)');
+  m.addColorStop(0.86, 'rgba(0,0,0,0.75)');
+  m.addColorStop(0.95, 'rgba(0,0,0,1)');
+  m.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = m;
+  circle(g, cx, cy, r); g.fill();
+  g.globalCompositeOperation = 'source-over';
+}

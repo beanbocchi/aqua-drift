@@ -14,7 +14,7 @@ import {
   updateEvents, updateJumpers, updateNotResponding, updateFlood, floodSurface,
   checkToilets, updateFlush, runLater,
 } from './events.js';
-import { burst, addText, updateEffects } from './effects.js';
+import { burst, addText, updateEffects, splash } from './effects.js';
 import { addAir } from './scoring.js';
 import { freshZoneState, updateAir, updateWind, zoneForce, zoneKey } from './zones.js';
 import { bossStop, updateBoss } from './boss.js';
@@ -49,7 +49,6 @@ export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
   G.score = 0; G.combo = 0; G.comboT = 0; G.airHits = 0; G.runBest0 = G.best;
   G.aim = -1.25;
   G.fishes = [newFish()];
-  if (dropsIn()) dropFish(G.fishes[0]);
   G.particles = []; G.texts = [];
   G.ghosts = [];
   G.nr = { phase: '', t: 0 };
@@ -64,6 +63,7 @@ export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
     G.camX = G.runDistance = zone * ZONE_LEN;
     G.zoneIdx = zone;
   }
+  if (dropsIn()) dropFish(G.fishes[0]);
 }
 
 /** Keep the launch aim pointing upward, at least AIM_LIMIT above horizontal. */
@@ -80,6 +80,8 @@ function dropFish(f) {
   const a = srand(-0.4, 0.4);
   Object.assign(f, { launched: true, sink: true, speed: SINK, x: G.camX + V.VW / 2 + srand(-200, 200), y: 70, vx: Math.sin(a) * SINK, vy: Math.cos(a) * SINK, sq: 1 });
   G.platformLocked = false;
+  splash(f.x, 40);
+  sfx.plop();
 }
 
 /** Sinking until the scrollbar first catches the fish; the catch is the launch. Nothing scrolls or drains meanwhile. */

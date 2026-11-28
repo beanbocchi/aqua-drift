@@ -2,6 +2,7 @@
 import { G } from '../state.js';
 import { CHAT_MAX } from '../../shared/duel.js';
 import { sfx } from '../audio.js';
+import { unlock } from '../achievements.js';
 
 const $ = (id) => document.getElementById(id);
 const box = $('chat'), log = $('chatLog'), form = $('chatForm'), input = $('chatInput');
@@ -49,7 +50,7 @@ export function bindChat() {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = input.value.trim();
-    if (text && room) room.send('say', { text });
+    if (text && room) { room.send('say', { text }); unlock('chat'); }
     input.value = '';
     input.blur();
   });

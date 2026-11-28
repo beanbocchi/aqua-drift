@@ -81,7 +81,7 @@ export const POPUPS = [
 export const ACHIEVEMENTS = [
   { id: 'boss', name: 'End Task', desc: 'Defeat an error dialog boss' },
   { id: 'first', name: 'Hello, World', desc: 'Launch your first fish' },
-  { id: 'dodge', name: 'Trust Issues', desc: 'Chase the Play button' },
+  { id: 'chat', name: 'Is Anyone There?', desc: 'Say something in the open sea chat' },
   { id: 'glass100', name: 'Glass Ceiling', desc: 'Break 100 bricks in total' },
   { id: 'popup5', name: 'Pop-up Blocker', desc: 'Close 5 pop-ups with their X button' },
   { id: 'ram', name: 'Downloaded More RAM', desc: 'Catch a RAM capsule' },

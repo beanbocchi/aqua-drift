@@ -119,25 +119,6 @@ function rotateTagline() {
   ui.tagline.textContent = TAGLINES[tagI];
 }
 
-// The Play button runs away from the mouse twice, then gives up.
-let dodges = 0;
-function dodge(e) {
-  if (e.pointerType !== 'mouse' || dodges >= 3 || G.state !== 'menu') return;
-  dodges++;
-  const label = ui.playBtn.querySelector('span');
-  if (dodges < 3) {
-    const card = ui.playBtn.closest('.card').getBoundingClientRect();
-    const room = Math.max(40, card.width / 2 - ui.playBtn.offsetWidth / 2 - 10);
-    const dx = (dodges % 2 ? 1 : -1) * room * (0.7 + Math.random() * 0.3);
-    ui.playBtn.style.transform = `translate(${dx}px, ${(Math.random() - 0.5) * 30}px) rotate(${dx > 0 ? 6 : -6}deg)`;
-    label.textContent = dodges === 1 ? 'nope' : 'too slow';
-  } else {
-    ui.playBtn.style.transform = '';
-    label.textContent = 'ok fine, Play';
-    unlock('dodge');
-  }
-}
-
 // ---------- Pause ----------
 export function freshPauseLine() { ui.pauseLine.textContent = pick(PAUSE_LINES); }
 
@@ -215,7 +196,6 @@ export function runBoot(ready, done) {
 
 // ---------- Wiring ----------
 export function bindUi(h) {
-  ui.playBtn.addEventListener('pointerenter', dodge);
   ui.playBtn.addEventListener('click', h.start);
   $('achBtn').addEventListener('click', () => openAchievements(true));
   $('achClose').addEventListener('click', () => openAchievements(false));

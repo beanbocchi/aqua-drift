@@ -14,6 +14,19 @@ export function burst(x, y, n, colors, kind) {
   }
 }
 
+/** The fish hitting the water: ripples on the surface, droplets thrown up and bubbles rising. */
+export function splash(x, y) {
+  if (G.replay) return;
+  for (let i = 0; i < 3; i++) G.particles.push({ x, y, vx: 0, vy: 0, life: -i * 0.14, max: 1.1, size: 44 + i * 14, kind: 'ring', rot: 0, vr: 0, color: '#ffffff' });
+  for (let i = 0; i < 16; i++) {
+    const a = -Math.PI / 2 + rand(-0.9, 0.9), s = rand(180, 420);
+    G.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: rand(0.5, 0.9), size: rand(3, 6), kind: 'drop', rot: 0, vr: 0, color: ['#ffffff', '#c9f3ff', '#8fe0ff'][i % 3] });
+  }
+  for (let i = 0; i < 12; i++) {
+    G.particles.push({ x: x + rand(-30, 30), y: y + rand(10, 70), vx: rand(-20, 20), vy: rand(-140, -60), life: 0, max: rand(0.9, 1.6), size: rand(3, 8), kind: 'bubble', rot: 0, vr: 0, color: '#ffffff' });
+  }
+}
+
 /** World-space text by default; `screen` text is fixed to the viewport. */
 export function addText(x, y, txt, color = '#ffffff', size = 24, screen = false) {
   if (G.replay) return;
@@ -32,8 +45,9 @@ export function nudgeScreen() {
 export function updateEffects(dt) {
   for (const p of G.particles) {
     p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt;
-    p.vx *= 1 - dt * 2.2; p.vy *= 1 - dt * 2.2;
+    if (p.kind !== 'drop') { p.vx *= 1 - dt * 2.2; p.vy *= 1 - dt * 2.2; }
     if (p.kind === 'shard') p.vy += 500 * dt;
+    if (p.kind === 'drop') p.vy += 900 * dt;
     if (p.kind === 'bubble') p.vy -= 120 * dt;
     p.rot += p.vr * dt;
   }

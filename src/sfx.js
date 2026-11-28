@@ -155,6 +155,11 @@ export const sfx = {
     bloop(0, 700, 160, { vol: 0.16, dur: 0.5, wet: 0.5 });
     wash(0.05, { dur: 0.5, vol: 0.06, type: 'lowpass', f0: 900, f1: 200 });
   }),
+  plop: wrap(() => {
+    bloop(0, 900, 260, { vol: 0.17, dur: 0.18, wet: 0.45 });
+    wash(0.02, { dur: 0.35, vol: 0.07, type: 'bandpass', f0: 2400, f1: 500, q: 1.5 });
+    bloop(0.12, 500, 1100, { vol: 0.05, dur: 0.12, wet: 0.6 });
+  }),
   launch: wrap(() => {
     wash(0, { dur: 0.3, vol: 0.08, type: 'bandpass', f0: 400, f1: 2600, q: 1.2 });
     bloop(0, 240, 700, { vol: 0.15, dur: 0.14 });
