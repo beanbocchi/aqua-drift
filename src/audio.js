@@ -1,5 +1,5 @@
 import { musicReady, initMusic, updateMusic, setMusicVolume, setMuffled, playCustomFile } from './music.js';
-import { initSfx, setSfxVolume, sfx as raw } from './sfx.js';
+import { initSfx, setSfxVolume, sfx as raw, ambience } from './sfx.js';
 import { store } from './util.js';
 import { G } from './state.js';
 
@@ -43,8 +43,9 @@ export function useOwnMusic(file) {
   return playCustomFile(file);
 }
 
-export function updateAudio(muffle, track) {
+export function updateAudio(muffle, track, amb) {
   if (!ac) return;
   setMuffled(muffle);
   updateMusic(track);
+  if (amb && !muffle && !muted) ambience(amb);
 }

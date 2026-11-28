@@ -121,6 +121,44 @@ const sparkle = (dt, n, from = 6) => {
   for (let i = 0; i < n; i++) bell(dt + i * 0.045 + rnd(0, 0.02), note(from + ((Math.random() * 5) | 0)), { vol: 0.035, dur: 0.5, idx: 0.6, pan: rnd(-0.7, 0.7) });
 };
 
+/** Quiet zone soundscape: one small event every second or two. */
+let ambAt = 0;
+const AMB = {
+  lagoon() {
+    const n = 1 + ((Math.random() * 3) | 0);
+    for (let i = 0; i < n; i++) { const f = rnd(420, 900); bloop(i * rnd(0.05, 0.14), f, f * 2.3, { vol: 0.022, dur: 0.07, pan: rnd(-0.8, 0.8), wet: 0.5 }); }
+    return rnd(0.7, 2.2);
+  },
+  house() {
+    const f = rnd(1100, 1700);
+    bloop(0, f, f * 0.45, { vol: 0.03, dur: 0.05, pan: rnd(-0.6, 0.6), wet: 0.6 });
+    if (Math.random() < 0.4) bell(0.02, note(8 + ((Math.random() * 3) | 0)), { vol: 0.01, dur: 0.4, idx: 0.3, wet: 0.7, ech: 0.3 });
+    return rnd(0.9, 2.6);
+  },
+  hills() {
+    if (Math.random() < 0.3) { wash(0, { dur: 2.6, a: 1, vol: 0.022, type: 'bandpass', f0: 380, f1: 760, q: 0.6, pan: rnd(-0.5, 0.5), wet: 0.2 }); return rnd(2, 4); }
+    const n = 2 + ((Math.random() * 3) | 0), base = rnd(2300, 3200), pan = rnd(-0.8, 0.8);
+    for (let i = 0; i < n; i++) bloop(i * 0.1, base, base * rnd(1.25, 1.5), { vol: 0.014, dur: 0.06, pan, wet: 0.35, type: 'triangle' });
+    return rnd(1.6, 4.5);
+  },
+  aurora() {
+    bell(0, note(7 + ((Math.random() * 5) | 0)), { vol: 0.014, dur: 1.4, idx: 0.4, pan: rnd(-0.8, 0.8), wet: 0.85, ech: 0.35 });
+    return rnd(1.4, 3.6);
+  },
+  orbit() {
+    const o = ac.createOscillator(); o.type = 'square'; const t = ac.currentTime;
+    o.frequency.setValueAtTime(rnd(900, 1500), t);
+    send(o.connect(env(t, 0.003, 0.05, 0.006)), { pan: rnd(-0.6, 0.6), wet: 0.6, ech: 0.4 });
+    o.start(t); o.stop(t + 0.1);
+    return rnd(2.5, 6);
+  },
+};
+export function ambience(key) {
+  if (!ac || ac.state !== 'running' || !AMB[key]) return;
+  if (ac.currentTime < ambAt) return;
+  ambAt = ac.currentTime + AMB[key]();
+}
+
 const ok = () => !!ac && ac.state === 'running';
 const wrap = (fn) => (...a) => { if (ok()) fn(...a); };
 

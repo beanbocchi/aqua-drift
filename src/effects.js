@@ -14,6 +14,12 @@ export function burst(x, y, n, colors, kind) {
   }
 }
 
+/** A short vibration on phones, only when the player is using touch. */
+export function buzz(ms) {
+  if (G.replay || !navigator.vibrate || !document.body.classList.contains('touch')) return;
+  try { navigator.vibrate(ms); } catch { /* not allowed */ }
+}
+
 /** Glass breaking: twinkling glints and a few soap bubbles that shimmer through the rainbow. */
 export function glassBurst(x, y, combo = 1) {
   if (G.replay) return;

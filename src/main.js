@@ -138,7 +138,7 @@ function frame(now) {
     while (acc >= SIM_DT) { acc -= SIM_DT; tick(); }
     alpha = acc / SIM_DT;
   } else { acc = 0; alpha = 1; }
-  updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack());
+  updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack(), G.state === 'play' && G.level ? zoneByIdx(G.zoneIdx).key : null);
   if (G.state === 'play') updateHud();
   updateAbilityButton();
   updateSession(raw);

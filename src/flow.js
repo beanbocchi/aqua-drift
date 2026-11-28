@@ -7,7 +7,7 @@ import { resetRun, dropsIn } from './game.js';
 import { showDeadBar, hideDeadBar } from './deadbar.js';
 import { netCrash } from './netsim.js';
 import { zoneByIdx } from './level.js';
-import { addText } from './effects.js';
+import { addText, buzz } from './effects.js';
 import { sfx, initAudio, isMuted, setMuted } from './audio.js';
 import { stats, saveStats, unlock } from './achievements.js';
 import { say, hush } from './narrator.js';
@@ -150,7 +150,7 @@ function rest(reason) {
   store.set('aquaDrift.best', G.best);
   G.dead = { watch: null, v: 0, px: null, reason, metres: Math.floor(G.runDistance / 10), score: G.score, isBest };
   if (G.mode === 'sea') hooks.seaDied();
-  if (!G.replay) { sfx.fall(); sfx.error(); G.shake = 14; }
+  if (!G.replay) { sfx.fall(); sfx.error(); G.shake = 14; buzz([40, 50, 90]); }
   const done = () => {
     if (G.state !== 'crashed') return;
     showDeadBar();

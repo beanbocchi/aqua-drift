@@ -7,7 +7,7 @@ import { destroyObs, addScore, crackPillar } from './scoring.js';
 import { hitBoss } from './boss.js';
 import { hitDownload, hitScan, hitMonkey } from './web2.js';
 import { say } from './narrator.js';
-import { burst, addText } from './effects.js';
+import { burst, addText, buzz } from './effects.js';
 import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
 import { clamp } from './util.js';
@@ -174,6 +174,7 @@ export function stepFish(f, dt) {
     G.paddle.glow = 1;
     G.airHits = 0;
     sfx.paddle(hit, G.combo || 0);
+    buzz(8);
     burst(f.x, PADDLE_Y, 6, ['#ffffff', '#bde6fd'], 'bubble');
   } else if (G.fx.shield > 0 && f.vy > 0 && !overPaddle && f.y + f.r >= TRACK_Y - 6) {
     f.y = TRACK_Y - 6 - f.r;
