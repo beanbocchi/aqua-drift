@@ -1,8 +1,5 @@
 // Royalty-free photos (see CREDITS.md). Everything else is drawn in code.
-import { ctx } from './view.js';
-
 export const img = {};
-export const pat = {};
 
 function loadImage(key, src) {
   return new Promise((res) => {
@@ -20,11 +17,9 @@ export function loadAssets() {
     loadImage('butterfly', 'assets/butterfly.png'),
     loadImage('glass', 'assets/glass.jpg'),
     loadImage('pillar', 'assets/pillar.jpg'),
-  ]).then(() => {
-    for (const k of ['glass', 'pillar']) {
-      if (!img[k]) continue;
-      pat[k] = ctx.createPattern(img[k], 'repeat');
-      if (pat[k].setTransform) pat[k].setTransform(new DOMMatrix().scale(k === 'glass' ? 0.45 : 0.6));
-    }
-  });
+    loadImage('house', 'assets/house.jpg'),
+    loadImage('hills', 'assets/hills.jpg'),
+    loadImage('aurora', 'assets/aurora.jpg'),
+    loadImage('earth', 'assets/earth.jpg'),
+  ]);
 }

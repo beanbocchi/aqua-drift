@@ -1,0 +1,181 @@
+import { Container, Sprite, Graphics, NineSliceSprite, TilingSprite, Text, Texture, FillGradient } from 'pixi.js';
+import { VH, PADDLE_Y, PADDLE_H, TRACK_Y, TRACK_H, ARROW_W, TOOLBAR_H } from '../config.js';
+import { G } from '../state.js';
+import { V, viewTop } from '../view.js';
+import { layers } from './stage.js';
+import { baked } from './bake.js';
+import { Binder, SpritePool } from './binder.js';
+import { makeJumper, syncJumper, textBinder } from './world.js';
+import * as art from './art.js';
+
+const A = layers.ambient;
+const H = layers.hud;
+const ambientBubbles = new SpritePool(A);
+const decor = new Binder(A, makeJumper, syncJumper);
+
+const peek = new Sprite(Texture.WHITE);
+peek.tint = 0x9682ff;
+const currentStrip = new Sprite();
+const chevrons = new TilingSprite();
+const shield = new Sprite();
+const track = new Sprite();
+const glow = new Sprite();
+const thumb = new NineSliceSprite({ texture: Texture.EMPTY, leftWidth: 6, rightWidth: 6, topHeight: 6, bottomHeight: 6 });
+const grip = new Sprite();
+const frozen = new Graphics();
+const tip = new Container();
+const tipBox = new Sprite();
+const tipSpin = new Sprite();
+tipSpin.anchor.set(0.5);
+tip.addChild(tipBox, tipSpin);
+const flood = new Graphics();
+const toolbar = new Container();
+const toolbarBg = new Sprite();
+const toolbarCount = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '600', fontSize: 12, fill: '#b13c3c' } });
+toolbarCount.anchor.set(1, 0.5);
+toolbar.addChild(toolbarBg, toolbarCount);
+const screenTexts = new Container();
+const hint = new Sprite();
+hint.anchor.set(0.5, 0);
+H.addChild(peek, currentStrip, chevrons, shield, track, glow, thumb, grip, frozen, tip, flood, toolbar, screenTexts, hint);
+const texts = textBinder(screenTexts);
+
+const floodFill = new FillGradient({
+  type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, textureSpace: 'local',
+  colorStops: [{ offset: 0, color: 'rgba(90,190,235,0.45)' }, { offset: 1, color: 'rgba(20,80,170,0.6)' }],
+});
+
+let laidOutFor = '';
+function layout() {
+  const key = `${V.VW}:${V.OY}:${V.S}:${V.DPR}`;
+  if (key === laidOutFor) return;
+  laidOutFor = key;
+  track.texture = baked(`track:${Math.round(V.VW)}`, V.VW, TRACK_H + 1, (g) => art.scrollTrack(g, V.VW, TRACK_H, ARROW_W), { oy: 1 });
+  track.position.set(0, TRACK_Y - 1);
+  shield.texture = baked(`shield:${Math.round(V.VW)}`, V.VW - ARROW_W * 2 + 40, 40, (g) => art.shieldBar(g, V.VW - ARROW_W * 2), { ox: 20, oy: 20 });
+  shield.position.set(ARROW_W - 20, TRACK_Y - 6 - 20);
+  toolbarBg.texture = baked(`toolbar:${Math.round(V.VW)}`, V.VW, TOOLBAR_H, (g) => art.toolbar(g, V.VW, TOOLBAR_H));
+  toolbarCount.resolution = V.DPR * V.S;
+  const top = viewTop();
+  currentStrip.texture = baked('current', 26, 4, (g) => art.currentStrip(g, 4));
+  currentStrip.position.set(0, top);
+  currentStrip.height = VH - top;
+  chevrons.texture = baked('chevron', 16, 60, art.chevron);
+  chevrons.position.set(0, top);
+  chevrons.setSize(16, VH - top);
+  peek.position.set(0, top);
+  peek.setSize(V.VW, VH - top);
+}
+
+function syncScrollbar() {
+  const P = G.paddle;
+  const theme = G.fx.tiny > 0 ? 'tiny' : G.fx.wide > 0 ? 'wide' : 'normal';
+  thumb.texture = baked(`thumb:${theme}`, 24, PADDLE_H, (g) => art.thumb(g, 24, PADDLE_H, theme));
+  thumb.position.set(P.x, PADDLE_Y);
+  thumb.setSize(P.w, PADDLE_H);
+  grip.texture = baked(`grip:${theme}`, 15, PADDLE_H, (g) => art.thumbGrip(g, PADDLE_H, theme));
+  grip.position.set(Math.round(P.x + P.w / 2 - 6), PADDLE_Y);
+  glow.visible = P.glow > 0;
+  if (glow.visible) {
+    glow.texture = baked('thumbGlow', 140, PADDLE_H + 50, (g) => art.thumbGlow(g, 100, PADDLE_H), { ox: 20, oy: 25 });
+    glow.position.set(P.x - 20 * P.w / 100, PADDLE_Y - 25);
+    glow.scale.set(P.w / 100, 1);
+    glow.alpha = P.glow;
+  }
+
+  const nr = G.nr.phase;
+  frozen.clear();
+  tip.visible = nr === 'frozen' || nr === 'warn';
+  if (nr === 'frozen') frozen.roundRect(P.x - 2, PADDLE_Y - 2, P.w + 4, PADDLE_H + 4, 5).fill({ color: 0xffffff, alpha: 0.7 });
+  if (tip.visible) {
+    const txt = nr === 'frozen' ? 'Scrollbar (Not Responding)' : 'Scrollbar is busy…';
+    const tw = art.measure(txt, `600 13px ${art.FONT}`) + 40;
+    tipBox.texture = baked(`tip:${txt}`, tw, 26, (g) => art.tooltip(g, txt, tw));
+    tipSpin.texture = baked('spinner', 16, 16, (g) => art.spinner(g, 6), { ox: 8, oy: 8 });
+    tipSpin.position.set(14, 13);
+    tipSpin.rotation = G.t * 7;
+    tip.position.set(Math.max(4, Math.min(V.VW - tw - 4, P.x + P.w / 2 - tw / 2)), PADDLE_Y - 40);
+  }
+}
+
+function syncFlood() {
+  const h = G.flood.h;
+  flood.clear();
+  if (h < 1) return;
+  const top = VH - h;
+  const wave = (x) => top + Math.sin(x * 0.02 + G.t * 2) * 5 + Math.sin(x * 0.007 - G.t) * 4;
+  const pts = [0, VH + 80];
+  for (let x = 0; x <= V.VW + 20; x += 20) pts.push(x, wave(x));
+  pts.push(V.VW + 20, VH + 80);
+  flood.poly(pts).fill(floodFill);
+  flood.moveTo(0, wave(0));
+  for (let x = 20; x <= V.VW + 20; x += 20) flood.lineTo(x, wave(x));
+  flood.stroke({ width: 2, color: 0xe6faff, alpha: 0.75 });
+}
+
+let toolbarSecs = -1;
+function syncToolbar() {
+  toolbar.visible = G.fx.toolbar > 0;
+  if (!toolbar.visible) return;
+  toolbar.y = viewTop();
+  const s = Math.ceil(G.fx.toolbar);
+  if (s !== toolbarSecs) { toolbarSecs = s; toolbarCount.text = `Uninstalling in ${s}s`; }
+  toolbarCount.position.set(V.VW - 14, 23);
+}
+
+function syncHint(playing) {
+  const f0 = G.fishes[0];
+  hint.visible = playing && G.state === 'play' && f0 && !f0.launched;
+  if (!hint.visible) return;
+  const txt = matchMedia('(pointer: coarse)').matches
+    ? 'Drag to aim · tap Swim to launch'
+    : 'Aim with the mouse (or A / D) · click or Space to launch';
+  const tw = art.measure(txt, `700 17px ${art.FONT}`) + 34;
+  hint.texture = baked(`hint:${txt}`, tw, 38, (g) => art.hintPill(g, txt, tw));
+  hint.position.set(V.VW / 2, VH * 0.55);
+  hint.alpha = 0.75 + Math.sin(G.t * 4) * 0.25;
+}
+
+function syncAmbient(menu) {
+  ambientBubbles.begin();
+  const tex = baked('bubble:10', 24, 24, (g) => art.glassBubble(g, 0, 0, 10, false), { ox: 12, oy: 12 });
+  for (const b of G.ambientBubbles) {
+    const s = ambientBubbles.next(tex);
+    s.position.set(b.x, b.y);
+    s.scale.set(b.r / 10);
+    s.alpha = 0.35 + b.depth * 0.4;
+  }
+  ambientBubbles.end();
+  decor.begin();
+  if (menu) for (const d of G.decor) decor.bind(d);
+  decor.end();
+}
+
+export function syncHud() {
+  layout();
+  const menu = !G.level || G.state === 'menu' || G.state === 'boot';
+  const playing = !menu;
+  syncAmbient(menu);
+  syncScrollbar();
+  peek.visible = playing && G.fx.slow > 0;
+  peek.alpha = 0.08;
+  const cur = playing && G.scrollV > 0;
+  currentStrip.visible = chevrons.visible = cur;
+  if (cur) chevrons.tilePosition.y = (G.t * 60) % 60;
+  shield.visible = playing && G.fx.shield > 0 && !(G.fx.shield < 3 && Math.sin(G.t * 18) < 0);
+  if (playing) syncFlood(); else flood.clear();
+  toolbar.visible = false;
+  if (playing) syncToolbar();
+  texts.begin();
+  if (playing) for (const tx of G.texts) if (tx.screen) texts.bind(tx);
+  texts.end();
+  syncHint(playing);
+}
+
+export function resetHud() {
+  laidOutFor = '';
+  ambientBubbles.reset();
+  decor.reset();
+  texts.reset();
+  toolbarSecs = -1;
+}

@@ -1,15 +1,10 @@
-/* Aqua Drift — a Frutiger Aero brick-breaker side-scroller.
- * The fish rides inside a glass bubble (the ball). The platform is a
- * Windows 7 style scrollbar thumb. The course scrolls by itself; click to make
- * the fish swim toward the cursor. A glossy buddy narrates in the "beautiful frutiger aero
- * household" meme voice.
- */
 import { G, hooks } from './state.js';
-import { V, resizeView, reportFrame } from './view.js';
+import { V, canvas, resizeView, reportFrame, onViewChange } from './view.js';
 import { loadAssets } from './assets.js';
 import { initAudio, updateAudio, isMuted, useOwnMusic } from './audio.js';
 import { update, stroke } from './game.js';
-import { draw } from './render/index.js';
+import { initRenderer, resizeRenderer, draw } from './render/index.js';
+import { app, layers } from './render/stage.js';
 import { bindInput } from './input.js';
 import { bindUi, showOverlay, syncCssVars, updateHud, refreshMenu, runBoot, setSoundButtons } from './ui.js';
 import { say } from './narrator.js';
@@ -22,12 +17,15 @@ import { clamp } from './util.js';
 
 hooks.crash = crash;
 
+let rendererReady = false;
 function resize() {
   resizeView();
   syncCssVars();
+  if (rendererReady) resizeRenderer();
   G.paddle.x = clamp(G.paddle.x, 36, V.VW - 36 - G.paddle.w);
 }
 window.addEventListener('resize', resize);
+onViewChange(() => rendererReady && resizeRenderer());
 resize();
 G.paddle.x = V.VW / 2 - G.paddle.w / 2;
 
@@ -41,7 +39,10 @@ bindUi(handlers);
 setSoundButtons(isMuted());
 refreshMenu();
 
-const ready = loadAssets();
+const ready = Promise.all([loadAssets(), initRenderer(canvas).then(() => { rendererReady = true; }, (err) => {
+  document.getElementById('bootLine').textContent = 'Could not start WebGL: ' + err.message;
+  throw err;
+})]);
 showOverlay('boot');
 skipBoot = runBoot(ready, () => {
   G.state = 'menu';
@@ -59,12 +60,12 @@ function frame(now) {
   if (G.state !== 'paused') update(dt);
   updateAudio(G.state === 'paused' || G.state === 'crashed');
   if (G.state === 'play') updateHud();
-  draw();
+  if (rendererReady) draw();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame((n) => { last = n; frame(n); });
 
 // Test hook (only with ?debug in the URL).
 if (/[?&]debug\b/.test(location.search)) {
-  window.__aqua = { G, V, trigger: triggerEvent, power: (k) => applyPower(k, G.camX + V.VW / 2, 300) };
+  window.__aqua = { G, V, app, layers, trigger: triggerEvent, power: (k) => applyPower(k, G.camX + V.VW / 2, 300) };
 }

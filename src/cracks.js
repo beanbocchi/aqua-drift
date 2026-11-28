@@ -1,10 +1,5 @@
-// Glass fracture geometry, independent of any renderer. A crack is a spider
-// web around the impact: radial cracks that kink a little and taper, ring
-// segments between neighbouring radials, and a crushed centre. More damage
-// means longer radials and more rings.
 import { rng32, TAU } from './util.js';
 
-/** Point at distance d along a polyline (clamped to its end). */
 function along(pts, d) {
   for (let i = 1; i < pts.length; i++) {
     const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
@@ -15,10 +10,6 @@ function along(pts, d) {
   return pts[pts.length - 1];
 }
 
-/**
- * Returns { lines: [{ pts: [[x, y]...], w }], chips: [[[x, y]...]], radius }
- * with coordinates relative to the impact point.
- */
 export function crackWeb(seed, dmg) {
   const r = rng32(seed);
   const L = 12 + dmg * 13;
@@ -39,7 +30,6 @@ export function crackWeb(seed, dmg) {
   }
 
   const lines = rays.map((ray) => ({ pts: ray.pts, w: 1.3 }));
-  // Concentric ring segments, bowed slightly toward the centre.
   const rings = [0.3, 0.58, 0.85].slice(0, Math.min(3, dmg));
   for (const k of rings) {
     for (let i = 0; i < n; i++) {
@@ -53,7 +43,6 @@ export function crackWeb(seed, dmg) {
     }
   }
 
-  // Crushed centre: a few tiny glass chips.
   const chips = [];
   const cr = 2.5 + dmg * 0.8;
   for (let j = 0; j < 3 + dmg; j++) {

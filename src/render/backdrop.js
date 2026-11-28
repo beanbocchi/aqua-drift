@@ -1,0 +1,298 @@
+import { Container, Sprite, TilingSprite, Graphics, Texture, FillGradient } from 'pixi.js';
+import { ZONE_LEN, ZONES } from '../config.js';
+import { G } from '../state.js';
+import { V } from '../view.js';
+import { img } from '../assets.js';
+import { rng32, smooth, clamp, TAU } from '../util.js';
+import { layers } from './stage.js';
+import { baked, bakeTexture } from './bake.js';
+import * as art from './art.js';
+
+const R = rng32(4242);
+const STARS = Array.from({ length: 150 }, () => ({ u: R(), v: R() * 0.85, s: 0.5 + R() * 1.6, ph: R() * TAU }));
+const BOKEH = Array.from({ length: 16 }, () => ({ u: R(), v: R(), r: 0.02 + R() * 0.05, ph: R() * TAU }));
+
+const SOFT = 0.25;
+const mod = (a, n) => ((a % n) + n) % n;
+
+function vgrad(key, h, stops, w) {
+  const s = new Sprite(baked(`vgrad:${key}:${h}`, 4, h, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    for (const [o, c] of stops) gr.addColorStop(o, c);
+    g.fillStyle = gr; g.fillRect(0, 0, 4, h);
+  }, { res: SOFT }));
+  s.width = w; s.height = h;
+  return s;
+}
+
+function radialSprite(key, r, stops, res = SOFT) {
+  const s = new Sprite(baked(`radial:${key}:${Math.round(r)}`, r * 2, r * 2, (g) => {
+    const gr = g.createRadialGradient(r, r, 0, r, r, r);
+    for (const [o, c] of stops) gr.addColorStop(o, c);
+    g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2);
+  }, { res }));
+  s.anchor.set(0.5);
+  return s;
+}
+
+const glare = (W, H, x, y, s) => {
+  const sp = radialSprite(`glare:${s}`, Math.max(W, H) * 0.55, [[0, `rgba(255,255,255,${s})`], [0.25, 'rgba(220,255,255,0.25)'], [1, 'rgba(255,255,255,0)']]);
+  sp.position.set(x, y);
+  return sp;
+};
+
+const fill = (W, H, tint, alpha, blendMode = 'normal') => {
+  const s = new Sprite(Texture.WHITE);
+  s.setSize(W, H); s.tint = tint; s.alpha = alpha; s.blendMode = blendMode;
+  return s;
+};
+
+function lagoon(W, H) {
+  const c = new Container();
+  let tile = null;
+  const bg = img.bg;
+  if (bg) {
+    const pair = baked('bgpair', bg.width * 2, bg.height, (g) => {
+      g.drawImage(bg, 0, 0);
+      g.translate(bg.width * 2, 0); g.scale(-1, 1); g.drawImage(bg, 0, 0);
+    }, { res: 1 });
+    const sc = H / bg.height * 1.04;
+    tile = new TilingSprite({ texture: pair, width: W, height: bg.height * sc });
+    tile.tileScale.set(sc);
+    tile.y = -bg.height * sc * 0.02;
+    c.addChild(tile);
+  } else c.addChild(vgrad('lagoonFallback', H, [[0, '#bff1ff'], [1, '#0a6aa8']], W));
+  const tint = vgrad('lagoonTint', H, [[0, 'rgba(190,250,255,0.55)'], [0.45, 'rgba(60,190,240,0.28)'], [1, 'rgba(40,200,170,0.22)']], W);
+  tint.blendMode = 'screen';
+  c.addChild(tint, glare(W, H, W * 0.72, -H * 0.05, 0.75));
+
+  const w0b = W * 0.03, rh = H * 0.9;
+  const rayTex = baked(`ray:${Math.round(W)}:${Math.round(H)}`, w0b * 4, rh, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, rh);
+    gr.addColorStop(0, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.moveTo(w0b * 1.5, 0); g.lineTo(w0b * 2.5, 0); g.lineTo(w0b * 4, rh); g.lineTo(0, rh); g.closePath(); g.fill();
+  }, { res: 0.5 });
+  const rays = Array.from({ length: 6 }, () => {
+    const s = new Sprite(rayTex); s.anchor.set(0.5, 0); s.blendMode = 'add'; c.addChild(s); return s;
+  });
+
+  return {
+    root: c,
+    update(cam, t) {
+      if (tile) tile.tilePosition.x = -cam * 0.18;
+      rays.forEach((s, i) => {
+        const base = (i / 6) * W * 1.3 - W * 0.15 - mod(cam * 0.08, W * 0.22);
+        const sway = Math.sin(t * 0.3 + i * 1.7) * W * 0.04;
+        const w0 = W * (0.03 + (i % 3) * 0.015);
+        const d = sway - W * 0.12 + 1.5 * w0;
+        s.x = base + sway + w0 / 2;
+        s.skew.x = Math.atan(d / rh);
+        s.scale.set(w0 / w0b, 1 / Math.cos(s.skew.x));
+      });
+    },
+  };
+}
+
+function photoTile(key, W, H, recolor) {
+  const im = img[key];
+  if (!im) return null;
+  const tex = baked(`pair:${key}`, im.width * 2, im.height, (g) => {
+    g.drawImage(im, 0, 0);
+    g.save(); g.translate(im.width * 2, 0); g.scale(-1, 1); g.drawImage(im, 0, 0); g.restore();
+    if (recolor) recolor(g, im.width * 2, im.height);
+  }, { res: 1 });
+  const sc = Math.max(H * 1.04 / im.height, W / (im.width * 2));
+  const t = new TilingSprite({ texture: tex, width: W, height: im.height * sc });
+  t.tileScale.set(sc);
+  t.y = (H - im.height * sc) / 2;
+  return t;
+}
+
+const RIPPLE_P = 840;
+function rippleStrip(g, hS, H) {
+  g.strokeStyle = 'rgba(200,245,255,0.3)';
+  g.lineWidth = Math.max(1, H * 0.003);
+  g.beginPath();
+  for (let x = 0; x <= RIPPLE_P; x += 6) {
+    const y = hS / 2 + Math.sin(x * TAU * 4 / RIPPLE_P) * H * 0.006;
+    if (((x / 140) | 0) % 2) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.stroke();
+}
+
+function house(W, H) {
+  const c = new Container();
+  const room = photoTile('house', W, H);
+  if (room) c.addChild(room);
+  else c.addChild(vgrad('wall', H, [[0, '#8ff7df'], [1, '#2a93b8']], W));
+  c.addChild(fill(W, H, 0x1e6eeb, 0.22), fill(W, H, 0x28c8ff, 0.16, 'screen'));
+
+  const waterY = H * 0.66;
+  const water = new Graphics();
+  const waterFill = new FillGradient({
+    type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, textureSpace: 'local',
+    colorStops: [{ offset: 0, color: 'rgba(70,170,215,0.72)' }, { offset: 1, color: 'rgba(18,70,150,0.9)' }],
+  });
+  c.addChild(water);
+
+  const hS = Math.ceil(H * 0.012 + 6);
+  const ripTex = baked(`ripple:${Math.round(H)}`, RIPPLE_P, hS, (g) => rippleStrip(g, hS, H), { res: Math.min(V.DPR, 1.5) });
+  const ripples = Array.from({ length: 8 }, (_, i) => {
+    const s = new TilingSprite({ texture: ripTex, width: W + 80, height: hS });
+    s.position.set(-40, waterY + H * 0.03 + i * H * 0.04 - hS / 2);
+    s.blendMode = 'add';
+    return c.addChild(s);
+  });
+
+  const bs = H * 0.07;
+  const basinTex = (color) => baked(`basin:${color}:${Math.round(H)}`, bs * 2 + 4, bs * 0.7, (g) => art.basin(g, bs + 2, bs * 0.18, bs, color), { res: Math.min(V.DPR, 1.5) });
+  const basinSprites = Array.from({ length: Math.ceil((W + H) / (H * 0.9)) + 2 }, () => {
+    const s = new Sprite(); s.anchor.set(0.5, 0.18 / 0.7); return c.addChild(s);
+  });
+
+  for (const [x, y, r] of [[0.88, 0.1, 0.075], [0.81, 0.16, 0.038], [0.84, 0.25, 0.022], [0.875, 0.25, 0.018]]) {
+    const rr = H * r;
+    const s = new Sprite(baked(`rainbow:${Math.round(rr)}`, rr * 2 + 4, rr * 2 + 4, (g) => art.rainbowBubble(g, rr + 2, rr + 2, rr), { res: Math.min(V.DPR, 1.5) }));
+    s.anchor.set(0.5); s.position.set(W * x, H * y);
+    c.addChild(s);
+  }
+
+  return {
+    root: c,
+    update(cam, t) {
+      if (room) room.tilePosition.x = -cam * 0.25;
+      water.clear();
+      const pts = [0, H];
+      for (let x = 0; x <= W + 24; x += 24) pts.push(x, waterY + Math.sin(x * 0.012 + t * 1.6 + cam * 0.004) * H * 0.006);
+      pts.push(W + 24, H);
+      water.poly(pts).fill(waterFill);
+      ripples.forEach((s, i) => { s.tilePosition.x = -(cam * (0.4 + i * 0.03) + t * 30 * (i % 2 ? 1 : -1)) - i * 33; });
+      let kb = Math.floor((cam * 0.5) / (H * 0.9)) - 1;
+      for (const s of basinSprites) {
+        s.texture = basinTex(mod(kb, 3) === 1 ? '#2f7bff' : '#ff5fae');
+        s.position.set(kb * H * 0.9 - cam * 0.5 + H * 0.3, waterY + H * 0.02 + Math.sin(t * 1.8 + kb) * H * 0.006);
+        kb++;
+      }
+    },
+  };
+}
+
+function greenGrass(g, w, h) {
+  g.globalCompositeOperation = 'color';
+  const gr = g.createLinearGradient(0, 0, 0, h);
+  gr.addColorStop(0.4, 'rgba(80,190,40,0)');
+  gr.addColorStop(0.5, 'rgba(80,190,40,0.9)');
+  gr.addColorStop(1, 'rgba(60,170,30,0.9)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
+}
+
+function hills(W, H) {
+  const c = new Container();
+  const field = photoTile('hills', W, H, greenGrass);
+  if (field) c.addChild(field);
+  else c.addChild(vgrad('sky', H, [[0, '#1679db'], [0.6, '#c9f0ff'], [0.61, '#7fdc4c'], [1, '#2b8a1c']], W));
+  c.addChild(glare(W, H, W * 0.8, H * 0.12, 0.7));
+  const orbs = new Graphics();
+  for (let i = 1; i <= 3; i++) {
+    const fx = W * 0.8 - (W * 0.4) * i * 0.35, fy = H * 0.12 + H * 0.35 * i * 0.35;
+    orbs.circle(fx, fy, H * (0.02 + i * 0.012)).fill({ color: [0x78ffdc, 0xa0dcff, 0xc8ffa0][i - 1], alpha: [0.14, 0.12, 0.1][i - 1] });
+  }
+  orbs.blendMode = 'add';
+  c.addChild(orbs);
+  return {
+    root: c,
+    update(cam) { if (field) field.tilePosition.x = -cam * 0.06; },
+  };
+}
+
+function aurora(W, H) {
+  const c = new Container();
+  const sky = photoTile('aurora', W, H);
+  if (sky) c.addChild(sky);
+  else c.addChild(vgrad('aurora', H, [[0, '#021a2b'], [0.55, '#063f4f'], [1, '#0c6a5e']], W));
+  const bokehTex = baked('bokeh', 128, 128, (g) => {
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(180,255,230,0.18)'); gr.addColorStop(1, 'rgba(180,255,230,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  }, { res: 0.5 });
+  const bokeh = BOKEH.map(() => { const s = new Sprite(bokehTex); s.anchor.set(0.5); s.blendMode = 'add'; return c.addChild(s); });
+  return {
+    root: c,
+    update(cam, t) {
+      if (sky) sky.tilePosition.x = -cam * 0.04;
+      bokeh.forEach((s, i) => {
+        const b = BOKEH[i];
+        s.position.set(mod(b.u * W * 1.3 - cam * 0.05 + Math.sin(t * 0.2 + b.ph) * 30, W * 1.3) - W * 0.15, b.v * H + Math.cos(t * 0.3 + b.ph) * 20);
+        s.scale.set(b.r * H / 64);
+      });
+    },
+  };
+}
+
+function orbit(W, H) {
+  const c = new Container();
+  const earth = photoTile('earth', W, H);
+  if (earth) c.addChild(earth);
+  else c.addChild(vgrad('orbit', H, [[0, '#010616'], [0.55, '#06205a'], [1, '#0b4f9e']], W));
+  const stars = STARS.map((s) => { const sp = new Sprite(Texture.WHITE); sp.setSize(s.s, s.s); return c.addChild(sp); });
+  const span = W * 1.5;
+  return {
+    root: c,
+    update(cam, t) {
+      if (earth) earth.tilePosition.x = -cam * 0.02;
+      stars.forEach((sp, i) => {
+        const s = STARS[i];
+        sp.position.set(mod(s.u * span - cam * 0.01, span) - W * 0.25, s.v * H * 0.4);
+        sp.alpha = (0.5 + 0.5 * Math.sin(t * 2 + s.ph)) * 0.8;
+      });
+    },
+  };
+}
+
+const BUILD = { lagoon, house, hills, aurora, orbit };
+const scenes = new Map();
+
+function scene(i) {
+  const key = ZONES[mod(i, ZONES.length)].key;
+  let s = scenes.get(key);
+  if (!s) {
+    s = BUILD[key](V.W, V.H);
+    s.root.visible = false;
+    layers.backdrop.addChild(s.root);
+    scenes.set(key, s);
+  }
+  return s;
+}
+
+export function zoneBlend() {
+  if (!G.level || G.state === 'menu' || G.state === 'boot') {
+    const zf = G.t / 7;
+    const base = Math.floor(zf);
+    return { base, blend: smooth(clamp((zf - base - 0.8) / 0.2, 0, 1)) };
+  }
+  const zf = Math.max(0, G.camX) / ZONE_LEN;
+  const base = Math.floor(zf);
+  return { base, blend: smooth(clamp((zf - base - 0.88) / 0.12, 0, 1)) };
+}
+
+export function syncBackdrop() {
+  const cam = (G.level && G.state !== 'menu' ? G.camX : G.t * 40) * V.S;
+  const { base, blend } = zoneBlend();
+  const a = scene(base), b = blend > 0.001 ? scene(base + 1) : null;
+  for (const s of scenes.values()) s.root.visible = s === a || s === b;
+  a.root.alpha = 1;
+  a.update(cam, G.t);
+  layers.backdrop.setChildIndex(a.root, 0);
+  if (b && b !== a) {
+    b.root.alpha = blend;
+    b.update(cam, G.t);
+    layers.backdrop.setChildIndex(b.root, layers.backdrop.children.length - 1);
+  }
+}
+
+export function resetBackdrop() {
+  for (const s of scenes.values()) s.root.destroy({ children: true });
+  scenes.clear();
+}

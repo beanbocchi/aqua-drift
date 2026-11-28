@@ -78,13 +78,14 @@ uploaded.
 
 ```sh
 npm install
-npm run dev      # serves the source at http://localhost:5173
+npm run dev      # esbuild dev server at http://localhost:5173 (PORT to change)
 npm run build    # writes a self-contained build to dist/
 ```
 
-The source is plain HTML/CSS/JS ES modules in `src/` (game loop, physics,
-level, events, rendering in `src/render/`, styles in `src/styles/`). Modules
-need an HTTP server in development. The build bundles and minifies everything
+The source is ES modules in `src/` (game loop, physics, level, events, styles
+in `src/styles/`). Rendering in `src/render/` uses PixiJS (WebGL): static art
+is drawn once with Canvas 2D into textures and the GPU only composites sprites
+each frame. The build bundles and minifies everything
 into a single `dist/index.html` that also works from `file://`, and copies
 `assets/` alongside it. Add `?debug` to the URL to expose `window.__aqua`.
 
