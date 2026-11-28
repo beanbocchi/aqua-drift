@@ -250,11 +250,14 @@ const seaBot = (r) => {
   return b;
 };
 const [s1, s2] = [new Client(url), new Client(url)];
-const sa = await s1.joinOrCreate('sea', { name: 'SeaA', breed: 'sword' });
+const sa = await s1.joinOrCreate('sea', { name: 'SeaA', breed: 'sword', skin: 'rose' });
 const sb = await s2.joinOrCreate('sea', { name: 'SeaB' });
 assert.equal(sa.roomId, sb.roomId);
 assert.equal(sa.state.phase, 'play');
 const SA = seaBot(sa), SB = seaBot(sb);
+await until(() => sb.state.players.get(sa.sessionId)?.skin === 'rose');
+sb.send('skin', { skin: 'mint' });
+await until(() => sa.state.players.get(sb.sessionId)?.skin === 'mint');
 sa.send('swim', {}); sb.send('swim', {});
 await until(() => SA.spawn && SB.spawn);
 assert.equal(SA.spawn.seed, SB.spawn.seed);
