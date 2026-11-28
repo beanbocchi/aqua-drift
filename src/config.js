@@ -11,9 +11,13 @@ export const FISH_R = 33;
 export const BASE_SPEED = 430;
 export const MAX_SPEED_BONUS = 170;
 export const MAX_FISH = 5;
-export const SCROLL_START = 75;        // auto-scroll speed at the start of a run (px/s)
-export const SCROLL_MAX = 175;         // auto-scroll speed cap
-export const SCROLL_RAMP = 1 / 90;     // extra px/s per px travelled
+export const SCROLL_START = 80;        // auto-scroll speed at the start of a run (px/s)
+export const SCROLL_MAX = 300;         // auto-scroll speed cap
+export const ZONE_SCROLL = 30;         // extra scroll speed per zone cleared
+export const AIR_DRAIN = 1 / 32;       // bubble air lost per second in the first zone
+export const AIR_DRAIN_STEP = 0.16;    // drain grows this much per zone
+export const AIR_GAIN = { pearl: 0.15, butterfly: 0.4, gate: 0.05, brick: 0.035, popup: 0.08, pillar: 0.1, bossHit: 0.12 };
+export const BOSS_ARENA = 1500;        // empty water before each zone's end, for the boss
 export const STROKE_TURN = 0.7;        // max radians one swim stroke turns the bubble toward the cursor
 export const STROKE_CD = 0.35;         // seconds between swim strokes
 export const STROKE_BURST = 0.3;       // seconds of extra speed after a stroke
@@ -33,11 +37,16 @@ export const BRICK_COLORS = ['#25c4f5', '#8fe04a', '#3f8cff', '#22d6b4', '#ffb43
 export const PLASTIC_COLORS = ['#ff3355', '#2f7bff', '#ff5fae', '#1fbf5a', '#ff3355'];
 
 export const ZONES = [
-  { key: 'lagoon', name: 'Aqua Lagoon' },
-  { key: 'house', name: 'Frutiger Aero Household' },
-  { key: 'hills', name: 'Blissful Hills' },
-  { key: 'aurora', name: 'Aurora Desktop' },
-  { key: 'orbit', name: 'Glossy Orbit' },
+  { key: 'lagoon', name: 'Aqua Lagoon', hint: 'Grab pearls to keep your bubble full of air',
+    boss: { title: 'aqua_lagoon.exe', lines: ['Aqua Lagoon has stopped working.', 'Windows is checking for a solution…'], buttons: ['Close', 'Wait', 'Debug'] } },
+  { key: 'house', name: 'Frutiger Aero Household', hint: 'The drain pulls your bubble down',
+    boss: { title: 'Critical Bubble Update', lines: ['Your fish must restart to finish', 'installing 247 important updates.'], buttons: ['Restart', 'Later', 'Never'] } },
+  { key: 'hills', name: 'Blissful Hills', hint: 'Gusts blow your bubble and your scrollbar',
+    boss: { title: 'Bliss.jpg', lines: ['This wallpaper is corrupted', 'or too beautiful to display.'], buttons: ['OK', 'Cancel', 'Retry'] } },
+  { key: 'aurora', name: 'Aurora Desktop', hint: 'The aurora swirls your bubble around',
+    boss: { title: 'Display Driver', lines: ['Display driver stopped responding', 'and has successfully recovered.'], buttons: ['OK', 'Report', 'Ignore'] } },
+  { key: 'orbit', name: 'Glossy Orbit', hint: 'No friction up here: the scrollbar slides',
+    boss: { title: 'Fatal Exception 0E', lines: ['A fatal exception has occurred', 'at 0028:C0FFEE in VXD FISH(01).'], buttons: ['Any key', 'OK', 'Panic'] } },
 ];
 
 // Capsules drop from broken glass. Troll capsules look like pop-up ads.
@@ -70,6 +79,7 @@ export const POPUPS = [
 ];
 
 export const ACHIEVEMENTS = [
+  { id: 'boss', name: 'End Task', desc: 'Defeat an error dialog boss' },
   { id: 'first', name: 'Hello, World', desc: 'Launch your first fish' },
   { id: 'dodge', name: 'Trust Issues', desc: 'Chase the Play button' },
   { id: 'glass100', name: 'Glass Ceiling', desc: 'Break 100 bricks in total' },
@@ -129,6 +139,9 @@ export const LINES = {
   multi: ['and not to mention the gorgeous fishes,'],
   aim: ['wow, look at this beautiful frutiger aero aim line.'],
   trick: ['wow, a beautiful frutiger aero trick shot.'],
+  boss: ['wow, look at this beautiful frutiger aero error message.', 'man, error dialogs. my childhood.'],
+  bossdown: ['task failed successfully. frutiger aero is so awesome man'],
+  air: ['oh no, the beautiful frutiger aero bubble is running out of air.'],
   pillar: ['wow, look at this beautiful frutiger aero glass. it broke.', 'the wonderful glass covering the ground,'],
 };
 

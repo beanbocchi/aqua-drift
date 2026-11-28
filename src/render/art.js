@@ -514,3 +514,55 @@ export function chevron(g) {
   g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(5, 23); g.lineTo(12, 30); g.lineTo(5, 37); g.stroke();
 }
+
+export function bossDialog(g, B, w, h, btn) {
+  g.save();
+  g.shadowColor = 'rgba(0,40,90,0.45)'; g.shadowBlur = 26; g.shadowOffsetY = 8;
+  rrect(g, 0, 0, w, h, 10);
+  g.fillStyle = 'rgba(120,190,235,0.9)'; g.fill();
+  g.restore();
+  g.fillStyle = linear(g, 0, 0, 0, h, [[0, 'rgba(255,255,255,0.85)'], [0.16, 'rgba(190,230,252,0.55)'], [0.17, 'rgba(140,200,240,0.4)'], [1, 'rgba(90,160,220,0.45)']]);
+  rrect(g, 0, 0, w, h, 10); g.fill();
+  g.strokeStyle = 'rgba(10,40,80,0.8)'; g.lineWidth = 1.2; g.stroke();
+  rrect(g, 1.5, 1.5, w - 3, h - 3, 9);
+  g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1; g.stroke();
+
+  g.font = `600 15px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.save(); g.shadowColor = '#fff'; g.shadowBlur = 8;
+  g.fillStyle = '#06233d'; g.fillText(B.title, 14, 18, w - 80);
+  g.restore();
+  const cx = w - 52, cy = 6, cw = 44, ch = 22;
+  rrect(g, cx, cy, cw, ch, 4);
+  g.fillStyle = linear(g, 0, cy, 0, cy + ch, [[0, '#f0b3a5'], [0.45, '#d9634a'], [0.5, '#c4381c'], [1, '#e07a4c']]);
+  g.fill(); g.strokeStyle = 'rgba(90,10,0,0.7)'; g.stroke();
+  g.strokeStyle = '#fff'; g.lineWidth = 2.4;
+  const mx = cx + cw / 2, my = cy + ch / 2;
+  g.beginPath(); g.moveTo(mx - 5, my - 5); g.lineTo(mx + 5, my + 5); g.moveTo(mx + 5, my - 5); g.lineTo(mx - 5, my + 5); g.stroke();
+
+  const bx = 10, by = 36, bw = w - 20, bh = h - 46;
+  g.fillStyle = '#fff'; g.fillRect(bx, by, bw, bh);
+  g.fillStyle = linear(g, 0, by + bh - 66, 0, by + bh, [[0, '#f4f7fa'], [1, '#e3e9ef']]);
+  g.fillRect(bx, by + bh - 66, bw, 66);
+  g.strokeStyle = 'rgba(10,40,70,0.35)'; g.lineWidth = 1; g.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+  popupIcon(g, 'error', bx + 40, by + 42, 22);
+  g.fillStyle = '#1e395b'; g.font = `500 16px ${FONT}`; g.textAlign = 'left';
+  B.lines.forEach((ln, i) => g.fillText(ln, bx + 76, by + 30 + i * 24, bw - 90));
+
+  B.buttons.forEach((label, i) => {
+    const x = btn.x(i), y = btn.y;
+    rrect(g, x, y, btn.w, btn.h, 4);
+    g.fillStyle = linear(g, 0, y, 0, y + btn.h, [[0, '#f6f6f6'], [0.5, '#e8e8e8'], [0.51, '#d8d8d8'], [1, '#cdcdcd']]);
+    g.fill();
+    g.strokeStyle = '#707070'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#000'; g.font = `500 15px ${FONT}`; g.textAlign = 'center';
+    g.fillText(label, x + btn.w / 2, y + btn.h / 2 + 1, btn.w - 8);
+  });
+}
+
+export function errorOrb(g, r) {
+  g.fillStyle = radial(g, 0, 0, 0, 0, 0, r * 1.8, [[0, 'rgba(255,90,70,0.5)'], [1, 'rgba(255,90,70,0)']]);
+  circle(g, 0, 0, r * 1.8); g.fill();
+  popupIcon(g, 'error', 0, 0, r);
+  g.fillStyle = radial(g, -r * 0.3, -r * 0.45, 0, -r * 0.3, -r * 0.45, r * 0.7, [[0, 'rgba(255,255,255,0.85)'], [1, 'rgba(255,255,255,0)']]);
+  circle(g, 0, 0, r); g.fill();
+}

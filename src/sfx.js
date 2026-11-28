@@ -207,6 +207,10 @@ export const sfx = {
   shield: wrap(() => { bell(0, note(7), { vol: 0.06, dur: 0.5 }); bell(0, note(8), { vol: 0.05, dur: 0.5 }); wash(0, { dur: 0.15, vol: 0.04, type: 'highpass', f0: 4000 }); }),
   combo: wrap((n) => { bell(0, note(2 + n), { vol: 0.12, dur: 0.6, ech: 0.25 }); bell(0, note(2 + n) / 2, { vol: 0.03, dur: 0.5, idx: 0.4 }); }),
   zone: wrap(() => { pad(0, [mtof(50), mtof(57), mtof(64), mtof(66)], { vol: 0.06, a: 0.3, dur: 1.4 }); sparkle(0.25, 6); }),
+  airLow: wrap(() => { bell(0, mtof(86), { vol: 0.07, dur: 0.25, idx: 0.6, wet: 0.2 }); bell(0.13, mtof(81), { vol: 0.07, dur: 0.35, idx: 0.6, wet: 0.2 }); }),
+  gust: wrap(() => wash(0, { dur: 1.4, vol: 0.09, type: 'bandpass', f0: 500, f1: 1400, q: 0.6, a: 0.4, wet: 0.5 })),
+  orb: wrap(() => bloop(0, 900, 300, { vol: 0.08, dur: 0.12, wet: 0.3, type: 'triangle' })),
+  zap: wrap(() => { bloop(0, 300, 120, { vol: 0.14, dur: 0.15, type: 'triangle' }); wash(0, { dur: 0.12, vol: 0.06, type: 'highpass', f0: 3000 }); }),
   close: wrap(() => { bloop(0, 480, 1150, { vol: 0.2, dur: 0.07 }); bell(0.03, note(10), { vol: 0.05, dur: 0.4 }); }),
   warp: wrap(() => {
     wash(0, { dur: 0.6, vol: 0.1, type: 'bandpass', f0: 300, f1: 4000, q: 1.4 });

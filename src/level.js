@@ -1,7 +1,7 @@
 // Deterministic endless course: pillar gates, glass bricks, pop-up windows,
 // pickups and the occasional sponsored toilet.
 import {
-  VH, TOP_MARGIN, PILLAR_W, START_WALL_X, WALL_W, ZONE_LEN, ZONES,
+  VH, TOP_MARGIN, PILLAR_W, START_WALL_X, WALL_W, ZONE_LEN, ZONES, BOSS_ARENA,
   BRICK_COLORS, PLASTIC_COLORS, POPUPS, CAPSULE_POOL,
 } from './config.js';
 import { G } from './state.js';
@@ -36,6 +36,8 @@ export function extendLevel(level, untilX) {
   const r = level.rng;
   const PW = PILLAR_W;
   while (level.nextX < untilX) {
+    const zEnd = (Math.floor(level.nextX / ZONE_LEN) + 1) * ZONE_LEN;
+    if (level.nextX > zEnd - BOSS_ARENA) { level.nextX = zEnd + 240; continue; }
     const i = level.gateIndex++;
     const difficulty = 1 + Math.floor(i / 5);
     const spacing = Math.max(390, 610 - difficulty * 18);

@@ -16,7 +16,7 @@ export const G = {
   runStartX: 0,
   level: null,
   camX: 0,
-  paddle: { x: 400, w: PADDLE_W, glow: 0 },
+  paddle: { x: 400, w: PADDLE_W, glow: 0, v: 0 },
   platformLocked: true,
   fishes: [],                 // fishes[0] is the one the camera follows
   particles: [],
@@ -32,6 +32,13 @@ export const G = {
   flood: { t: 0, h: 0 },      // flood troll: time left, current height
   eventT: 15,
   zoneIdx: 0,
+  air: 1,
+  airWarn: 0,
+  wind: 0,
+  gust: { phase: 'calm', t: 4, dir: 1 },
+  boss: null,
+  bossOrbs: [],
+  bossCleared: -1,
   runButterflies: 0,
   keys: new Set(),
   pointer: { x: 0, y: 0, seen: false, moved: false, drag: false },

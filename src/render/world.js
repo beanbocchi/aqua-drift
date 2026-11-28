@@ -5,6 +5,7 @@ import { V, viewTop } from '../view.js';
 import { offY, popupClose } from '../level.js';
 import { predictPath } from '../fish.js';
 import { clamp } from '../util.js';
+import { BOSS_W, BOSS_H, BTN_W, BTN_H, BTN_Y, btnX } from '../boss.js';
 import { layers } from './stage.js';
 import { baked, bakeTexture, photo } from './bake.js';
 import { Binder, SpritePool } from './binder.js';
@@ -122,6 +123,46 @@ const popups = new Binder(obstacles, (o) => {
   c.parts.ring.alpha = 0.5 * (0.6 + 0.4 * Math.sin(G.t * 6 + o.seed));
   c.position.set(o.x, o.y + offY(o));
 });
+
+const bossBtn = { x: btnX, y: BTN_Y, w: BTN_W, h: BTN_H };
+const bosses = new Binder(obstacles, (o) => {
+  const c = new Container();
+  const body = sprite(baked(`boss:${o.kind}`, BOSS_W + 60, BOSS_H + 70, (g) => art.bossDialog(g, o.B, BOSS_W, BOSS_H, bossBtn), { ox: 30, oy: 30 }));
+  body.position.set(-30, -30);
+  const glow = new Graphics();
+  const hp = new Graphics();
+  const flash = new Graphics().roundRect(0, 0, BOSS_W, BOSS_H, 10).fill(0xffffff);
+  c.addChild(body, glow, hp, flash);
+  c.parts = { glow, hp, flash, shown: -1 };
+  return c;
+}, (c, o) => {
+  const p = c.parts;
+  const x = btnX(o.target), pulse = 0.55 + 0.45 * Math.sin(G.t * 9);
+  p.glow.clear()
+    .roundRect(x - 4, BTN_Y - 4, BTN_W + 8, BTN_H + 8, 7).stroke({ width: 4, color: 0x38c8ff, alpha: pulse })
+    .roundRect(x, BTN_Y, BTN_W, BTN_H, 4).fill({ color: 0x8fe0ff, alpha: 0.35 * pulse });
+  if (p.shown !== o.hp) {
+    p.shown = o.hp;
+    const w = BOSS_W - 140, k = o.hp / o.maxHp;
+    p.hp.clear().roundRect(70, -18, w, 10, 5).fill({ color: 0x002244, alpha: 0.45 })
+      .roundRect(70, -18, Math.max(6, w * k), 10, 5).fill(k > 0.35 ? 0x3fd17a : 0xff5050);
+  }
+  p.flash.alpha = o.flash * 0.6;
+  c.position.set(o.x, o.y);
+});
+
+const orbs = new SpritePool(obstacles);
+function syncOrbs() {
+  orbs.begin();
+  const t = baked('errorOrb', 64, 64, (g) => art.errorOrb(g, 15), { ox: 32, oy: 32 });
+  for (const b of G.bossOrbs) {
+    const s = orbs.next(t);
+    s.anchor.set(0.5);
+    s.position.set(b.x, b.y);
+    s.rotation = b.t * 5;
+  }
+  orbs.end();
+}
 
 const toilets = new Binder(pickups, () => {
   const c = new Container();
@@ -316,7 +357,7 @@ function syncAim() {
   beads.end();
 }
 
-const binders = [pillars, bricks, popups, toilets, pearls, butterflies, capsules, jumpers, fishes, worldTexts];
+const binders = [pillars, bricks, popups, bosses, toilets, pearls, butterflies, capsules, jumpers, fishes, worldTexts];
 
 export function syncWorld() {
   const lv = G.level;
@@ -330,6 +371,7 @@ export function syncWorld() {
       if (o.type === 'pillar') pillars.bind(o);
       else if (o.type === 'brick') bricks.bind(o);
       else if (o.type === 'popup') popups.bind(o);
+      else if (o.type === 'boss') bosses.bind(o);
     }
     for (const o of lv.toilets) if (!o.taken && o.x > x0 && o.x < x1) toilets.bind(o);
     for (const p of lv.pearls) if (!p.taken && p.x > x0 && p.x < x1) pearls.bind(p);
@@ -340,6 +382,7 @@ export function syncWorld() {
     for (const tx of G.texts) if (!tx.screen) worldTexts.bind(tx);
   }
   for (const b of binders) b.end();
+  if (playing) syncOrbs(); else { orbs.begin(); orbs.end(); }
   syncParticles();
   syncAim();
 }
@@ -347,6 +390,7 @@ export function syncWorld() {
 export function resetWorld() {
   for (const b of binders) b.reset();
   particles.reset();
+  orbs.reset();
   beads.reset();
   aim.clear();
 }

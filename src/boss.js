@@ -1,0 +1,109 @@
+import { VH, ZONE_LEN, ZONES, PADDLE_Y, AIR_GAIN } from './config.js';
+import { G } from './state.js';
+import { V } from './view.js';
+import { addScore, addAir } from './scoring.js';
+import { spawnCapsule } from './level.js';
+import { burst, addText } from './effects.js';
+import { sfx } from './audio.js';
+import { unlock } from './achievements.js';
+import { say } from './narrator.js';
+import { rand } from './util.js';
+
+export const BOSS_W = 440, BOSS_H = 230, BTN_W = 112, BTN_H = 34;
+const TOP = 140, ENTER = 1.2;
+
+export const btnX = (i) => (BOSS_W - 3 * BTN_W - 32) / 2 + i * (BTN_W + 16);
+export const BTN_Y = BOSS_H - BTN_H - 14;
+
+export const bossStop = () => (G.bossCleared < G.zoneIdx ? (G.zoneIdx + 1) * ZONE_LEN - V.VW - 60 : Infinity);
+
+function spawn() {
+  const z = G.zoneIdx, hp = Math.min(12, 5 + z);
+  const B = ZONES[z % ZONES.length].boss;
+  const o = {
+    type: 'boss', kind: z % ZONES.length, B, x: G.camX + V.VW / 2 - BOSS_W / 2, y: -BOSS_H, w: BOSS_W, h: BOSS_H,
+    mov: null, flash: 0, hp, maxHp: hp, lvl: z, target: 1, t: 0, orbT: 2.5,
+  };
+  G.level.obs.push(o);
+  G.boss = o;
+  G.bossOrbs = [];
+  sfx.error();
+  G.shake = Math.max(G.shake, 8);
+  say('boss', { force: true });
+}
+
+export function updateBoss(dt) {
+  if (G.camX < bossStop() - 1) return;
+  if (!G.boss) spawn();
+  const o = G.boss;
+  o.t += dt;
+  o.flash = Math.max(0, o.flash - dt * 4);
+  const k = Math.min(1, o.t / ENTER);
+  const ease = 1 - (1 - k) ** 3;
+  const range = Math.max(0, V.VW / 2 - BOSS_W / 2 - 70);
+  o.x = G.camX + V.VW / 2 - BOSS_W / 2 + Math.sin(o.t * (0.45 + o.lvl * 0.05)) * range * k;
+  o.y = -BOSS_H + (TOP + BOSS_H) * ease + Math.sin(o.t * 1.3) * 18 * k;
+
+  if (k >= 1 && (o.orbT -= dt) <= 0) {
+    o.orbT = Math.max(1.1, 2.8 - o.lvl * 0.25);
+    const sx = o.x + BOSS_W / 2 + rand(-140, 140), sy = o.y + BOSS_H;
+    const tx = G.camX + G.paddle.x + G.paddle.w / 2 + rand(-50, 50);
+    const a = Math.atan2(PADDLE_Y - sy, tx - sx), sp = 230 + o.lvl * 25;
+    G.bossOrbs.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 15, t: 0 });
+    sfx.orb();
+  }
+
+  const px = G.camX + G.paddle.x;
+  for (const b of G.bossOrbs) {
+    b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    const f = G.fishes.find((f) => Math.hypot(f.x - b.x, f.y - b.y) < f.r + b.r);
+    if (f) {
+      b.dead = true;
+      addAir(-0.12);
+      addText(f.x, f.y - 50, '-Air', '#ffb8b8', 24);
+      burst(b.x, b.y, 12, ['#ffffff', '#ff8080', '#ffd0d0'], 'spark');
+      sfx.zap();
+      G.shake = Math.max(G.shake, 6);
+    } else if (b.y + b.r >= PADDLE_Y && b.x >= px - b.r && b.x <= px + G.paddle.w + b.r) {
+      b.dead = true;
+      G.nr = { phase: 'frozen', t: 0.9 };
+      burst(b.x, PADDLE_Y, 14, ['#ffffff', '#ff8080'], 'spark');
+      sfx.zap();
+    } else if (b.y > VH + 40) b.dead = true;
+  }
+  G.bossOrbs = G.bossOrbs.filter((b) => !b.dead);
+}
+
+export function hitBoss(o, c) {
+  if (o.t < ENTER) return;
+  const i = o.target, bx = o.x + btnX(i);
+  if (c.cy >= c.oy + o.h - 2 && c.cx >= bx - 12 && c.cx <= bx + BTN_W + 12) {
+    o.hp--; o.flash = 1;
+    addAir(AIR_GAIN.bossHit);
+    const pts = addScore(200);
+    addText(c.cx, c.cy + 50, `${o.B.buttons[i]}! +${pts}`, '#ffffff', 26);
+    burst(c.cx, c.cy, 20, ['#ffffff', '#cfefff', '#8fd8ff'], 'shard');
+    sfx.close();
+    G.shake = Math.max(G.shake, 8);
+    let n = i;
+    while (n === i) n = (Math.random() * 3) | 0;
+    o.target = n;
+    if (o.hp <= 0) defeat(o);
+  } else sfx.ding();
+}
+
+function defeat(o) {
+  o.dead = true;
+  G.boss = null;
+  G.bossOrbs = [];
+  G.bossCleared = G.zoneIdx;
+  G.air = 1;
+  const pts = addScore(1500);
+  for (let k = 0; k < 8; k++) burst(o.x + rand(0, o.w), o.y + rand(0, o.h), 16, ['#ffffff', '#cfefff', '#8fd8ff', '#2a7bb0'], 'shard');
+  addText(V.VW / 2, 230, `Problem solved! +${pts}`, '#d9ffb0', 40, true);
+  sfx.shatter(8);
+  G.shake = 18;
+  spawnCapsule(o.x + o.w / 2, o.y + o.h, 1);
+  unlock('boss');
+  say('bossdown', { force: true });
+}

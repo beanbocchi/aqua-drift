@@ -16,7 +16,7 @@ Unzip it and open `index.html`; no install or server is needed.
 ## How it plays
 
 - **The screen scrolls on its own.** The current pushes the run forward and
-  speeds up slowly as you go. The screen is the play box: its left edge is the
+  gets faster in every zone. The screen is the play box: its left edge is the
   current and bounces the bubble forward, and its right edge is a wall.
 - **Swim.** Click (or press Space) to make the fish swim toward the cursor.
   Each stroke turns it part of the way and gives it a short burst of speed,
@@ -28,7 +28,10 @@ Unzip it and open `index.html`; no install or server is needed.
 - **Pillars are glass.** Every bounce leaves a spider-web crack, and the fifth
   hit shatters that part of the pillar for 250 points. A pillar that pins the
   bubble against the current shatters at once, so it can never crush you.
-- **Combos** decay after 3 seconds without breaking something. Break 4 bricks
+- **Bubble air drains.** Pearls, butterflies, gates and broken glass refill
+  it, and the drain gets faster every zone. At 0% the bubble suffocates.
+- **Combos** decay after 3 seconds without breaking something (less in later
+  zones). Break 4 bricks
   before you touch the scrollbar again for a trick shot.
 
 ## Controls
@@ -45,7 +48,19 @@ Unzip it and open `index.html`; no install or server is needed.
 
 Every 400 m moves the run into a new zone: Aqua Lagoon, the
 Frutiger Aero Household, Blissful Hills, Aurora Desktop, and Glossy Orbit. The
-course gets tighter as you go.
+course gets tighter as you go, and each zone has its own physics:
+
+| Zone | Physics |
+| --- | --- |
+| Aqua Lagoon | Calm water |
+| Household | The drain pulls the bubble down |
+| Blissful Hills | Gusts push the bubble and the scrollbar |
+| Aurora Desktop | The aurora swirls the bubble's path |
+| Glossy Orbit | No friction: the scrollbar slides |
+
+At the end of each zone the scroll stops and an error dialog boss drops in.
+Hit its glowing button from below to damage it, and dodge the error orbs: they
+take air from the bubble and freeze the scrollbar.
 
 ## Capsules and trolls
 
@@ -56,7 +71,7 @@ shrinks you and a Fish Toolbar that lowers the ceiling.
 
 Random events also happen: MSN nudges, jumping dolphins, a "(Not Responding)"
 scrollbar, floods, and pop-up windows you can close with their red X for bonus
-points. Golden toilets warp you ahead. There are 20 achievements.
+points. Golden toilets warp you ahead. There are 21 achievements.
 
 ## Scoring
 

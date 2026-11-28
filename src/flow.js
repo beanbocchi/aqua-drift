@@ -26,7 +26,7 @@ function begin(text) {
 export function startGame() { if (G.state === 'menu') { hush(); begin('Endless Run'); sfx.launch(); } }
 export function restartRun() { if (G.state === 'crashed') begin('fish.exe restarted'); }
 
-export function crash() {
+export function crash(reason) {
   G.state = 'crashed';
   stats.crashes++;
   saveStats();
@@ -38,8 +38,8 @@ export function crash() {
   sfx.error();
   G.shake = 14;
   fillCrash({
-    title: pick(CRASH_TITLES),
-    msg: pick(CRASH_MSGS),
+    title: reason === 'air' ? 'Bubble.exe ran out of air' : pick(CRASH_TITLES),
+    msg: reason === 'air' ? 'Your bubble needs pearls to breathe. Have you tried collecting them?' : pick(CRASH_MSGS),
     metres: Math.floor(G.runDistance / 10),
     score: G.score,
     best: G.best,

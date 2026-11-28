@@ -60,6 +60,10 @@
   background: linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.2));
 }
 .energy { background: linear-gradient(90deg, #00b4ff, #00e2c0); }
+.air { background: linear-gradient(90deg, #7fe8ff, #e9fbff); transition: width 0.15s linear; }
+#airBar.low { animation: airlow 0.55s ease-in-out infinite alternate; border-color: #ff8a8a; }
+#airBar.low .air { background: linear-gradient(90deg, #ff5d5d, #ffb0a0); }
+@keyframes airlow { to { box-shadow: 0 0 12px 2px rgba(255, 80, 80, 0.85); } }
 
 /* active power-up chips */
 #chips { position: absolute; top: 84px; left: 14px; display: flex; flex-direction: column; gap: 6px; }

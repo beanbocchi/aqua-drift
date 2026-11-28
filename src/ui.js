@@ -15,6 +15,7 @@ const $ = (id) => document.getElementById(id);
 export const ui = {
   hud: $('hud'), menu: $('menu'), pause: $('pause'), crash: $('crash'), ach: $('achWin'), boot: $('boot'),
   score: $('score'), combo: $('combo'), zoneLabel: $('zoneLabel'), stageLabel: $('stageLabel'), progress: $('progress'),
+  air: $('air'), airBar: $('airBar'), airLabel: $('airLabel'),
   chips: $('chips'), bestMenu: $('bestMenu'), achCount: $('achCount'), tagline: $('tagline'), pauseLine: $('pauseLine'),
   mute: $('muteBtn'), pauseBtn: $('pauseBtn'),
   playBtn: $('playBtn'), solutionBtn: $('solutionBtn'), restartBtn: $('restartBtn'),
@@ -39,7 +40,8 @@ export function syncCssVars() {
 // ---------- HUD ----------
 let lastHud = '';
 let lastMult = 1;
-export function resetHud() { lastHud = ''; chipsKey = null; lastMult = 1; }
+let lastAir = -1;
+export function resetHud() { lastHud = ''; chipsKey = null; lastMult = 1; lastAir = -1; }
 
 export function updateHud() {
   if (!G.level) return;
@@ -54,6 +56,13 @@ export function updateHud() {
   const key = `${G.score}|${metres}|${Math.round(prog * 200)}|${mult}|${zone}`;
   ui.hud.classList.toggle('tb', G.fx.toolbar > 0);
   updateChips();
+  const air = Math.round(G.air * 100);
+  if (air !== lastAir) {
+    lastAir = air;
+    ui.air.style.width = air + '%';
+    ui.airLabel.textContent = air + '%';
+    ui.airBar.classList.toggle('low', air < 25);
+  }
   if (key === lastHud) return;
   lastHud = key;
   ui.score.textContent = G.score.toLocaleString('en-US');

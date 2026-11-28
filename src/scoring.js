@@ -1,5 +1,5 @@
 // Score, combo multiplier, and breaking obstacles.
-import { COMBO_TIME, PILLAR_HP } from './config.js';
+import { COMBO_TIME, PILLAR_HP, AIR_GAIN } from './config.js';
 import { G } from './state.js';
 import { V } from './view.js';
 import { spawnCapsule } from './level.js';
@@ -7,6 +7,9 @@ import { burst, addText } from './effects.js';
 import { sfx } from './audio.js';
 import { unlock, stats } from './achievements.js';
 import { say } from './narrator.js';
+
+export const comboTime = () => Math.max(1.5, COMBO_TIME - G.zoneIdx * 0.3);
+export const addAir = (a) => { G.air = Math.min(1, G.air + a); };
 
 export const comboMult = () => Math.min(8, 1 + Math.floor(G.combo / 3));
 
@@ -47,12 +50,13 @@ export function crackPillar(o, px, py, oy) {
   }
   o.dead = true;
   bumpCombo();
-  G.comboT = COMBO_TIME;
+  G.comboT = comboTime();
   const pts = addScore(250);
   // Shards along the part of the segment that is on screen.
   const top = Math.max(oy, py - 260), bot = Math.min(oy + o.h, py + 260);
   for (let y = top; y <= bot; y += 40) burst(o.x + o.w / 2, y, 7, ['#ffffff', '#cfefff', '#8fd8ff', '#2fb8c8'], 'shard');
   burst(px, py, 24, ['#ffffff', '#e6fbff'], 'spark');
+  addAir(AIR_GAIN.pillar);
   addText(px, py - 40, 'Wall smashed! +' + pts, '#ffffff', 28);
   sfx.crack(PILLAR_HP);
   sfx.shatter(7);
@@ -66,7 +70,7 @@ export function crackPillar(o, px, py, oy) {
 export function destroyObs(o, oy, how = 'hit') {
   o.dead = true;
   bumpCombo();
-  G.comboT = COMBO_TIME;
+  G.comboT = comboTime();
   if (++G.airHits === 4) {
     unlock('trick');
     addText(V.VW / 2, 230, 'Trick Shot!', '#fff2a0', 36, true);
@@ -78,12 +82,14 @@ export function destroyObs(o, oy, how = 'hit') {
     addText(cx, cy, '+' + pts, '#ffffff', 22);
     burst(cx, cy, 18, o.plastic ? [o.color, '#ffffff', o.color] : [o.color, '#ffffff', '#d8f7ff'], 'shard');
     if (o.plastic) sfx.plastic(); else sfx.shatter(comboMult());
+    addAir(AIR_GAIN.brick);
     stats.bricks++;
     if (stats.bricks >= 100) unlock('glass100');
     spawnCapsule(cx, cy, 0.12);
     G.shake = Math.max(G.shake, 4);
   } else if (o.type === 'popup') {
     const closed = how === 'close';
+    addAir(AIR_GAIN.popup);
     const pts = addScore(closed ? 300 : 150);
     addText(cx, cy - 10, closed ? 'Closed! +' + pts : '+' + pts, closed ? '#d9ffb0' : '#ffffff', closed ? 26 : 22);
     burst(cx, cy, 34, ['#ffffff', '#cfefff', '#8fd8ff', '#2a7bb0'], 'shard');

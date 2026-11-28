@@ -4,6 +4,7 @@ import { G } from './state.js';
 import { V, viewTop } from './view.js';
 import { offY, popupClose } from './level.js';
 import { destroyObs, addScore, crackPillar } from './scoring.js';
+import { hitBoss } from './boss.js';
 import { say } from './narrator.js';
 import { burst, addText } from './effects.js';
 import { sfx } from './audio.js';
@@ -64,6 +65,7 @@ function hitRect(f, o) {
   normalizeSpeed(f);
   f.sq = 1;
 
+  if (o.type === 'boss') { hitBoss(o, c); return; }
   if (o.type === 'pillar' && !o.fixed) { crackPillar(o, c.cx, c.cy, c.oy); return; }
   if (!breakable(o)) {
     sfx.wall();

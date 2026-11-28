@@ -1,13 +1,6 @@
-// Per-frame simulation: auto-scroll, platform, fish, swim strokes, pickups, zones.
-//
-// Core loop: the course scrolls forward by itself and the screen is the play
-// box. Keep the bubble off the bottom with the scrollbar thumb, and swim:
-// every click turns the bubble toward the cursor, so there is always something
-// to aim at (bricks, pearls, the gap in the next pillar). Breaking things
-// within COMBO_TIME of each other grows the multiplier.
 import {
   VH, PADDLE_W, PADDLE_Y, ARROW_W, BASE_SPEED, MAX_SPEED_BONUS,
-  SCROLL_START, SCROLL_MAX, SCROLL_RAMP, STROKE_TURN, STROKE_CD, STROKE_BURST,
+  SCROLL_START, SCROLL_MAX, ZONE_SCROLL, AIR_GAIN, STROKE_TURN, STROKE_CD, STROKE_BURST,
   AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, ZONES,
 } from './config.js';
 import { G, primary, freshFx, hooks } from './state.js';
@@ -20,6 +13,9 @@ import {
   checkToilets, updateFlush,
 } from './events.js';
 import { burst, addText, updateEffects } from './effects.js';
+import { addAir } from './scoring.js';
+import { freshZoneState, updateAir, updateWind, zoneForce, zoneKey } from './zones.js';
+import { bossStop, updateBoss } from './boss.js';
 import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
 import { say } from './narrator.js';
@@ -45,6 +41,9 @@ export function resetRun() {
   G.flood = { t: 0, h: 0 };
   G.eventT = rand(12, 18);
   G.zoneIdx = 0; G.runButterflies = 0; G.wt = 0;
+  Object.assign(G, freshZoneState());
+  G.boss = null; G.bossOrbs = []; G.bossCleared = -1;
+  G.paddle.v = 0;
 }
 
 /** Keep the launch aim pointing upward, at least AIM_LIMIT above horizontal. */
@@ -61,6 +60,7 @@ function launch(f) {
   G.runStartX = f.x;
   G.platformLocked = true;
   sfx.launch();
+  addText(V.VW / 2, 300, ZONES[0].hint, '#e6fbff', 22, true);
   unlock('first');
   say('intro', { cooldown: 1e12 });
 }
@@ -99,7 +99,7 @@ function updateAmbient(dt) {
   if (G.ambientBubbles.length < 26 && Math.random() < dt * 6) {
     G.ambientBubbles.push({ x: rand(0, V.VW), y: VH + 20, r: rand(2, 9), vy: rand(-30, -80), ph: rand(0, TAU), depth: rand(0.3, 1) });
   }
-  const drift = G.state === 'play' ? G.scrollV * 0.5 : 0;   // bubbles ride the current
+  const drift = G.state === 'play' ? G.scrollV * 0.5 - G.wind * 260 : 0;
   for (const b of G.ambientBubbles) {
     b.y += b.vy * dt;
     b.x += (Math.sin(G.t * 1.5 + b.ph) * 12 - drift * b.depth) * dt;
@@ -123,6 +123,7 @@ function enterZone(z) {
   sfx.zone();
   addText(V.VW / 2, 150, 'Now entering', '#e6fbff', 22, true);
   addText(V.VW / 2, 190, zone.name, '#ffffff', 44, true);
+  addText(V.VW / 2, 236, zone.hint, '#e6fbff', 22, true);
   say(zone.key, { force: true, all: zone.key === 'house' });
   if (zone.key === 'house') unlock('house');
   if (zone.key === 'orbit') unlock('orbit');
@@ -135,12 +136,18 @@ function updatePaddle(dt) {
   P.w += (targetW - P.w) * (1 - Math.exp(-dt * 10));
   P.x -= (P.w - oldW) / 2;                               // resize around the centre
   const frozen = G.nr.phase === 'frozen';
+  let want = 0;
   if (G.state === 'play' && !G.platformLocked && !frozen) {
     const dir = (G.keys.has('arrowright') || G.keys.has('d') ? 1 : 0) - (G.keys.has('arrowleft') || G.keys.has('a') ? 1 : 0);
-    if (dir) P.x += dir * PADDLE_KEY_SPEED * dt;
-    else if (G.pointer.drag) P.x = G.pointer.x - P.w / 2;   // touch drag only; the mouse steers the fish
+    if (dir) want = dir * PADDLE_KEY_SPEED;
+    else if (G.pointer.drag) want = clamp((G.pointer.x - P.w / 2 - P.x) * 25, -PADDLE_KEY_SPEED * 1.5, PADDLE_KEY_SPEED * 1.5);
+    want += G.wind * 150;
   }
-  P.x = clamp(P.x, ARROW_W, V.VW - ARROW_W - P.w);
+  const ice = G.state === 'play' && G.level && zoneKey() === 'orbit';
+  P.v = lerp(P.v || 0, want, 1 - Math.exp(-dt * (ice ? 2.5 : 40)));
+  P.x += P.v * dt;
+  const x = clamp(P.x, ARROW_W, V.VW - ARROW_W - P.w);
+  if (x !== P.x) { P.x = x; P.v = 0; }
   P.glow = Math.max(0, P.glow - dt * 3);
 }
 
@@ -186,10 +193,16 @@ function updatePlay(dt) {
     G.platformLocked = false;
   }
 
-  // The course scrolls forward by itself and speeds up with distance.
-  G.scrollV = Math.min(SCROLL_MAX, SCROLL_START + G.camX * SCROLL_RAMP);
-  G.camX = Math.min(G.camX + G.scrollV * wdt, Math.max(0, L.len - V.VW));
+  if (!updateAir(wdt)) return;
+  updateWind(dt);
+
+  // Faster every zone; it halts at the zone's end until the boss is beaten.
+  const stop = bossStop();
+  G.scrollV = G.camX >= stop - 1 ? 0
+    : Math.min(SCROLL_MAX, SCROLL_START + G.zoneIdx * ZONE_SCROLL + ((G.camX % ZONE_LEN) / ZONE_LEN) * 20);
+  G.camX = Math.min(G.camX + G.scrollV * wdt, stop, Math.max(0, L.len - V.VW));
   G.runDistance = G.camX;
+  updateBoss(wdt);
 
   // Bubble speed ramps with distance; flood water slows it; strokes burst it.
   const base = BASE_SPEED + Math.min(MAX_SPEED_BONUS, G.camX / 60);
@@ -197,6 +210,7 @@ function updatePlay(dt) {
   for (const f of G.fishes) {
     f.burst = Math.max(0, (f.burst || 0) - dt);
     f.speed = base * (f.y > water ? 0.82 : 1) * (1 + f.burst * 1.5);
+    zoneForce(f, wdt);
     normalizeSpeed(f);
     const steps = Math.ceil((f.speed * wdt) / 7);
     for (let i = 0; i < steps; i++) stepFish(f, wdt / steps);
@@ -222,7 +236,7 @@ function updatePlay(dt) {
   for (const g of L.gates) {
     if (g.passed) continue;
     if (G.fishes.some((f) => f.x - f.r > g.x)) {
-      g.passed = true; G.score += 100; sfx.gate();
+      g.passed = true; G.score += 100; sfx.gate(); addAir(AIR_GAIN.gate);
       addText(f0.x, f0.y - 40, 'Nice! +100', '#d9ffb0', 22);
     } else if (g.x < G.camX) {
       g.passed = true;                     // scrolled off behind you
@@ -247,7 +261,7 @@ function collectPickups(dt, f0) {
     }
     const py = p.y + offY(p);
     if (G.fishes.some((f) => Math.hypot(p.x - f.x, py - f.y) < p.r + f.r)) {
-      p.taken = true; G.score += 25; sfx.pearl();
+      p.taken = true; G.score += 25; sfx.pearl(); addAir(AIR_GAIN.pearl);
       addText(p.x, py - 10, '+25', '#fff6b0', 20);
       burst(p.x, py, 14, ['#ffffff', '#fff3a8', '#c9f3ff'], 'spark');
     }
@@ -256,7 +270,7 @@ function collectPickups(dt, f0) {
     if (bf.taken) continue;
     const by = bf.y + offY(bf) + Math.sin(G.t * 2.4 + bf.ph) * 8;
     if (G.fishes.some((f) => Math.hypot(bf.x - f.x, by - f.y) < bf.r + f.r)) {
-      bf.taken = true; G.score += 250; sfx.butterfly();
+      bf.taken = true; G.score += 250; sfx.butterfly(); addAir(AIR_GAIN.butterfly);
       addText(bf.x, by - 22, 'Butterfly +250', '#fff2a0', 23);
       burst(bf.x, by, 28, ['#ffffff', '#ffcf56', '#ff8b45', '#8ff4ff'], 'spark');
       if (++G.runButterflies >= 5) unlock('butterfly');
