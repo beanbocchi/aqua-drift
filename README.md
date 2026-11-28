@@ -1,8 +1,10 @@
 # Aqua Drift
 
-A Frutiger Aero endless brick-breaker side-scroller. A photoreal fish rides
-inside a glass bubble. Keep it bouncing on a Windows 7-style scrollbar thumb,
-smash glass bricks, slip through moving pillar gaps, and travel as far as you can.
+A Frutiger Aero endless brick-breaker that also trolls you. A photoreal fish
+rides inside a glass bubble through a glossy 2007 desktop dream (lagoons,
+a flooded "beautiful Frutiger Aero household", Bliss-style hills, an aurora
+wallpaper, and orbit). Keep it alive on a Windows 7 scrollbar thumb, smash
+glass, and drift as far as you can while a glossy blue buddy narrates.
 
 ![Aqua Drift](docs/screenshot.png)
 
@@ -11,43 +13,65 @@ smash glass bricks, slip through moving pillar gaps, and travel as far as you ca
 **Download:** see [Releases](https://github.com/downgear/aqua-drift/releases).
 Unzip it and open `index.html`; no install or server is needed.
 
+## How it plays
+
+- **The screen scrolls on its own.** The current pushes the run forward and
+  speeds up slowly as you go. The screen is the play box: its left edge is the
+  current and bounces the bubble forward, and its right edge is a wall.
+- **Swim.** Click (or press Space) to make the fish swim toward the cursor.
+  Each stroke turns it part of the way and gives it a short burst of speed,
+  with a short cooldown between strokes. This keeps the bubble steerable at all
+  times, and you never have to wait for a bounce.
+- **The scrollbar thumb is the paddle.** Where the bubble lands on it sets the
+  rebound angle. If the bubble falls past it, Windows "stops working" and the
+  run restarts.
+- **Pillars can't crush you.** If a pillar pins the bubble against the current,
+  the pillar shatters.
+- **Combos** decay after 3 seconds without breaking something. Break 4 bricks
+  before you touch the scrollbar again for a trick shot.
+
 ## Controls
 
 | Action | Input |
 | --- | --- |
-| Launch the fish | Click, tap, or Enter |
-| Move the platform | Mouse / drag |
-| Shift the view after launch | Left / Right arrow keys, A / D, or the scrollbar arrow buttons |
-| Pause / resume | Space, P, Esc, or the Pause button |
-| Toggle sound | M or the Sound button |
+| Aim and launch | Mouse (or A / D) to aim, then click, Space, W, ↑ or Enter |
+| Swim toward the cursor | Click, Space, W, ↑ or Enter (Swim button on touch) |
+| Move the scrollbar thumb | Mouse / drag, or A / D / ← → |
+| Pause | P, Esc, or the Pause button |
+| Sound / narrator voice | M / N, or the buttons |
 
-At the start of each run, the platform stays fixed in the centre. The launch click
-cannot reposition it, and mouse input remains locked until the fish has visibly
-cleared the platform.
+## Zones
 
-After that initial separation, the platform tracks the mouse or drag position
-directly. Fish movement never pulls the platform away from the pointer. The camera
-shifts the stage around the fish inside a limited viewing zone, so the fish never
-bounces against the browser's left or right side. The scrollbar and platform stay
-fixed in screen space while the course moves behind them. The top of the browser
-remains active: the fish can still hit it and bounce downward normally.
+Every 400 m moves the run into a new zone: Aqua Lagoon, the
+Frutiger Aero Household, Blissful Hills, Aurora Desktop, and Glossy Orbit. The
+course gets tighter as you go.
 
-There is no life counter or game-over limit. If the fish falls past the platform,
-the endless run immediately restarts from the beginning. Bricks and pickups return,
-and both distance and score reset to zero. Your best score is saved automatically.
+## Capsules and trolls
 
-## Endless course
+Capsules drop from broken glass. Good ones: Fish.exe ×3, Downloaded RAM (wider
+thumb), Aero Peek (slow motion), System Restore (a floor shield), Pearl Magnet,
+Hyper Gloss (pierce), and Aero Shake. Bad ones: a "FREE mp3 Player!!" scam that
+shrinks you and a Fish Toolbar that lowers the ceiling.
 
-The course is generated deterministically ahead of the fish and has no goal
-portal or next stage. Gaps gradually narrow, moving pillars become more common,
-and tough glass bricks appear more often as distance increases.
+Random events also happen: MSN nudges, jumping dolphins, a "(Not Responding)"
+scrollbar, floods, and pop-up windows you can close with their red X for bonus
+points. Golden toilets warp you ahead. There are 19 achievements.
 
 ## Scoring
 
-- Glass brick: 50 points (100 for tough double-rim bricks)
-- Golden pearl: 25 points
-- Rare butterfly: 250 points
-- Passing a gate: 100 points
+- Glass brick: 50 per hit point. Every 3 combo breaks raise the multiplier, up
+  to ×8.
+- Pop-up window: 150, or 300 if you hit its X button.
+- Dolphin or fish assist: 75.
+- Golden pearl: 25. Rare butterfly: 250. Gate: 100.
+
+## Sound
+
+The theme song and every sound effect are synthesised live with the Web Audio
+API (glass FM bells, water bloops, splashes and soft pads in D major), so the
+game ships no audio files. **My music** on the menu plays any audio or video
+file from your computer instead of the theme. The file stays local and is never
+uploaded.
 
 ## Develop
 
@@ -57,8 +81,11 @@ npm run dev      # serves the source at http://localhost:5173
 npm run build    # writes a self-contained build to dist/
 ```
 
-The source is plain HTML/CSS/JS with no framework. The build inlines and minifies
-everything into `dist/index.html` and copies `assets/` alongside it.
+The source is plain HTML/CSS/JS ES modules in `src/` (game loop, physics,
+level, events, rendering in `src/render/`, styles in `src/styles/`). Modules
+need an HTTP server in development. The build bundles and minifies everything
+into a single `dist/index.html` that also works from `file://`, and copies
+`assets/` alongside it. Add `?debug` to the URL to expose `window.__aqua`.
 
 ## Credits
 

@@ -1,0 +1,198 @@
+// Random troll events (nudges, jumpers, a frozen scrollbar, floods) and the toilet warp.
+import { VH, FLOOD_H, ZONES, NUDGERS } from './config.js';
+import { G, primary } from './state.js';
+import { V } from './view.js';
+import { extendLevel, offY, zoneAt } from './level.js';
+import { addScore } from './scoring.js';
+import { burst, addText, nudgeScreen } from './effects.js';
+import { sfx } from './audio.js';
+import { unlock } from './achievements.js';
+import { say } from './narrator.js';
+import { toast } from './toast.js';
+import { rand, pick, pickWeighted, clamp, TAU } from './util.js';
+
+const inHouse = () => ZONES[zoneAt(G.camX + V.VW / 2)].key === 'house';
+
+// ---------- Scheduler ----------
+export function updateEvents(dt) {
+  const f = primary();
+  if (!f || !f.launched || G.flush) return;
+  G.eventT -= dt;
+  if (G.eventT > 0) return;
+  G.eventT = rand(13, 24) - Math.min(7, G.runDistance / 2500);
+  const metres = G.runDistance / 10;
+  const house = inHouse();
+  const pool = [['jumper', house ? 6 : 4], ['nudge', 3]];
+  if (metres > 120 && !G.nr.phase) pool.push(['notresp', 2]);
+  if (metres > 60 && G.flood.t <= 0) pool.push(['flood', house ? 6 : 2]);
+  if (!triggerEvent(pickWeighted(pool))) G.eventT = 1.5;
+}
+
+/** Returns false when the moment is wrong and the scheduler should retry soon. */
+export function triggerEvent(kind) {
+  const f = primary();
+  switch (kind) {
+    case 'nudge': nudge(); return true;
+    case 'jumper': {
+      const fishy = inHouse();
+      const n = fishy ? 3 : 1 + (Math.random() < 0.35 ? 1 : 0);
+      for (let i = 0; i < n; i++) setTimeout(() => G.level && spawnJumper(fishy ? 'fish' : 'dolphin'), i * 380);
+      say(fishy ? 'jumper' : 'dolphin', { cooldown: 25000 });
+      return true;
+    }
+    case 'notresp':
+      if (!f || f.vy > 0 || f.y > VH * 0.6) return false;
+      G.nr = { phase: 'warn', t: 0.9 };
+      return true;
+    case 'flood':
+      G.flood.t = 11;
+      sfx.flood();
+      toast('Flood warning', 'The wonderful water is covering the ground.', 'info');
+      say('flood', { cooldown: 25000 });
+      return true;
+  }
+  return false;
+}
+
+// ---------- Nudge ----------
+function nudge() {
+  const who = pick(NUDGERS);
+  toast(who, 'just sent you a nudge!', 'nudge');
+  sfx.nudge();
+  nudgeScreen();
+  G.shake = Math.max(G.shake, 10);
+  for (const f of G.fishes) {
+    const a = Math.atan2(f.vy, f.vx) + rand(-0.5, 0.5);
+    f.vx = Math.cos(a) * f.speed; f.vy = Math.sin(a) * f.speed;
+  }
+  say('nudge', { cooldown: 40000 });
+}
+
+// ---------- Dolphins and jumping fish ----------
+export function spawnJumper(kind) {
+  const dir = Math.random() < 0.5 ? -1 : 1;
+  const x = G.camX + V.VW * (dir > 0 ? rand(0.12, 0.45) : rand(0.55, 0.88));
+  const fishy = kind === 'fish';
+  G.level.jumpers.push({
+    kind, x, y: VH + 50, vx: dir * rand(140, 230), vy: -rand(820, 960),
+    r: fishy ? 26 : 34, cd: 0, splashed: false, flap: Math.random() * TAU,
+  });
+  burst(x, VH - 30, 14, ['#ffffff', '#cdefff'], 'bubble');
+  sfx.splash();
+}
+
+export function updateJumpers(dt) {
+  const L = G.level;
+  for (const j of L.jumpers) {
+    j.vy += 950 * dt;
+    j.x += j.vx * dt; j.y += j.vy * dt;
+    j.cd -= dt;
+    if (!j.splashed && j.vy > 0 && j.y > VH - 40) {
+      j.splashed = true;
+      burst(j.x, VH - 40, 16, ['#ffffff', '#cdefff'], 'bubble');
+      sfx.splash();
+    }
+  }
+  L.jumpers = L.jumpers.filter((j) => !(j.vy > 0 && j.y > VH + 90));
+}
+
+// ---------- "Not Responding" scrollbar ----------
+export function updateNotResponding(dt) {
+  const nr = G.nr;
+  if (!nr.phase) return;
+  nr.t -= dt;
+  if (nr.t > 0) return;
+  if (nr.phase === 'warn') {
+    nr.phase = 'frozen'; nr.t = 1.5;
+    sfx.error();
+    say('notresp', { cooldown: 40000 });
+  } else {
+    nr.phase = '';
+    addText(V.VW / 2, 260, 'jk it\'s fine', '#ffffff', 30, true);
+    if (G.fishes.length) unlock('notresp');
+  }
+}
+
+// ---------- Flood ----------
+export function updateFlood(dt) {
+  const fl = G.flood;
+  const was = fl.t > 0;
+  fl.t = Math.max(0, fl.t - dt);
+  const target = fl.t > 0 ? FLOOD_H : 0;
+  fl.h += (target - fl.h) * (1 - Math.exp(-dt * 1.4));
+  if (was && fl.t <= 0 && G.fishes.length) unlock('flood');
+  if (fl.h > 20 && Math.random() < dt * 8) {
+    burst(G.camX + rand(0, V.VW), VH - fl.h * Math.random(), 1, ['#ffffff'], 'bubble');
+  }
+}
+/** World y of the flood surface (VH when dry). */
+export const floodSurface = () => VH - G.flood.h;
+
+// ---------- Sponsored toilet warp ----------
+export function checkToilets() {
+  if (G.flush) return;
+  for (const toi of G.level.toilets) {
+    if (toi.taken) continue;
+    const ty = toi.y + Math.sin(G.t * 2 + toi.ph) * 5;
+    for (const f of G.fishes) {
+      if (Math.hypot(f.x - toi.x, f.y - ty) < f.r + 34) { startFlush(toi, ty); return; }
+    }
+  }
+}
+
+function startFlush(toi, ty) {
+  toi.taken = true;
+  G.flush = { t: 0, x: toi.x, y: ty };
+  for (const f of G.fishes) {
+    f.ph0 = Math.atan2(f.y - ty, f.x - toi.x);
+    f.flushR = Math.max(30, Math.hypot(f.x - toi.x, f.y - ty));
+  }
+  sfx.flush();
+  addText(toi.x, ty - 70, 'FLUSH!', '#ffffff', 36);
+  unlock('flush');
+  say('flush', { cooldown: 20000 });
+}
+
+export function updateFlush(dt) {
+  const fl = G.flush;
+  fl.t += dt;
+  const k = clamp(fl.t / 1.0, 0, 1);
+  for (const f of G.fishes) {
+    const ang = f.ph0 + k * TAU * 2.5;
+    const rad = (1 - k) * f.flushR;
+    f.x = fl.x + Math.cos(ang) * rad;
+    f.y = fl.y - 6 + Math.sin(ang) * rad * 0.4;
+    f.scale = Math.max(0.05, 1 - k * 0.95);
+    f.tilt = ang;
+  }
+  if (Math.random() < dt * 30) burst(fl.x, fl.y, 1, ['#ffffff', '#bdeaff'], 'bubble');
+  if (fl.t >= 1.15) finishFlush();
+}
+
+function finishFlush() {
+  const fl = G.flush;
+  const L = G.level;
+  extendLevel(L, fl.x + 7000);
+  const g = L.gates.find((gg) => gg.x > fl.x + 2200) || L.gates[L.gates.length - 1];
+  const nx = g.x + 75;
+  const ny = g.gapY + g.gapH / 2 + offY(g);
+  let skipped = 0;
+  for (const gg of L.gates) if (!gg.passed && gg.x < nx) { gg.passed = true; skipped++; }
+  for (const o of L.obs) {
+    if (o.dead || o.type === 'pillar') continue;
+    if (Math.hypot(o.x + o.w / 2 - nx, o.y + o.h / 2 - ny) < 140) o.dead = true;
+  }
+  G.fishes.forEach((f, i) => {
+    f.x = nx + i * 6; f.y = ny - i * 10;
+    f.scale = 1;
+    const a = -0.5 - i * 0.25;
+    f.vx = Math.cos(a) * f.speed; f.vy = Math.sin(a) * f.speed;
+  });
+  const maxCam = Math.max(0, L.len - V.VW);
+  G.camX = clamp(nx - V.VW * 0.4, 0, maxCam);
+  const pts = addScore(50 * skipped);
+  addText(V.VW / 2, 230, 'Warped ' + Math.round((nx - fl.x) / 10) + ' m · +' + pts, '#fff6b0', 32, true);
+  burst(nx, ny, 30, ['#ffffff', '#fff3a8', '#bdeaff'], 'spark');
+  sfx.warp();
+  G.flush = null;
+}

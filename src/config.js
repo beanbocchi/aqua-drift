@@ -1,0 +1,183 @@
+// Tunables and static content tables. No runtime state lives here.
+
+export const VH = 720;                 // virtual world height
+export const PADDLE_W = 168;
+export const PADDLE_H = 26;
+export const PADDLE_Y = VH - 54;       // top surface of the thumb
+export const TRACK_Y = VH - 58;
+export const TRACK_H = 34;
+export const ARROW_W = 36;
+export const FISH_R = 33;
+export const BASE_SPEED = 430;
+export const MAX_SPEED_BONUS = 170;
+export const MAX_FISH = 5;
+export const SCROLL_START = 75;        // auto-scroll speed at the start of a run (px/s)
+export const SCROLL_MAX = 175;         // auto-scroll speed cap
+export const SCROLL_RAMP = 1 / 90;     // extra px/s per px travelled
+export const STROKE_TURN = 0.7;        // max radians one swim stroke turns the bubble toward the cursor
+export const STROKE_CD = 0.35;         // seconds between swim strokes
+export const STROKE_BURST = 0.3;       // seconds of extra speed after a stroke
+export const COMBO_TIME = 3;           // seconds a combo survives without breaking something
+export const AIM_LIMIT = 0.3;          // radians the launch aim must stay above horizontal
+export const PADDLE_KEY_SPEED = 950;   // A/D or arrow keys move the thumb this fast (px/s)
+export const START_WALL_X = 72;
+export const WALL_W = 58;
+export const PILLAR_W = 62;
+export const TOP_MARGIN = 72;
+export const TOOLBAR_H = 46;
+export const ZONE_LEN = 4000;          // world px per zone (400 m)
+export const FLOOD_H = 230;            // how far the flood rises above the floor
+
+export const BRICK_COLORS = ['#25c4f5', '#8fe04a', '#3f8cff', '#22d6b4', '#ffb43d', '#6fe0ff'];
+export const PLASTIC_COLORS = ['#ff3355', '#2f7bff', '#ff5fae', '#1fbf5a', '#ff3355'];
+
+export const ZONES = [
+  { key: 'lagoon', name: 'Aqua Lagoon' },
+  { key: 'house', name: 'Frutiger Aero Household' },
+  { key: 'hills', name: 'Blissful Hills' },
+  { key: 'aurora', name: 'Aurora Desktop' },
+  { key: 'orbit', name: 'Glossy Orbit' },
+];
+
+// Capsules drop from broken glass. Troll capsules look like pop-up ads.
+export const POWER = {
+  multi:   { label: 'Fish.exe ×3', msg: 'Fish.exe ×3', color: '#2fc6ff', dur: 0 },
+  wide:    { label: 'Downloaded RAM', msg: 'Downloading more RAM… 100%', color: '#5fd12e', dur: 12 },
+  slow:    { label: 'Aero Peek', msg: 'Aero Peek', color: '#8f7cff', dur: 8 },
+  shield:  { label: 'System Restore', msg: 'Restore point created', color: '#14c9a6', dur: 15 },
+  magnet:  { label: 'Pearl Magnet', msg: 'Pearl Magnet', color: '#ffae1f', dur: 12 },
+  pierce:  { label: 'Hyper Gloss', msg: 'HYPER GLOSS', color: '#ff5fc8', dur: 7 },
+  shake:   { label: 'Aero Shake', msg: 'AERO SHAKE!', color: '#3d8cff', dur: 0 },
+  tiny:    { label: 'FREE mp3 Player!!', msg: 'lol scammed', color: '#ff3b3b', dur: 9, troll: true },
+  toolbar: { label: 'Fish Toolbar', msg: 'Fish Toolbar installed', color: '#ff7a1a', dur: 12, troll: true },
+};
+export const CAPSULE_POOL = [
+  ['multi', 3], ['wide', 3], ['slow', 2], ['shield', 2], ['magnet', 2], ['pierce', 2],
+  ['shake', 1.4], ['tiny', 2.2], ['toolbar', 2],
+];
+
+export const POPUPS = [
+  { title: 'CONGRATULATIONS!!!', lines: ['You are the 1,000,000th', 'visitor! Claim prize >>'], icon: 'star' },
+  { title: 'Security Warning', lines: ['Your fish has (3) viruses.', 'Scan now? (recommended)'], icon: 'warn' },
+  { title: 'Free Smileys!!', lines: ['Download 5000 FREE', 'smileys & cursors :D'], icon: 'smile' },
+  { title: 'fish.exe', lines: ['Task failed', 'successfully.'], icon: 'error' },
+  { title: 'Updates Ready', lines: ['Installing update 1 of 247.', 'Do not turn off your fish.'], icon: 'info' },
+  { title: 'Low Bubble Space', lines: ['You are running very low', 'on bubbles. Free some up?'], icon: 'warn' },
+  { title: 'Hot Single Fish', lines: ['3 single fish in your', 'area want to bubble :)'], icon: 'heart' },
+  { title: 'Are you sure?', lines: ['Are you sure you are sure', 'you want to be sure?'], icon: 'info' },
+  { title: 'Flood Warning', lines: ['Your living room is now', 'a Frutiger Aero aquarium.'], icon: 'warn' },
+];
+
+export const ACHIEVEMENTS = [
+  { id: 'first', name: 'Hello, World', desc: 'Launch your first fish' },
+  { id: 'dodge', name: 'Trust Issues', desc: 'Chase the Play button' },
+  { id: 'glass100', name: 'Glass Ceiling', desc: 'Break 100 bricks in total' },
+  { id: 'popup5', name: 'Pop-up Blocker', desc: 'Close 5 pop-ups with their X button' },
+  { id: 'ram', name: 'Downloaded More RAM', desc: 'Catch a RAM capsule' },
+  { id: 'scam', name: 'Scammed', desc: 'Catch a "FREE mp3 Player" capsule' },
+  { id: 'notresp', name: '(Not Responding)', desc: 'Survive a frozen scrollbar' },
+  { id: 'dolphin', name: 'Dolphin Friend', desc: 'Bounce off a jumping dolphin or fish' },
+  { id: 'house', name: 'Dream Home', desc: 'Reach the Frutiger Aero Household' },
+  { id: 'flush', name: 'Plumbing Expert', desc: 'Take the toilet warp' },
+  { id: 'flood', name: 'Wonderful Water', desc: 'Survive a flood' },
+  { id: 'combo8', name: 'Combo Breaker', desc: 'Reach a ×8 combo' },
+  { id: 'trick', name: 'Trick Shot', desc: 'Break 4 bricks before the bubble touches the scrollbar' },
+  { id: 'pillar', name: 'Pressure Washer', desc: 'Let the current shatter a pillar' },
+  { id: 'butterfly', name: 'Butterfly Effect', desc: 'Catch 5 butterflies in one run' },
+  { id: 'm1000', name: 'Defragmented', desc: 'Travel 1,000 m in one run' },
+  { id: 'orbit', name: 'Glossy Orbit', desc: 'Reach the last zone' },
+  { id: 'solution', name: 'Checked Online', desc: 'Look for a solution online' },
+  { id: 'crash10', name: 'Turn It Off and On Again', desc: 'Crash 10 times' },
+];
+
+// The narrator buddy speaks in the "beautiful frutiger aero household" meme voice.
+export const LINES = {
+  menu: ['wow, look at this beautiful frutiger aero menu.', 'man, this menu takes me so back to windows 7,'],
+  intro: ['wow, look at this beautiful frutiger aero ocean.', 'the wonderful bubbles covering the screen,'],
+  house: [
+    'wow, look at this beautiful frutiger aero household.',
+    'the wonderful water covering the ground,',
+    'and not to mention the gorgeous fishes jumping around and splashing,',
+    'oh my god its just like the good old days.',
+    'man, this house takes me so back to when i played purble place on windows 7,',
+    'man my childhood.',
+    'this is my dream home, frutiger aero is so awesome man',
+  ],
+  lagoon: ['wow, the beautiful frutiger aero ocean again.'],
+  hills: ['wow, look at this beautiful frutiger aero grass.', 'the wonderful hills covering the ground,'],
+  aurora: ['oh my god its just like the default wallpaper.', 'man my childhood.'],
+  orbit: ['wow, a beautiful frutiger aero planet.', 'this is my dream galaxy, frutiger aero is so awesome man'],
+  crash: [
+    'man my childhood.',
+    'oh my god its just like the good old days.',
+    'wow, look at this beautiful frutiger aero error message.',
+    'fish.exe stopped working. just like the good old days.',
+  ],
+  popup: ['wow, look at this beautiful frutiger aero pop-up ad.', 'man, pop-ups. my childhood.'],
+  scam: ['man, this takes me so back to when i downloaded free smileys on windows 7,'],
+  toolbar: ['the wonderful toolbar covering the screen,'],
+  dolphin: ['and not to mention the gorgeous dolphins jumping around and splashing,'],
+  jumper: ['and not to mention the gorgeous fishes jumping around and splashing,'],
+  notresp: ['oh my god, the scrollbar is not responding. just like the good old days.'],
+  flush: ['wow, look at this beautiful frutiger aero toilet.'],
+  flood: ['the wonderful water covering the ground,'],
+  combo: ['frutiger aero is so awesome man'],
+  nudge: ['man, nudges. my childhood.'],
+  best: ['this is my dream score, frutiger aero is so awesome man'],
+  multi: ['and not to mention the gorgeous fishes,'],
+  aim: ['wow, look at this beautiful frutiger aero aim line.'],
+  trick: ['wow, a beautiful frutiger aero trick shot.'],
+  pillar: ['wow, look at this beautiful frutiger aero glass. it broke.', 'the wonderful glass covering the ground,'],
+};
+
+export const TAGLINES = [
+  'Now with 200% more gloss',
+  'Best viewed in 1024×768',
+  'Your PC is now 47% more aesthetic',
+  'Remember to defragment your fish',
+  'Bubbles: rendered. Nostalgia: maximum.',
+  'Do not turn off your fish',
+  'The wonderful water covering the ground',
+  'Certified Frutiger Aero Household™',
+  'Runs great on 512 MB of RAM',
+];
+
+export const PAUSE_LINES = [
+  'Your fish is thinking about life',
+  'Have you tried turning it off and on again?',
+  'Taking a screenshot for your MySpace?',
+  'Defragmenting bubbles… 3%',
+  'The water is still covering the ground',
+];
+
+export const CRASH_TITLES = [
+  'fish.exe has stopped working',
+  'fish.exe is not responding',
+  'Aqua Drift has encountered a problem',
+  'Your fish ran into a problem',
+];
+export const CRASH_MSGS = [
+  'A problem caused the fish to stop swimming correctly. Aqua OS will close the fish and notify you if a solution is available.',
+  'The fish fell through the scrollbar. This is fine.',
+  'An unexpected splash occurred at address 0x000F15H.',
+  'The wonderful water is no longer covering the fish.',
+];
+export const SOLUTIONS = [
+  'Searching for a solution… No solution found.',
+  'Solution: do not fall.',
+  'Have you tried turning your fish off and on again?',
+  'Solution: download more RAM.',
+  'Error 404: skill not found.',
+  'Contacting Đăng Khoa\'s toilet for support…',
+];
+
+export const NUDGERS = ['xX_d0lphin_Xx', '~*aero_gurl*~', 'sk8erboi2007', 'Đăng Khoa 🚽', '♥ bubble princess ♥', 'n00bslayer99'];
+
+export const BOOT_LINES = [
+  'Polishing bubbles…',
+  'Installing nostalgia (2007)…',
+  'Flooding the living room…',
+  'Calibrating dolphins…',
+  'Applying gloss…',
+  '99%… almost…',
+];

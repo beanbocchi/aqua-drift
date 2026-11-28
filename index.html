@@ -14,27 +14,41 @@
 <div id="hud" class="hidden">
   <div class="glass panel stats">
     <div class="score"><span class="label">Score</span><span id="score">0</span></div>
+    <div id="combo" class="combo hidden">×1</div>
   </div>
   <div class="glass panel meters">
-    <div class="meter"><span class="label" id="stageLabel">0 m</span><div class="bar"><div id="progress" class="fill energy"></div></div></div>
+    <div class="meter-head"><span class="label" id="zoneLabel">Aqua Lagoon</span><span class="dist" id="stageLabel">0 m</span></div>
+    <div class="bar"><div id="progress" class="fill energy"></div></div>
   </div>
-  <button id="pauseBtn" class="glass icon-btn" aria-label="Pause game" title="Pause (Space)">Pause</button>
+  <div id="chips"></div>
+  <button id="pauseBtn" class="glass icon-btn" aria-label="Pause game" title="Pause (P)">Pause</button>
+  <button id="voiceBtn" class="glass icon-btn" aria-label="Toggle narrator voice" title="Narrator voice (N)">Voice</button>
   <button id="muteBtn" class="glass icon-btn" aria-label="Toggle sound" title="Sound (M)">Sound</button>
-  <button id="leftBtn" class="glass scroll-btn left" aria-label="Scroll stage left">&lsaquo;</button>
-  <button id="rightBtn" class="glass scroll-btn right" aria-label="Scroll stage right">&rsaquo;</button>
+  <button id="swimBtn" class="glass swim-btn" aria-label="Swim">Swim</button>
 </div>
 
-<div id="menu" class="overlay">
+<div id="narrator" aria-live="polite">
+  <div class="buddy" aria-hidden="true"><i class="head"></i><i class="body"></i></div>
+  <p class="caption"></p>
+</div>
+
+<div id="menu" class="overlay hidden">
   <div class="glass card">
+    <div class="sticker" aria-hidden="true"><span>NEW!<br>2007<br>edition</span></div>
     <h1>Aqua Drift</h1>
-    <p class="tag">Bounce a glossy little fish through a bright glass sea</p>
-    <button class="aero-btn" id="playBtn"><span>Play</span></button>
+    <p class="edition">Ultimate Aero Household Edition™</p>
+    <p class="tag" id="tagline">Now with 200% more gloss</p>
+    <div class="menu-actions">
+      <button class="aero-btn" id="playBtn"><span>Play</span></button>
+      <button class="glass pill-btn" id="achBtn">Achievements <b id="achCount">0/0</b></button>
+      <label class="glass pill-btn" title="Play an audio or video file from your computer instead of the built-in theme">My music<input type="file" id="musicFile" accept="audio/*,video/mp4,video/webm" hidden></label>
+    </div>
     <div class="howto">
-      <div><b>Platform</b> stays fixed through launch, then follows your mouse</div>
-      <div><b>Stage</b> Left / Right arrow keys · A / D · scrollbar arrows</div>
-      <div><b>Launch</b> click · Enter · tap (platform stays locked until the fish clears it)</div>
-      <div>Break <b>glass bricks</b>, slip through gaps, and survive the endless course</div>
-      <div>The camera follows the fish · <b>Space / P</b> pause · <b>M</b> sound</div>
+      <div><b>Mouse / A D</b> move the scrollbar · don't let the bubble fall through</div>
+      <div><b>Click / Space</b> to <b>swim</b> toward the cursor, any time. Break things back-to-back for a <b>combo</b></div>
+      <div>Catch falling <b>capsules</b> with the scrollbar. Avoid the ones that say <b class="bad">FREE!!</b></div>
+      <div>Hit a pop-up's red <b>X</b> to close it instantly · touch the <b>golden toilet</b> to warp</div>
+      <div><b>P</b> pause · <b>M</b> sound · <b>N</b> narrator voice</div>
     </div>
     <p class="best">Best: <span id="bestMenu">0</span></p>
     <p class="thanks">Special thanks to Đậu Văn Đăng Khoa for supporting me with his toilet</p>
@@ -44,10 +58,63 @@
 <div id="pause" class="overlay hidden">
   <div class="glass card small">
     <h2>Paused</h2>
-    <button class="aero-btn" id="resumeBtn"><span>Resume</span></button>
+    <p class="tag" id="pauseLine"></p>
+    <div class="menu-actions col">
+      <button class="aero-btn" id="resumeBtn"><span>Resume</span></button>
+      <button class="glass pill-btn" id="pauseMenuBtn">Main menu</button>
+    </div>
   </div>
 </div>
 
-<script src="src/main.js"></script>
+<div id="crash" class="overlay hidden">
+  <div class="win" role="dialog" aria-labelledby="crashTitle">
+    <div class="win-title"><span>Aqua Drift</span><button class="win-x" id="crashX" aria-label="Close to main menu">✕</button></div>
+    <div class="win-body">
+      <div class="crash-head">
+        <div class="ico-err" aria-hidden="true"></div>
+        <div>
+          <h3 id="crashTitle">fish.exe has stopped working</h3>
+          <p id="crashMsg"></p>
+        </div>
+      </div>
+      <div class="crash-stats">
+        <div><span>Distance</span><b id="crashDist">0 m</b></div>
+        <div><span>Score</span><b id="crashScore">0</b></div>
+        <div><span>Best</span><b id="crashBest">0</b></div>
+      </div>
+      <p id="crashNewBest" class="new-best hidden">★ New personal best! ★</p>
+      <p id="crashTip" class="tip"></p>
+      <div class="win-actions">
+        <button class="win-btn" id="solutionBtn">Check online for a solution</button>
+        <button class="win-btn primary" id="restartBtn">Restart fish</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="achWin" class="overlay hidden">
+  <div class="win wide" role="dialog" aria-labelledby="achTitle">
+    <div class="win-title"><span id="achTitle">Achievements</span><button class="win-x" id="achClose" aria-label="Close">✕</button></div>
+    <div class="win-body">
+      <p class="ach-summary" id="achSummary"></p>
+      <div id="achList" class="ach-list"></div>
+      <div class="win-actions"><button class="win-btn primary" id="achOk">OK</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="boot" class="overlay">
+  <div class="glass card small boot-card">
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="boot-title">Starting Aqua Drift…</p>
+    <p class="boot-line" id="bootLine"></p>
+    <div class="progress7"><div id="bootBar"></div></div>
+    <p class="boot-pct" id="bootPct">0%</p>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script type="module" src="src/main.js"></script>
 </body>
 </html>

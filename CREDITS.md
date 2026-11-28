@@ -16,3 +16,9 @@ platform) is drawn live in code.
 ## Special thanks
 
 Đậu Văn Đăng Khoa, for supporting me with his toilet.
+
+## Audio
+
+There are no audio files. The theme song and all sound effects are original and
+synthesised live in the browser with the Web Audio API (`src/music.js`,
+`src/sfx.js`). The narrator uses the browser's built-in speech synthesis.

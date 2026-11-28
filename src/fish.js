@@ -1,0 +1,212 @@
+// The fish-in-a-bubble: creation, collision physics, and the aim-line prediction.
+import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H } from './config.js';
+import { G } from './state.js';
+import { V, viewTop } from './view.js';
+import { offY, popupClose } from './level.js';
+import { destroyObs, addScore } from './scoring.js';
+import { say } from './narrator.js';
+import { burst, addText } from './effects.js';
+import { sfx } from './audio.js';
+import { unlock } from './achievements.js';
+import { clamp } from './util.js';
+
+export function newFish() {
+  return { x: 0, y: 0, vx: 0, vy: 0, r: FISH_R, speed: BASE_SPEED, launched: false, sq: 0, face: 1, tilt: 0, scale: 1 };
+}
+
+/** Rescale velocity to the fish's speed, keeping some vertical motion. */
+export function normalizeSpeed(f) {
+  const sp = f.speed;
+  const m = Math.hypot(f.vx, f.vy) || 1;
+  f.vx = f.vx / m * sp; f.vy = f.vy / m * sp;
+  const minVy = sp * 0.28;
+  if (Math.abs(f.vy) < minVy) {
+    f.vy = (f.vy < 0 ? -1 : 1) * minVy;
+    f.vx = (f.vx < 0 ? -1 : 1) * Math.sqrt(sp * sp - minVy * minVy);
+  }
+}
+
+const breakable = (o) => o.type === 'brick' || o.type === 'popup';
+const ceiling = () => viewTop() + (G.fx.toolbar > 0 ? TOOLBAR_H : 0);
+
+/** Pure circle-vs-rect test. Returns the contact or null; never mutates. */
+function contact(f, o) {
+  const oy = o.y + offY(o);
+  const cx = clamp(f.x, o.x, o.x + o.w), cy = clamp(f.y, oy, oy + o.h);
+  const dx = f.x - cx, dy = f.y - cy;
+  const d2 = dx * dx + dy * dy;
+  if (d2 > f.r * f.r) return null;
+  let nx, ny, pen;
+  if (d2 > 1e-6) {
+    const d = Math.sqrt(d2); nx = dx / d; ny = dy / d; pen = f.r - d;
+  } else {
+    const l = f.x - o.x, rr = o.x + o.w - f.x, tp = f.y - oy, b = oy + o.h - f.y;
+    const m = Math.min(l, rr, tp, b);
+    if (m === l) { nx = -1; ny = 0; pen = l + f.r; }
+    else if (m === rr) { nx = 1; ny = 0; pen = rr + f.r; }
+    else if (m === tp) { nx = 0; ny = -1; pen = tp + f.r; }
+    else { nx = 0; ny = 1; pen = b + f.r; }
+  }
+  return { nx, ny, pen, cx, cy, oy };
+}
+
+function reflect(f, c) {
+  f.x += c.nx * c.pen; f.y += c.ny * c.pen;
+  const vn = f.vx * c.nx + f.vy * c.ny;
+  if (vn < 0) { f.vx -= 2 * vn * c.nx; f.vy -= 2 * vn * c.ny; }
+}
+
+function hitRect(f, o) {
+  const c = contact(f, o);
+  if (!c) return;
+  if (breakable(o) && G.fx.pierce > 0) { destroyObs(o, c.oy, 'pierce'); return; }
+  reflect(f, c);
+  normalizeSpeed(f);
+  f.sq = 1;
+
+  if (!breakable(o)) {
+    sfx.wall();
+    burst(f.x - c.nx * f.r, f.y - c.ny * f.r, 5, ['#ffffff', '#c9f3ff'], 'bubble');
+    return;
+  }
+  if (o.type === 'popup') {
+    const cb = popupClose(o, c.oy);
+    if (c.cx >= cb.x - 8 && c.cx <= cb.x + cb.w + 8 && c.cy >= cb.y - 8 && c.cy <= cb.y + cb.h + 8) {
+      destroyObs(o, c.oy, 'close');
+      return;
+    }
+  }
+  o.hp--; o.flash = 1;
+  if (o.hp <= 0) destroyObs(o, c.oy, 'hit');
+  else {
+    addScore(10);
+    if (o.type === 'popup') sfx.ding(); else if (o.plastic) sfx.plastic(); else sfx.clink();
+  }
+}
+
+/** Dolphins and jumping fish toss the bubble upward. */
+function hitJumper(f, j) {
+  const dx = f.x - j.x, dy = f.y - j.y;
+  const dist = Math.hypot(dx, dy), R = j.r + f.r;
+  if (dist >= R || dist < 1e-3) return;
+  const nx = dx / dist, ny = dy / dist;
+  f.x = j.x + nx * R; f.y = j.y + ny * R;
+  const vn = f.vx * nx + f.vy * ny;
+  if (vn < 0) { f.vx -= 2 * vn * nx; f.vy -= 2 * vn * ny; }
+  if (ny < 0.3) f.vy = -Math.abs(f.vy) - f.speed * 0.3;
+  normalizeSpeed(f);
+  f.sq = 1;
+  if (j.cd <= 0) {
+    j.cd = 0.5;
+    const pts = addScore(75);
+    addText(f.x, f.y - 48, (j.kind === 'dolphin' ? 'Dolphin assist! +' : 'Fish assist! +') + pts, '#bff8ff', 22);
+    sfx.dolphin();
+    burst(j.x, j.y, 10, ['#ffffff', '#bdeaff'], 'bubble');
+    unlock('dolphin');
+  }
+}
+
+/**
+ * The run scrolls on its own, so the screen is the play box. The left edge is
+ * the current: it bounces the bubble forward. A pillar that pins the bubble
+ * against it shatters instead of crushing the fish.
+ */
+function screenWalls(f) {
+  const left = G.camX, right = G.camX + V.VW;
+  if (f.x + f.r > right) { f.x = right - f.r; f.vx = -Math.abs(f.vx); f.sq = 1; sfx.wall(); }
+  if (f.x - f.r >= left) return;
+  f.x = left + f.r;
+  f.vx = Math.abs(f.vx);
+  f.sq = 1;
+  sfx.wall();
+  for (const o of G.level.obs) {
+    if (o.dead || o.type !== 'pillar' || o.x > f.x + f.r || o.x + o.w < f.x - f.r) continue;
+    if (!contact(f, o)) continue;
+    for (const p of G.level.obs) if (p.type === 'pillar' && p.x === o.x) p.dead = true;
+    burst(o.x + o.w / 2, f.y, 40, ['#ffffff', '#cfefff', '#8fd8ff'], 'shard');
+    sfx.shatter(5);
+    G.shake = Math.max(G.shake, 10);
+    G.combo = 0;
+    addText(f.x + 40, f.y - 50, 'Pillar shattered!', '#ffffff', 26);
+    unlock('pillar');
+    say('pillar', { cooldown: 40000 });
+    break;
+  }
+}
+
+export function stepFish(f, dt) {
+  f.x += f.vx * dt; f.y += f.vy * dt;
+
+  // The top of the browser is a real wall (lowered by the troll toolbar).
+  const ceil = ceiling();
+  if (f.y - f.r < ceil) {
+    f.y = ceil + f.r;
+    f.vy = Math.abs(f.vy);
+    f.sq = 1;
+    sfx.wall();
+  }
+
+  for (const o of G.level.obs) {
+    if (o.dead) continue;
+    if (o.x > f.x + f.r + 2 || o.x + o.w < f.x - f.r - 2) continue;
+    hitRect(f, o);
+  }
+  for (const j of G.level.jumpers) hitJumper(f, j);
+  screenWalls(f);
+
+  // scrollbar thumb (paddle)
+  const pw = G.paddle.w;
+  const px = G.camX + G.paddle.x;
+  const overPaddle = f.x >= px - f.r * 0.7 && f.x <= px + pw + f.r * 0.7;
+  if (f.vy > 0 && overPaddle && f.y + f.r >= PADDLE_Y && f.y + f.r <= PADDLE_Y + PADDLE_H + 16) {
+    const hit = clamp((f.x - (px + pw / 2)) / (pw / 2 + f.r * 0.4), -1, 1);
+    f.vx = Math.sin(hit) * f.speed;
+    f.vy = -Math.cos(hit) * f.speed;
+    f.y = PADDLE_Y - f.r;
+    f.sq = 1;
+    G.paddle.glow = 1;
+    G.airHits = 0;
+    sfx.paddle(hit);
+    burst(f.x, PADDLE_Y, 6, ['#ffffff', '#bde6fd'], 'bubble');
+  } else if (G.fx.shield > 0 && f.vy > 0 && !overPaddle && f.y + f.r >= TRACK_Y - 6) {
+    f.y = TRACK_Y - 6 - f.r;
+    f.vy = -Math.abs(f.vy);
+    normalizeSpeed(f);
+    f.sq = 1;
+    sfx.shield();
+    burst(f.x, TRACK_Y - 6, 10, ['#ffffff', '#9ff5e4'], 'spark');
+  }
+}
+
+/**
+ * Side-effect-free trajectory for the launch aim line: reflects off the
+ * ceiling, screen edges, pillars, bricks and pop-ups (without damaging them).
+ */
+export function predictPath(x, y, angle, r, maxBounces = 2, maxLen = 1100) {
+  const p = { x, y, vx: Math.cos(angle), vy: Math.sin(angle), r };
+  const pts = [{ x, y }];
+  const hits = [];
+  const ceil = ceiling();
+  const STEP = 6;
+  let len = 0, bounces = 0;
+  while (len < maxLen && bounces <= maxBounces) {
+    p.x += p.vx * STEP; p.y += p.vy * STEP; len += STEP;
+    let bounced = false;
+    if (p.y - r < ceil) { p.y = ceil + r; p.vy = Math.abs(p.vy); bounced = true; }
+    if (p.x + r > G.camX + V.VW) { p.x = G.camX + V.VW - r; p.vx = -Math.abs(p.vx); bounced = true; }
+    if (p.x - r < G.camX) { p.x = G.camX + r; p.vx = Math.abs(p.vx); bounced = true; }
+    for (const o of G.level.obs) {
+      if (o.dead || o.x > p.x + r + 2 || o.x + o.w < p.x - r - 2) continue;
+      const c = contact(p, o);
+      if (!c) continue;
+      reflect(p, c);
+      bounced = true;
+      if (breakable(o)) hits.push(o);
+      break;
+    }
+    if (len % 18 === 0) pts.push({ x: p.x, y: p.y });
+    if (bounced) { bounces++; pts.push({ x: p.x, y: p.y, bounce: true }); }
+    if (p.y > PADDLE_Y) break;
+  }
+  return { pts, hits };
+}

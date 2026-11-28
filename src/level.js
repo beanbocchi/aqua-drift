@@ -1,0 +1,113 @@
+// Deterministic endless course: pillar gates, glass bricks, pop-up windows,
+// pickups and the occasional sponsored toilet.
+import {
+  VH, TOP_MARGIN, PILLAR_W, START_WALL_X, WALL_W, ZONE_LEN, ZONES,
+  BRICK_COLORS, PLASTIC_COLORS, POPUPS, CAPSULE_POOL,
+} from './config.js';
+import { G } from './state.js';
+import { V } from './view.js';
+import { rng32, pickWeighted, TAU } from './util.js';
+
+export function offY(o) { return o.mov ? Math.sin(G.wt * o.mov.spd + o.mov.ph) * o.mov.amp : 0; }
+
+/** The red close button on a pop-up window's title bar. */
+export const popupClose = (o, oy) => ({ x: o.x + o.w - 40, y: oy + 4, w: 32, h: 18 });
+
+export const zoneAt = (x) => Math.floor(Math.max(0, x) / ZONE_LEN) % ZONES.length;
+
+function addPickup(level, x, y, mov = null) {
+  const base = { x, y, mov, taken: false, ph: level.rng() * TAU };
+  // Every seventh pickup is a rare butterfly instead of a pearl.
+  if (level.pickupIndex++ % 7 === 5) level.butterflies.push({ ...base, r: 30 });
+  else level.pearls.push({ ...base, r: 13 });
+}
+
+function addBrick(level, x, y, w, h, hp, mov) {
+  const r = level.rng;
+  const plastic = ZONES[zoneAt(x)].key === 'house';
+  const colors = plastic ? PLASTIC_COLORS : BRICK_COLORS;
+  level.obs.push({
+    type: 'brick', x, y, w, h, hp, maxHp: hp, mov, flash: 0, seed: r() * 1000,
+    color: colors[(r() * colors.length) | 0], plastic,
+  });
+}
+
+export function extendLevel(level, untilX) {
+  const r = level.rng;
+  const PW = PILLAR_W;
+  while (level.nextX < untilX) {
+    const i = level.gateIndex++;
+    const difficulty = 1 + Math.floor(i / 5);
+    const spacing = Math.max(390, 610 - difficulty * 18);
+    const gapH = Math.max(150, 230 - difficulty * 6);
+    const movingChance = Math.min(0.12 + difficulty * 0.055, 0.62);
+    const mov = difficulty >= 2 && r() < movingChance
+      ? { amp: 24 + r() * Math.min(72, 32 + difficulty * 4), spd: 0.65 + r() * 0.9, ph: r() * TAU }
+      : null;
+    const amp = mov ? mov.amp : 0;
+    const minY = TOP_MARGIN + 18 + amp;
+    const maxY = VH - 250 - gapH - amp;
+    const gapY = minY + r() * Math.max(0, maxY - minY);
+    const x = level.nextX;
+
+    level.obs.push({ type: 'pillar', x, y: -600, w: PW, h: gapY + 600, mov, cap: 'bottom' });
+    level.obs.push({ type: 'pillar', x, y: gapY + gapH, w: PW, h: VH + 600 - (gapY + gapH), mov, cap: 'top' });
+    level.gates.push({ x: x + PW, passed: false, gapY, gapH, mov });
+
+    if (r() < Math.min(0.45 + difficulty * 0.045, 0.82)) {
+      const rows = 3;
+      const bh = gapH / rows;
+      for (let k = 0; k < rows; k++) {
+        const hp = r() < Math.min(0.15 + difficulty * 0.035, 0.55) ? 2 : 1;
+        addBrick(level, x + 5, gapY + k * bh + 3, PW - 10, bh - 6, hp, mov);
+      }
+    } else {
+      addPickup(level, x + PW / 2, gapY + gapH / 2, mov);
+    }
+
+    // The open water between two gates.
+    const midX = x + PW + (spacing - PW) / 2;
+    const roll = r();
+    if (difficulty >= 2 && roll < 0.2) {
+      const w = 178, h = 104;
+      const v = (r() * POPUPS.length) | 0;
+      const py = TOP_MARGIN + 30 + r() * (VH - 420 - h);
+      level.obs.push({ type: 'popup', x: midX - w / 2, y: py, w, h, hp: 3, maxHp: 3, v, mov: null, flash: 0, seed: r() * 1000 });
+      if (r() < 0.5) addPickup(level, midX, py + h + 60 + r() * 60);
+    } else if (difficulty >= 2 && roll < 0.26) {
+      level.toilets.push({ x: midX, y: TOP_MARGIN + 130 + r() * (VH - 540), taken: false, ph: r() * TAU });
+    } else if (roll < 0.86) {
+      const cols = 2 + ((r() * 2) | 0);
+      const rows = 1 + ((r() * 2) | 0);
+      const bw = 58, bh = 28, g = 6;
+      const cx = midX - (cols * (bw + g)) / 2;
+      const cy = TOP_MARGIN + 22 + r() * (VH - 520);
+      for (let a = 0; a < cols; a++) for (let b = 0; b < rows; b++) {
+        const hp = r() < Math.min(0.18 + difficulty * 0.03, 0.5) ? 2 : 1;
+        addBrick(level, cx + a * (bw + g), cy + b * (bh + g), bw, bh, hp, null);
+      }
+      addPickup(level, x + PW + 80 + r() * Math.max(80, spacing - 220), TOP_MARGIN + 25 + r() * (VH - 440));
+      if (r() < 0.45) addPickup(level, x + PW + 110 + r() * Math.max(60, spacing - 260), TOP_MARGIN + 25 + r() * (VH - 440));
+    }
+    level.nextX += spacing;
+  }
+  level.len = level.nextX + Math.max(V.VW * 3, 2600);
+}
+
+export function buildLevel() {
+  const level = {
+    obs: [], pearls: [], butterflies: [], gates: [], toilets: [],
+    capsules: [], jumpers: [],
+    rng: rng32(7932), nextX: 980, gateIndex: 0, pickupIndex: 0,
+    len: 0,
+  };
+  level.obs.push({ type: 'pillar', x: START_WALL_X, y: -1200, w: WALL_W, h: VH + 2400, mov: null, cap: null });
+  extendLevel(level, Math.max(6000, V.VW * 4));
+  return level;
+}
+
+/** Maybe drop a falling power-up capsule from a broken obstacle. */
+export function spawnCapsule(x, y, chance) {
+  if (!G.level || Math.random() > chance) return;
+  G.level.capsules.push({ x, y, kind: pickWeighted(CAPSULE_POOL), r: 17, ph: Math.random() * TAU, dx: x });
+}

@@ -1,0 +1,72 @@
+:root {
+  --glass-brd: rgba(255, 255, 255, 0.8);
+  --ink: #0b4f7a;
+  --ink-soft: #2a7bb0;
+  --sb: 80px;    /* height of the canvas scrollbar, set from JS */
+  --tbh: 46px;   /* height of the troll toolbar, set from JS */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0c7fc0;
+  font-family: "Segoe UI", "Frutiger", "Frutiger Linotype", "Myriad Pro", "Helvetica Neue", Ubuntu, Arial, sans-serif;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas {
+  display: block;
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.hidden { display: none !important; }
+
+.glass {
+  position: relative;
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, 0.66) 0%,
+    rgba(255, 255, 255, 0.28) 49%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.32) 100%);
+  border: 1px solid var(--glass-brd);
+  border-radius: 18px;
+  box-shadow:
+    0 10px 30px rgba(0, 60, 110, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -12px 24px rgba(120, 225, 255, 0.28);
+  backdrop-filter: blur(12px) saturate(1.5);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+}
+
+/* MSN-style nudge shakes the whole page */
+body.nudging canvas, body.nudging #hud { animation: nudge 0.5s linear; }
+@keyframes nudge {
+  0%, 100% { transform: none; }
+  10% { transform: translate(-12px, 6px); }
+  20% { transform: translate(10px, -8px); }
+  30% { transform: translate(-10px, -6px); }
+  40% { transform: translate(12px, 8px); }
+  50% { transform: translate(-8px, 4px); }
+  60% { transform: translate(8px, -4px); }
+  70% { transform: translate(-6px, 2px); }
+  80% { transform: translate(4px, -2px); }
+}
+
+@keyframes float-in {
+  from { transform: translateY(18px) scale(0.96); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.nudging canvas, body.nudging #hud { animation: none; }
+  .card, .win, .toast { animation: none !important; }
+}

@@ -1,0 +1,49 @@
+/* The glossy buddy narrator, styled after the meme's bubble avatar. */
+#narrator {
+  position: fixed;
+  left: 10px;
+  bottom: var(--sb);
+  z-index: 15;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.3s, transform 0.3s;
+}
+#narrator.on { opacity: 1; transform: none; }
+
+.buddy { position: relative; width: 78px; height: 96px; flex: none; }
+.buddy i {
+  position: absolute;
+  left: 50%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #e8fbff 0%, #6cd0ff 28%, #1f7fe8 62%, #0b3fb0 100%);
+  box-shadow: inset 0 -6px 12px rgba(0, 20, 120, 0.45), 0 4px 14px rgba(0, 80, 200, 0.45);
+  border: 2px solid rgba(220, 245, 255, 0.85);
+}
+.buddy .head { width: 46px; height: 46px; margin-left: -23px; top: 0; z-index: 1; }
+.buddy .body { width: 78px; height: 56px; margin-left: -39px; bottom: 0; border-radius: 50% 50% 18% 18%; }
+.buddy i::after {
+  content: "";
+  position: absolute;
+  left: 18%; right: 18%; top: 6%;
+  height: 38%;
+  border-radius: 50%;
+  background: linear-gradient(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.05));
+}
+#narrator.talk .head { animation: bob 0.45s ease-in-out 6 alternate; }
+@keyframes bob { to { transform: translateY(-4px) rotate(-4deg); } }
+
+.caption {
+  margin: 0 0 30px 8px;
+  max-width: min(430px, calc(100vw - 110px));
+  font-size: clamp(14px, 2.1vw, 19px);
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
+  text-align: center;
+  text-shadow:
+    -1.5px -1.5px 0 #08244a, 1.5px -1.5px 0 #08244a, -1.5px 1.5px 0 #08244a, 1.5px 1.5px 0 #08244a,
+    0 0 10px rgba(0, 40, 100, 0.6);
+}

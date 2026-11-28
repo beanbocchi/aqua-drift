@@ -1,0 +1,74 @@
+// Falling capsules and the power-ups (and troll power-downs) they grant.
+import { POWER, PADDLE_Y, VH, MAX_FISH } from './config.js';
+import { G, primary } from './state.js';
+import { V } from './view.js';
+import { offY } from './level.js';
+import { newFish } from './fish.js';
+import { destroyObs } from './scoring.js';
+import { burst, addText, nudgeScreen } from './effects.js';
+import { sfx } from './audio.js';
+import { unlock } from './achievements.js';
+import { say } from './narrator.js';
+import { toast } from './toast.js';
+
+export function spawnExtraFish(n) {
+  const src = primary();
+  if (!src || !src.launched) return;
+  const base = Math.atan2(src.vy, src.vx);
+  for (let i = 0; i < n && G.fishes.length < MAX_FISH; i++) {
+    const f = newFish();
+    f.launched = true;
+    f.x = src.x; f.y = src.y; f.speed = src.speed;
+    const a = base + (i % 2 ? -0.6 : 0.6) * (1 + (i >> 1) * 0.5);
+    f.vx = Math.cos(a) * f.speed; f.vy = Math.sin(a) * f.speed;
+    G.fishes.push(f);
+  }
+}
+
+export function aeroShake() {
+  const x0 = G.camX - 40, x1 = G.camX + V.VW + 40;
+  for (const o of G.level.obs) {
+    if (o.dead || (o.type !== 'brick' && o.type !== 'popup')) continue;
+    if (o.x + o.w < x0 || o.x > x1) continue;
+    destroyObs(o, o.y + offY(o), 'shake');
+  }
+  G.shake = 22;
+  nudgeScreen();
+}
+
+export function applyPower(kind, x, y) {
+  const P = POWER[kind];
+  addText(x, y - 30, P.msg, P.troll ? '#ffd2d2' : '#ffffff', 24);
+  burst(x, y, 20, [P.color, '#ffffff'], 'spark');
+  if (P.troll) sfx.scam(); else sfx.power();
+  switch (kind) {
+    case 'multi': spawnExtraFish(2); say('multi', { cooldown: 40000 }); break;
+    case 'shake': aeroShake(); break;
+    case 'wide': G.fx.wide = P.dur; G.fx.tiny = 0; unlock('ram'); break;
+    case 'tiny':
+      G.fx.tiny = P.dur; G.fx.wide = 0;
+      unlock('scam'); say('scam', { cooldown: 30000 });
+      toast('You have won!!!', 'Your FREE mp3 player is being shipped… to someone else.', 'bad');
+      break;
+    case 'toolbar':
+      G.fx.toolbar = P.dur;
+      say('toolbar', { cooldown: 30000 });
+      toast('Fish Toolbar 6.0 installed', 'Thank you for choosing Fish Toolbar! It uninstalls itself in 12 s.', 'bad');
+      break;
+    default: G.fx[kind] = P.dur;
+  }
+}
+
+export function updateCapsules(dt) {
+  const L = G.level;
+  const px = G.camX + G.paddle.x;
+  for (const c of L.capsules) {
+    c.y += 125 * dt;
+    c.dx = c.x + Math.sin(G.t * 3 + c.ph) * 6;
+    let got = c.y + c.r >= PADDLE_Y && c.y - c.r < PADDLE_Y + 20 && c.dx > px - c.r && c.dx < px + G.paddle.w + c.r;
+    if (!got) for (const f of G.fishes) if (Math.hypot(f.x - c.dx, f.y - c.y) < f.r + c.r) { got = true; break; }
+    if (got) { c.dead = true; applyPower(c.kind, c.dx, c.y); }
+    else if (c.y > VH + 40 || c.x < G.camX - 400) c.dead = true;
+  }
+  L.capsules = L.capsules.filter((c) => !c.dead);
+}
