@@ -8,6 +8,7 @@ import { zoneByIdx } from '../level.js';
 import { layers } from './stage.js';
 import { baked, bakeTexture } from './bake.js';
 import * as art from './art.js';
+import { turbines, seeds, butterflies, fishSchools, rainGlass, ribbons } from './scenery.js';
 
 const R = rng32(4242);
 const STARS = Array.from({ length: 150 }, () => ({ u: R(), v: R() * 0.85, s: 0.5 + R() * 1.6, ph: R() * TAU }));
@@ -76,6 +77,8 @@ function lagoon(W, H) {
     tile.y = -bg.height * sc * 0.02;
     c.addChild(tile);
   } else c.addChild(vgrad('lagoonFallback', H, [[0, '#bff1ff'], [1, '#0a6aa8']], W));
+  const school = fishSchools(W, H);
+  c.addChild(school.root);
   const tint = vgrad('lagoonTint', H, [[0, 'rgba(190,250,255,0.3)'], [0.45, 'rgba(60,190,240,0.14)'], [1, 'rgba(40,220,190,0.2)']], W);
   tint.blendMode = 'screen';
   const flare = lensFlare(W, H, W * 0.72, H * 0.02);
@@ -96,6 +99,7 @@ function lagoon(W, H) {
     root: c,
     update(cam, t) {
       if (tile) tile.tilePosition.x = -cam * 0.18;
+      school.update(cam, t);
       flare.alpha = 0.75 + 0.25 * Math.sin(t * 0.4);
       rays.forEach((s, i) => {
         const base = (i / 6) * W * 1.3 - W * 0.15 - mod(cam * 0.08, W * 0.22);
@@ -167,6 +171,8 @@ function house(W, H) {
     const s = new Sprite(); s.anchor.set(0.5, 0.18 / 0.7); return c.addChild(s);
   });
 
+  const rain = rainGlass(W, H);
+  c.addChild(rain.root);
   for (const [x, y, r] of [[0.88, 0.1, 0.075], [0.81, 0.16, 0.038], [0.84, 0.25, 0.022], [0.875, 0.25, 0.018]]) {
     const rr = H * r;
     const s = new Sprite(baked(`rainbow:${Math.round(rr)}`, rr * 2 + 4, rr * 2 + 4, (g) => art.rainbowBubble(g, rr + 2, rr + 2, rr), { res: Math.min(V.DPR, 1.5) }));
@@ -178,6 +184,7 @@ function house(W, H) {
     root: c,
     update(cam, t) {
       if (room) room.tilePosition.x = -cam * 0.25;
+      rain.update(cam, t);
       water.clear();
       const pts = [0, H];
       for (let x = 0; x <= W + 24; x += 24) pts.push(x, waterY + Math.sin(x * 0.012 + t * 1.6 + cam * 0.004) * H * 0.006);
@@ -217,7 +224,8 @@ function hills(W, H) {
   const sky = photoTile('sky', W, H);
   const field = photoTile('hills', W, H, cutSky);
   if (sky) c.addChild(sky);
-  if (field) c.addChild(field);
+  const mills = turbines(W, H, field ? field.y + field.height * 0.48 : H * 0.5);
+  if (field) c.addChild(mills.root, field);
   else c.addChild(vgrad('sky', H, [[0, '#1679db'], [0.6, '#c9f0ff'], [0.61, '#7fdc4c'], [1, '#2b8a1c']], W));
   c.addChild(glare(W, H, W * 0.8, H * 0.12, 0.7));
   const orbs = new Graphics();
@@ -226,11 +234,14 @@ function hills(W, H) {
     orbs.circle(fx, fy, H * (0.02 + i * 0.012)).fill({ color: [0x78ffdc, 0xa0dcff, 0xc8ffa0][i - 1], alpha: [0.14, 0.12, 0.1][i - 1] });
   }
   orbs.blendMode = 'add';
-  c.addChild(orbs);
+  const fluff = seeds(W, H), flutter = butterflies(W, H);
+  c.addChild(orbs, flutter.root, fluff.root);
   return {
     root: c,
     update(cam, t) {
-      if (field) field.tilePosition.x = -cam * 0.06;
+      if (field) { field.tilePosition.x = -cam * 0.06; mills.update(cam, t); }
+      fluff.update(cam, t);
+      flutter.update(cam, t);
       if (sky) sky.tilePosition.x = -cam * 0.02 - t * 6;
     },
   };
@@ -246,11 +257,14 @@ function aurora(W, H) {
     gr.addColorStop(0, 'rgba(180,255,230,0.18)'); gr.addColorStop(1, 'rgba(180,255,230,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   }, { res: 0.5 });
+  const ribbon = ribbons(W, H);
+  c.addChild(ribbon.root);
   const bokeh = BOKEH.map(() => { const s = new Sprite(bokehTex); s.anchor.set(0.5); s.blendMode = 'add'; return c.addChild(s); });
   return {
     root: c,
     update(cam, t) {
       if (sky) sky.tilePosition.x = -cam * 0.04;
+      ribbon.update(cam, t);
       bokeh.forEach((s, i) => {
         const b = BOKEH[i];
         s.position.set(mod(b.u * W * 1.3 - cam * 0.05 + Math.sin(t * 0.2 + b.ph) * 30, W * 1.3) - W * 0.15, b.v * H + Math.cos(t * 0.3 + b.ph) * 20);
