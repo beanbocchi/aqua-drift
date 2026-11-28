@@ -6,6 +6,7 @@ export const CHARGE_EVERY = 400;
 export const TROLL_COOLDOWN = 1500;
 export const COUNTDOWN_MS = 3500;
 export const RECONNECT_S = 20;
+export const AFK_MS = 10000;
 export const NAME_MAX = 16;
 export const CHAT_MAX = 160;
 export const CODE_LEN = 5;

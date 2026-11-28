@@ -1,8 +1,8 @@
-import { Room } from '@colyseus/core';
+import { Room, matchMaker } from '@colyseus/core';
 import { DuelState, Player } from './state.js';
 import {
   MAX_CHARGES, START_CHARGES, CHARGE_EVERY, TROLL_COOLDOWN, COUNTDOWN_MS, RECONNECT_S,
-  NAME_MAX, CHAT_MAX, AVATARS, trollById,
+  NAME_MAX, CHAT_MAX, AVATARS, AFK_MS, trollById,
 } from '../../shared/duel.js';
 
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
@@ -24,6 +24,17 @@ export class DuelRoom extends Room {
 
   onCreate(options) {
     this.state.code = clean(options.code, 8).toUpperCase();
+    this.clock.setInterval(() => this.checkAfk(), 2000);
+    if (this.state.code) return;
+    this.setMetadata({ ...this.metadata, quick: true });
+    this.clock.setInterval(() => this.mergeQuick(), 2000);
+  }
+
+  async mergeQuick() {
+    if (this.clients.length !== 1 || this.state.phase !== 'lobby') return;
+    const rooms = await matchMaker.query({ name: 'duel' });
+    const other = rooms.find((r) => r.roomId < this.roomId && r.clients === 1 && !r.locked && r.metadata && r.metadata.quick);
+    if (other && this.clients.length === 1) this.clients[0].send('moveTo', { roomId: other.roomId });
   }
 
   onJoin(client, options) {
@@ -40,7 +51,7 @@ export class DuelRoom extends Room {
   onDrop(client) {
     const p = this.state.players.get(client.sessionId);
     if (p) p.connected = false;
-    this.allowReconnection(client, RECONNECT_S);
+    this.allowReconnection(client, this.state.phase === 'lobby' ? 3 : RECONNECT_S);
   }
 
   onReconnect(client) {
@@ -60,6 +71,20 @@ export class DuelRoom extends Room {
       const [other] = this.state.players.keys();
       this.finish(other || '', 'forfeit');
     } else this.toLobby();
+  }
+
+  checkAfk() {
+    if (this.state.phase !== 'play') return;
+    const now = Date.now();
+    for (const [id, p] of this.state.players) {
+      const e = this.extra.get(id);
+      if (p.alive && p.connected && now - e.lastPos > AFK_MS) {
+        p.alive = false;
+        const other = [...this.state.players.keys()].find((k) => k !== id);
+        this.finish(other || '', 'afk');
+        return;
+      }
+    }
   }
 
   system(text) { this.broadcast('chat', { system: true, text }); }
@@ -92,7 +117,7 @@ export class DuelRoom extends Room {
     s.reason = '';
     for (const [id, p] of s.players) {
       Object.assign(p, { ready: false, alive: true, x: 0, y: 0, cam: 0, score: 0, dist: 0, air: 100, zone: 0, charges: START_CHARGES });
-      Object.assign(this.extra.get(id), { nextCharge: CHARGE_EVERY, lastTroll: 0 });
+      Object.assign(this.extra.get(id), { nextCharge: CHARGE_EVERY, lastTroll: 0, lastPos: Date.now() + COUNTDOWN_MS });
     }
     this.lock();
     this.broadcast('countdown', { ms: COUNTDOWN_MS, seed: s.seed });
@@ -130,6 +155,7 @@ export class DuelRoom extends Room {
     p.air = num(m.air, 0, 100) | 0;
     p.zone = num(m.zone, 0, 255) | 0;
     const e = this.extra.get(client.sessionId);
+    e.lastPos = Date.now();
     while (p.score >= e.nextCharge) {
       e.nextCharge += CHARGE_EVERY;
       if (p.charges < MAX_CHARGES) p.charges++;

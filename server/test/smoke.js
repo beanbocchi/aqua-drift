@@ -59,6 +59,13 @@ const q2 = await d.joinOrCreate('duel', { code: '', name: 'Q2' });
 assert.equal(q1.roomId, q2.roomId);
 assert.notEqual(q1.roomId, ra.roomId);
 
-await Promise.all([ra.leave(), q1.leave(), q2.leave()]);
+const e = new Client(url), f = new Client(url);
+const [r1, r2] = await Promise.all([e.create('duel', { code: '', name: 'R1' }), f.create('duel', { code: '', name: 'R2' })]);
+assert.notEqual(r1.roomId, r2.roomId);
+const moved = new Promise((res) => { for (const r of [r1, r2]) r.onMessage('moveTo', (m) => res([r, m.roomId])); });
+const [mover, target] = await moved;
+assert.notEqual(target, mover.roomId);
+
+await Promise.all([ra.leave(), q1.leave(), q2.leave(), r1.leave(), r2.leave()]);
 console.log('smoke ok');
 process.exit(0);

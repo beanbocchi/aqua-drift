@@ -102,7 +102,7 @@ async function connect(kind, code) {
   status('Signing in…', true);
   try {
     client = client || new Client(url);
-    const opts = { name: profile.name || 'Guest', avatar: profile.avatar };
+    const opts = joinOpts();
     if (kind === 'quick') room = await client.joinOrCreate('duel', { ...opts, code: '' });
     else if (kind === 'create') room = await client.create('duel', { ...opts, code: newCode() });
     else room = await client.join('duel', { ...opts, code: code.toUpperCase() });
@@ -116,6 +116,24 @@ async function connect(kind, code) {
   busy = false;
 }
 
+const joinOpts = () => ({ name: profile.name || 'Guest', avatar: profile.avatar });
+
+async function moveTo({ roomId }) {
+  if (!room || busy) return;
+  busy = true;
+  leaving = true;
+  const old = room;
+  room = null;
+  try { await old.leave(true); } catch { /* gone */ }
+  try {
+    room = await client.joinById(roomId, joinOpts());
+  } catch {
+    room = await client.joinOrCreate('duel', { ...joinOpts(), code: '' }).catch(() => null);
+  }
+  busy = false;
+  if (room) { bindRoom(); renderRoom(room.state); } else endSession('Lost the match. Try Quick match again.');
+}
+
 function bindRoom() {
   lastPhase = '';
   leaving = false;
@@ -126,6 +144,7 @@ function bindRoom() {
   room.onMessage('trolled', (m) => applyTroll(m.kind, m.from));
   room.onMessage('trollSent', (m) => fired(m.kind));
   room.onMessage('trollDenied', () => sfx.wall());
+  room.onMessage('moveTo', moveTo);
   room.onDrop(() => status('Connection lost. Reconnecting…'));
   room.onReconnect(() => status('Reconnected.', true));
   room.onLeave(() => {
@@ -187,6 +206,7 @@ const REASONS = {
   air: (n) => `${n} ran out of air.`,
   crash: (n) => `${n} fell through the scrollbar.`,
   forfeit: (n) => `${n} signed out.`,
+  afk: (n) => `${n} went AFK (tab in the background?).`,
 };
 
 function renderRoom(s) {
@@ -220,7 +240,7 @@ function renderRoom(s) {
     const h = document.createElement('h3');
     h.textContent = won ? 'You win!' : 'You lose';
     const why = document.createElement('div');
-    why.textContent = loser ? (REASONS[s.reason] || REASONS.crash)(loser === me ? 'You' : loser.name) : '';
+    why.textContent = (REASONS[s.reason] || REASONS.crash)(loser === me ? 'You' : loser ? loser.name : 'Your opponent');
     const sc = document.createElement('div');
     sc.textContent = [me, opp].filter(Boolean)
       .map((p) => `${p === me ? 'You' : p.name}: ${p.score.toLocaleString('en-US')} pts, ${Math.floor(p.dist / 10)} m`).join(' · ');
