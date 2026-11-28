@@ -185,7 +185,10 @@ function bindRoom() {
   room.onMessage('countdown', startCountdown);
   room.onMessage('trolled', (m) => { applyTroll(m.kind, m.from); if (G.mode === 'royale') feedLine(`${m.from} → you: ${trollById(m.kind).label}`, 'bad'); });
   room.onMessage('trollSent', (m) => { fired(m.kind); if (G.mode === 'royale') feedLine(`You → ${m.to}: ${trollById(m.kind).label}`, 'me'); });
-  room.onMessage('trollDenied', () => sfx.wall());
+  room.onMessage('trollDenied', (m) => {
+    sfx.wall();
+    if (m.why === 'repeat') toast('Blocked', `${m.to} already has ${trollById(m.kind).label} open. Mix it up!`, 'bad', 2.5);
+  });
   room.onMessage('moveTo', moveTo);
   room.onMessage('ko', onKo);
   room.onMessage('storm', ({ storm }) => {
@@ -246,6 +249,7 @@ const others = (s) => [...s.players].filter(([id]) => !room || id !== room.sessi
 const opponentOf = (s) => others(s)[0] || [null, null];
 
 function onState(s) {
+  if (!room) return;
   const me = s.players.get(room.sessionId);
   if (s.phase !== lastPhase) {
     const prev = lastPhase;

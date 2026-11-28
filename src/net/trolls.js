@@ -17,7 +17,7 @@ function closeFile(accepted) {
   clearTimeout(fileTimer);
   fileDlg.classList.add('hidden');
   if (accepted && playing()) {
-    G.fx.reverse = 4;
+    G.fx.reverse = 3;
     addText(V.VW / 2, 260, 'Controls reversed lol', '#ffd0a0', 30, true);
     sfx.scam();
   }
@@ -56,7 +56,7 @@ export function applyTroll(kind, from) {
     void fileDlg.offsetWidth;
     fileDlg.classList.remove('hidden');
     clearTimeout(fileTimer);
-    fileTimer = setTimeout(() => closeFile(true), 5000);
+    fileTimer = setTimeout(() => closeFile(true), 4000);
     sfx.ding();
   } else if (kind === 'busy') {
     if (!G.nr.phase) G.nr = { phase: 'warn', t: 0.5 };

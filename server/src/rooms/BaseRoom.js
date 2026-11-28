@@ -2,7 +2,7 @@ import { Room, matchMaker } from '@colyseus/core';
 import { RunState, Player, Boss } from '../state.js';
 import {
   MAX_CHARGES, START_CHARGES, CHARGE_EVERY, TROLL_COOLDOWN, COUNTDOWN_MS, RECONNECT_S,
-  NAME_MAX, CHAT_MAX, AVATARS, AFK_MS, AUTO_START_S, MODES, TARGETS, trollById,
+  NAME_MAX, CHAT_MAX, AVATARS, AFK_MS, AUTO_START_S, MODES, TARGETS, trollById, REPEAT_MS, BEHIND_DIST, BEHIND_EVERY,
 } from '../../../shared/duel.js';
 
 export const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
@@ -54,7 +54,7 @@ export class BaseRoom extends Room {
     if (taken.includes(avatar)) avatar = [...Array(AVATARS).keys()].find((a) => !taken.includes(a)) ?? avatar;
     const p = new Player({ name: clean(options.name, NAME_MAX) || 'Guest', avatar });
     this.state.players.set(client.sessionId, p);
-    this.extra.set(client.sessionId, { nextCharge: CHARGE_EVERY, lastTroll: 0, lastChat: 0, lastNudge: 0, lastPos: 0, lastHit: 0, attacker: null });
+    this.extra.set(client.sessionId, { nextCharge: CHARGE_EVERY, lastTroll: 0, lastChat: 0, lastNudge: 0, lastPos: 0, lastHit: 0, attacker: null, got: {}, behind: 0 });
     this.system(`${p.name} has signed in.`);
     if (this.state.phase === 'over') this.toLobby();
   }
@@ -91,7 +91,7 @@ export class BaseRoom extends Room {
 
   everySecond() {
     const s = this.state;
-    if (s.phase === 'play') this.checkAfk();
+    if (s.phase === 'play') { this.checkAfk(); if (this.trolls) this.catchUp(); }
     if (s.phase === 'lobby' && !s.code && this.cfg.max > 2) {
       const n = s.players.size;
       if (n >= Math.max(2, this.cfg.min)) {
@@ -102,6 +102,20 @@ export class BaseRoom extends Room {
   }
 
   tick() {}
+
+  catchUp() {
+    const alive = this.alive();
+    if (alive.length < 2) return;
+    const lead = Math.max(...alive.map(([, p]) => p.dist));
+    for (const [id, p] of alive) {
+      const e = this.extra.get(id);
+      if (lead - p.dist < BEHIND_DIST) { e.behind = 0; continue; }
+      if (++e.behind >= BEHIND_EVERY) {
+        e.behind = 0;
+        if (p.charges < MAX_CHARGES) p.charges++;
+      }
+    }
+  }
 
   checkAfk() {
     const now = Date.now();
@@ -152,7 +166,7 @@ export class BaseRoom extends Room {
         ready: false, alive: true, x: 0, y: 0, cam: 0, score: 0, dist: 0, air: 100, zone,
         charges: START_CHARGES, place: 0, kos: 0, respawn: 0,
       });
-      Object.assign(this.extra.get(id), { nextCharge: CHARGE_EVERY, lastTroll: 0, lastPos: Date.now() + COUNTDOWN_MS, attacker: null });
+      Object.assign(this.extra.get(id), { nextCharge: CHARGE_EVERY, lastTroll: 0, lastPos: Date.now() + COUNTDOWN_MS, attacker: null, got: {}, behind: 0 });
     }
     this.onStart(zone);
     this.lock();
@@ -208,7 +222,8 @@ export class BaseRoom extends Room {
   dead(client, m) {
     const p = this.state.players.get(client.sessionId);
     if (!p || this.state.phase !== 'play' || !p.alive) return;
-    if (m) { p.score = num(m.score, 0, 4e9) | 0; p.dist = num(m.dist, 0, 1e7); }
+    if (m && typeof m.score === 'number') p.score = num(m.score, 0, 4e9) | 0;
+    if (m && typeof m.dist === 'number') p.dist = num(m.dist, 0, 1e7);
     this.eliminate(client.sessionId, clean(m && m.reason, 20) || 'crash');
     this.checkEnd();
   }
@@ -265,11 +280,14 @@ export class BaseRoom extends Room {
     if (!this.trolls || !T || !p || this.state.phase !== 'play' || !p.alive) return;
     const now = Date.now();
     const target = this.pickTarget(id);
+    const victim = target && this.state.players.get(target);
+    const ve = target && this.extra.get(target);
+    if (ve && now - (ve.got[kind] || 0) < REPEAT_MS) { client.send('trollDenied', { kind, why: 'repeat', to: victim.name }); return; }
     if (!target || p.charges < T.cost || now - e.lastTroll < TROLL_COOLDOWN) { client.send('trollDenied', { kind }); return; }
+    ve.got[kind] = now;
     p.charges -= T.cost;
     e.lastTroll = now;
-    this.extra.get(target).attacker = { id, t: now };
-    const victim = this.state.players.get(target);
+    ve.attacker = { id, t: now };
     this.clientOf(target)?.send('trolled', { kind, from: p.name });
     client.send('trollSent', { kind, to: victim.name });
   }

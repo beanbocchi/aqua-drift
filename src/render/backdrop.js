@@ -1,4 +1,4 @@
-import { Container, Sprite, TilingSprite, Graphics, Texture, FillGradient } from 'pixi.js';
+import { Container, Sprite, TilingSprite, Graphics, Texture, FillGradient, BlurFilter, ColorMatrixFilter } from 'pixi.js';
 import { ZONE_LEN, ZONES } from '../config.js';
 import { G } from '../state.js';
 import { V } from '../view.js';
@@ -278,10 +278,26 @@ export function zoneBlend() {
   return { base, blend: smooth(clamp((zf - base - 0.88) / 0.12, 0, 1)) };
 }
 
+const blur = new BlurFilter({ strength: 0, quality: 2, resolution: 0.5 });
+const grade = new ColorMatrixFilter();
+let focus = 0;
+
+function pushBack(inGame) {
+  focus += ((inGame ? 1 : 0) - focus) * 0.08;
+  if (focus < 0.01) { layers.backdrop.filters = null; return; }
+  blur.strength = 5 * focus;
+  grade.reset();
+  grade.saturate(-0.22 * focus, true);
+  grade.contrast(-0.18 * focus, true);
+  grade.brightness(1 - 0.1 * focus, true);
+  if (!layers.backdrop.filters) layers.backdrop.filters = [blur, grade];
+}
+
 export function syncBackdrop() {
   const cam = (G.level && G.state !== 'menu' ? G.camX : G.t * 40) * V.S;
   const { base, blend } = zoneBlend();
   const inGame = !!G.level && G.state !== 'menu' && G.state !== 'boot';
+  pushBack(inGame);
   const a = scene(base, inGame), b = blend > 0.001 ? scene(base + 1, inGame) : null;
   for (const s of scenes.values()) s.root.visible = s === a || s === b;
   a.root.alpha = 1;

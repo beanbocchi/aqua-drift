@@ -113,14 +113,16 @@ rooms also start on their own 20 seconds after a second player arrives.
   instead of from scratch. Clearing all 5 zones wins.
 
 Your score earns troll charges (one per 400 points, up to 5) to spend on keys
-1–5 in 1v1 and Battle Royale:
+1–5 in 1v1 and Battle Royale. A player more than 40 m behind the leader also
+gets a charge every 8 seconds, and nobody can get the same troll twice within
+8 seconds (a blocked troll costs nothing):
 
 | Key | Troll | Cost | Effect on your target |
 | --- | --- | --- | --- |
 | 1 | Nudge | 1 | Shakes their screen and shoves their scrollbar |
-| 2 | Wink | 2 | A giant winking smiley covers their screen |
-| 3 | Send file | 2 | A file transfer pops up in their way; accepting reverses their controls |
-| 4 | Busy | 3 | Their scrollbar stops responding |
+| 2 | Wink | 1 | A giant winking smiley covers their screen |
+| 3 | Send file | 3 | A file transfer pops up in their way; accepting reverses their controls |
+| 4 | Busy | 2 | Their scrollbar stops responding |
 | 5 | mp3 Player | 3 | Their scrollbar shrinks |
 
 The server is [Colyseus](https://colyseus.io) 0.18 (`server/`). It is

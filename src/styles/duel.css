@@ -179,7 +179,7 @@ body.online #pauseBtn { display: none; }
 #fileDlg .win-body { padding: 14px 14px 0; }
 #fileDlg .win-actions { margin: 12px -14px 0; padding: 10px 14px; }
 .file-bar { height: 14px; margin-top: 10px; border: 1px solid #b6b6b6; border-radius: 2px; background: #e6e6e6; overflow: hidden; }
-.file-bar i { display: block; height: 100%; width: 0; background: linear-gradient(#a7ef9c, #37b52a 50%, #2a9e20 51%, #6fd862); animation: file-progress 5s linear forwards; }
+.file-bar i { display: block; height: 100%; width: 0; background: linear-gradient(#a7ef9c, #37b52a 50%, #2a9e20 51%, #6fd862); animation: file-progress 4s linear forwards; }
 @keyframes file-progress { to { width: 100%; } }
 
 .msn-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 14px; }
