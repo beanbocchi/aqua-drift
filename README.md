@@ -33,6 +33,20 @@ Unzip it and open `index.html`; no install or server is needed.
   zones). Break 4 bricks
   before you touch the scrollbar again for a trick shot.
 
+## Play: the open sea
+
+Play drops you into a shared open sea with everyone else who pressed Play
+(up to 12 per sea). There is no lobby: your fish is dropped into the water and
+sinks until the scrollbar catches it, and that first catch is your launch.
+Everyone in a sea swims the same course, each from 0 m, so you see other fish
+nearby and a chip at the screen edge for anyone ahead of or behind you.
+
+A crash leaves you in the world instead of opening a dialog: A/D or drag to
+look around the course, Tab to watch someone, Space to swim again, or R to
+restart from the last zone whose boss you beat. Without a server (the GitHub
+Pages build, `file://`, or a server that is down) Play falls back to the same
+game on your own.
+
 ## Fish
 
 Pick a fish on the menu (or in the multiplayer lobby). Each one has a small
@@ -43,11 +57,11 @@ others, so the choice is about play style:
 
 | Fish | Role | Trade-off | Ability |
 | --- | --- | --- | --- |
-| Electra | All-rounder | None | Bubble Brake (12 s): the fish nearly stops for a second |
-| Puffer | Tank | Slower bubble, breathes 6% faster | Puff (14 s): shatters every pane around the bubble |
-| Swordfish | Striker | +28% score, small fast bubble | Dash (8 s): charges ahead, piercing glass |
-| Cherub | Breather | Air bubbles give 35% more, −20% score | Halo (32 s): a 4 second floor shield |
-| Goldie | Lucky | More capsules and half the scams turn good | Wish (14 s): turns every capsule good and pulls it over the scrollbar |
+| Electra | All-rounder | None | Bubble Brake (13 s): the fish nearly stops for a second |
+| Puffer | Tank | Slower bubble, breathes 3% faster | Puff (14 s): shatters every pane around the bubble |
+| Swordfish | Striker | Double damage to glass and bosses, small fast bubble | Dash (8 s): charges ahead, piercing glass |
+| Cherub | Breather | Air bubbles give 35% more, −14% score | Halo (32 s): a 4 second floor shield |
+| Goldie | Lucky | More capsules and half the scams turn good | Wish (17 s): turns every capsule good and pulls it over the scrollbar |
 
 ## Controls
 

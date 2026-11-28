@@ -38,6 +38,7 @@ const profile = {
   mode: MODES[store.get('aquaDrift.mode', 'duel')] ? store.get('aquaDrift.mode', 'duel') : 'duel',
 };
 let client = null, room = null, leaving = false, busy = false;
+let myT0 = 0;
 let lastPhase = '', goT = 0, rosterT = 0, wasAlive = true, koBy = '', watchId = null, introT = 0;
 const ghostMap = new Map();
 
@@ -187,6 +188,7 @@ function bindRoom() {
   room.onStateChange(onState);
   room.onMessage('chat', logLine);
   room.onMessage('countdown', startCountdown);
+  room.onMessage('spawn', onSpawn);
   room.onMessage('nudged', (m) => lobbyNudge(m.from));
   room.onMessage('ev', onEvent);
   room.onMessage('snap', onSnap);
@@ -243,6 +245,10 @@ function feedLine(text, kind = '') {
 const SHORT = { air: 'ran out of air', crash: 'fell through', forfeit: 'signed out', afk: 'went AFK' };
 function onKo(m) {
   const me = room && room.state.players.get(room.sessionId);
+  if (G.mode === 'sea') {
+    if (!me || m.victim !== me.name) feedLine(`${m.victim} ${SHORT[m.reason] || 'crashed'} · ${metres(m.dist || 0)}`);
+    return;
+  }
   const mine = me && m.victim === me.name;
   if (m.killer) {
     feedLine(`${m.virus ? '☣ ' : ''}${m.killer} KO'd ${m.victim} · #${m.place}`, m.killer === (me && me.name) ? 'me' : mine ? 'bad' : '');
@@ -276,8 +282,9 @@ function onState(s) {
     wasAlive = me.alive;
   } else wasAlive = true;
   if (s.mode === 'royale' && G.spectate) follow(s);
+  if (s.mode === 'sea' && me && !me.alive && me.t0 === myT0 && netOn && G.state === 'play') hooks.crash('crash');
   syncGhosts(s);
-  renderRoom(s);
+  if (s.mode !== 'sea') renderRoom(s);
 }
 
 function watchList(s) {
@@ -468,8 +475,9 @@ function syncGhosts(s) {
     seen.add(id);
     Object.assign(g, { name: p.name, avatar: p.avatar, breed: p.breed, alive: p.alive });
     const last = g.buf[g.buf.length - 1];
-    if (!last || p.tick > last.t) {
-      g.buf.push({ t: p.tick, x: p.x, y: p.y, face: p.face, tilt: p.tilt, cam: p.cam, alive: p.alive });
+    const t = p.tick + p.t0;
+    if (!last || t > last.t) {
+      g.buf.push({ t, x: p.x, y: p.y, face: p.face, tilt: p.tilt, cam: p.cam, alive: p.alive });
       if (g.buf.length > 90) g.buf.shift();
     }
   }
@@ -482,8 +490,10 @@ function syncGhosts(s) {
  * The delay follows how far behind its newest snapshot is, so a player whose tab is
  * hidden (and whose world the server walks on alone) still moves smoothly.
  */
+const absNow = () => myT0 + (performance.now() - netT0) / TICK_MS;
+
 function interpolateGhosts(dt) {
-  const now = G.tick;
+  const now = absNow();
   const shown = [];
   for (const g of ghostMap.values()) {
     const b = g.buf;
@@ -627,7 +637,93 @@ function renderRoom(s) {
   renderResult(s, me);
 }
 
+// ---------- Open sea (the Play button) ----------
+const FISH_NAMES = ['Bubbles', 'Glossy', 'Coral', 'Splash', 'Pixel', 'Aero', 'Drift', 'Sunny', 'Wave', 'Pearl'];
+function seaName() {
+  if (profile.name) return profile.name;
+  let n = store.get('aquaDrift.seaName', '');
+  if (!n) { n = FISH_NAMES[(Math.random() * FISH_NAMES.length) | 0] + ((Math.random() * 90 + 10) | 0); store.set('aquaDrift.seaName', n); }
+  return n;
+}
+
+async function playSea() {
+  const url = serverUrl();
+  if (!url || room || busy) return false;
+  busy = true;
+  toast('Open sea', 'Diving in…', 'ach', 1.5);
+  try {
+    client = client || new Client(url);
+    const join = client.joinOrCreate('sea', { ...joinOpts(), name: seaName() });
+    room = await Promise.race([join, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 5000))]);
+    bindRoom();
+    lastPhase = room.state.phase || 'play';
+    room.send('swim', {});
+    return true;
+  } catch {
+    room = null;
+    return false;
+  } finally { busy = false; }
+}
+
+function onSpawn({ seed, zone, score, t0, breed }) {
+  myT0 = t0 | 0;
+  startNetRun('sea', seed, 0, zone || 0, breed || myBreed());
+  if (score) G.score = score;
+  startWorlds();
+  lastPhase = 'play';
+  showOverlay(null);
+  goT = 1;
+}
+
+function seaWatchList(cur) {
+  return [...ghostMap].filter(([, g]) => g.alive && G.ghosts.includes(g)).sort((a, b) => b[1].cam - a[1].cam).map(([id]) => id);
+}
+
+function bindSea() {
+  hooks.playSea = playSea;
+  hooks.seaSwim = (resume) => { if (room) room.send('swim', { resume }); };
+  hooks.seaDied = () => { stopWorlds(); if (room) room.send('die'); };
+  hooks.watchCam = (id) => { const g = ghostMap.get(id); return g && g.alive && G.ghosts.includes(g) ? g.cam : null; };
+  hooks.watchName = (id) => { const g = ghostMap.get(id); return g ? g.name : ''; };
+  hooks.watchNext = (cur) => {
+    const list = seaWatchList();
+    if (!list.length) { toast('Open sea', 'Nobody else is swimming right now.', 'bad', 2); return null; }
+    return list[(list.indexOf(cur) + 1) % list.length];
+  };
+}
+
+const marks = $('edgeMarks');
+const markEls = new Map();
+/** Chips at the screen edge for swimmers who are ahead of or behind your view. */
+function updateEdgeMarks() {
+  const show = G.mode === 'sea' && (G.state === 'play' || G.state === 'crashed');
+  const seen = new Set();
+  if (show) {
+    const r = $('roster');
+    const rosterBottom = r && r.offsetParent ? r.getBoundingClientRect().bottom : 0;
+    for (const [id, g] of ghostMap) {
+      if (!g.alive || !G.ghosts.includes(g)) continue;
+      const sx = g.x - G.camX;
+      const side = sx < -g.r ? 'l' : sx > V.VW + g.r ? 'r' : '';
+      if (!side) continue;
+      seen.add(id);
+      let m = markEls.get(id);
+      if (!m) { m = el('div', 'edge-mark'); m.append(el('span'), el('i')); marks.appendChild(m); markEls.set(id, m); }
+      m.className = 'edge-mark ' + side;
+      const gap = Math.round(Math.abs(side === 'l' ? sx : sx - V.VW) / 10);
+      m.firstChild.textContent = side === 'l' ? `← ${g.name}` : g.name;
+      m.lastChild.textContent = side === 'l' ? `${gap} m` : `${gap} m →`;
+      m.style.left = (side === 'l' ? V.OX + 8 : V.OX + V.VW * V.S - 8) + 'px';
+      let top = V.OY + Math.max(90, Math.min(560, g.y)) * V.S;
+      if (side === 'l') top = Math.max(top, rosterBottom + 18);
+      m.style.top = top + 'px';
+    }
+  }
+  for (const [id, m] of markEls) if (!seen.has(id)) { m.remove(); markEls.delete(id); }
+}
+
 function startCountdown({ ms, seed, zone, breeds }) {
+  myT0 = 0;
   clearTrolls();
   ghostMap.clear();
   G.ghosts = [];
@@ -646,7 +742,7 @@ function fired(kind) {
 }
 
 export function sendTroll(kind) {
-  if (!room || room.state.phase !== 'play' || G.state !== 'play' || G.mode === 'coop') return;
+  if (!room || room.state.phase !== 'play' || G.state !== 'play' || G.mode === 'coop' || G.mode === 'sea') return;
   const me = room.state.players.get(room.sessionId);
   const T = trollById(kind);
   if (!me || !T || me.charges < T.cost) { sfx.wall(); return; }
@@ -690,7 +786,7 @@ function rosterRow(p, mine, lead, watched) {
   const dp = el('i', 'dp');
   setDp(dp, p.avatar);
   const gap = Math.round((p.dist - lead) / 10);
-  const right = !p.alive ? (p.respawn > 0 ? `${Math.ceil(p.respawn)} s` : p.place && G.mode === 'royale' ? `☣ #${p.place}` : 'out')
+  const right = !p.alive && G.mode === 'sea' ? 'resting' : !p.alive ? (p.respawn > 0 ? `${Math.ceil(p.respawn)} s` : p.place && G.mode === 'royale' ? `☣ #${p.place}` : 'out')
     : mine ? metres(p.dist) : gap >= 0 ? `+${gap} m` : `${gap} m`;
   const name = el('span', 'n', p.name);
   const bar = el('span', 'a');
@@ -705,7 +801,8 @@ function renderRoster(s, me) {
   const alive = list.filter(([, p]) => p.alive).length;
   box.innerHTML = '';
   const head = el('div', 'rh');
-  head.textContent = s.mode === 'royale'
+  head.textContent = s.mode === 'sea' ? `Open sea · ${alive} swimming`
+    : s.mode === 'royale'
     ? `Alive ${alive}/${list.length}${s.storm > 1.001 ? ` · speed ${Math.round(s.storm * 100)}%` : ''}`
     : `Team · ♻ ${s.restores} restore${s.restores === 1 ? '' : 's'}`;
   box.appendChild(head);
@@ -772,11 +869,13 @@ function updateCountdown(dt) {
 
 export function updateSession(dt) {
   if (!online()) {
+    if (markEls.size) updateEdgeMarks();
     if (!hud.classList.contains('hidden')) { hud.classList.add('hidden'); document.body.classList.remove('online'); }
     return;
   }
-  updateCountdown(dt);
+  if (G.mode !== 'sea') updateCountdown(dt);
   interpolateGhosts(dt);
+  updateEdgeMarks();
   if (G.mode === 'royale' && G.spectate) followWatched();
   syncFile();
   if (G.mode === 'coop' && G.boss && room && room.state.boss.active && room.state.boss.zone === G.boss.lvl) {
@@ -788,6 +887,15 @@ export function updateSession(dt) {
 
 function endSession(msg) {
   const inRun = online();
+  if (G.mode === 'sea') {
+    room = null;
+    stopWorlds();
+    ghostMap.clear();
+    G.ghosts = [];
+    toMenu();
+    toast('Open sea', 'Lost the connection to the open sea.', 'bad', 4);
+    return;
+  }
   room = null;
   stopWorlds();
   ghostMap.clear();
@@ -817,6 +925,7 @@ export async function leaveSession() {
 
 export function bindSession() {
   hooks.netUi = netUi;
+  bindSea();
   buildTrollBar();
   buildVirusBar();
   $('duelBtn').addEventListener('click', () => openMessenger());
@@ -850,7 +959,7 @@ export function bindSession() {
     try { await navigator.clipboard.writeText(link); status('Invite link copied.', true); } catch { status(link, true); }
   });
   window.addEventListener('keydown', (e) => {
-    if (!online() || e.target instanceof HTMLInputElement) return;
+    if (!online() || G.mode === 'sea' || e.target instanceof HTMLInputElement) return;
     if (e.key === 'Escape' && fileOpen()) { declineFile(); e.stopImmediatePropagation(); return; }
     if (e.repeat) return;
     const i = '12345'.indexOf(e.key);

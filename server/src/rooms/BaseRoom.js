@@ -95,7 +95,7 @@ export class BaseRoom extends Room {
   clientOf(id) { return this.clients.find((c) => c.sessionId === id); }
   alive() { return [...this.state.players].filter(([, p]) => p.alive); }
   running() { return this.state.phase === 'play' || this.state.phase === 'countdown'; }
-  expected() { return Math.floor((Date.now() - this.t0) / TICK_MS); }
+  expected(e) { return Math.floor((Date.now() - ((e && e.t0) || this.t0)) / TICK_MS); }
 
   // ---------- Worlds ----------
 
@@ -117,7 +117,7 @@ export class BaseRoom extends Room {
     const e = this.extra.get(id);
     const w = e && e.w;
     if (!w) return;
-    const limit = this.expected() + LEAD;
+    const limit = this.expected(e) + LEAD;
     const batch = [];
     let t = w.s.tick;
     while (t < limit && e.buf.has(t)) {
@@ -127,7 +127,7 @@ export class BaseRoom extends Room {
       t++;
     }
     if (catchUp) {
-      const behind = this.expected() - LAG;
+      const behind = this.expected(e) - LAG;
       if (t < behind) {
         while (t < behind) {
           if (e.buf.has(t)) e.last = e.buf.get(t);
@@ -196,6 +196,7 @@ export class BaseRoom extends Room {
       }
       p.cam = i.cam;
       p.tick = i.tick;
+      p.t0 = e.tOff || 0;
       p.score = i.score;
       p.dist = i.dist;
       p.zone = i.zone;
@@ -302,7 +303,7 @@ export class BaseRoom extends Room {
       w.onBossHit = (i, z) => this.hits.push([id, i, z]);
       Object.assign(this.extra.get(id), {
         nextCharge: CHARGE_EVERY, lastTroll: 0, lastIn: Date.now() + COUNTDOWN_MS, attacker: null, got: {}, behind: 0,
-        w, buf: new Map(), last: null, delay: EV_DELAY, snapAt: 0, worldAt: 0, reviveAt: 0,
+        w, buf: new Map(), last: null, delay: EV_DELAY, snapAt: 0, worldAt: 0, reviveAt: 0, t0: this.t0, tOff: 0,
       });
     }
     this.onStart(zone);

@@ -104,29 +104,32 @@
 </div>
 
 <div id="menu" class="overlay hidden">
-  <div class="glass card">
+  <div class="glass card menu-card">
     <div class="sticker" aria-hidden="true"><span>NEW!<br>2007<br>edition</span></div>
     <h1>Aqua Drift</h1>
     <p class="edition">Ultimate Aero Household Edition™</p>
-    <p class="tag" id="tagline">Now with 200% more gloss</p>
+    <p class="menu-label">Choose your fish</p>
+    <div class="fish-pick" role="radiogroup" aria-label="Choose your fish"></div>
+    <div class="fish-info"></div>
     <div class="menu-actions">
       <button class="aero-btn" id="playBtn"><span>Play</span></button>
       <button class="glass pill-btn" id="duelBtn">Multiplayer</button>
-      <button class="glass pill-btn" id="achBtn">Achievements <b id="achCount">0/0</b></button>
-      <label class="glass pill-btn" title="Play an audio or video file from your computer instead of the built-in theme">My music<input type="file" id="musicFile" accept="audio/*,video/mp4,video/webm" hidden></label>
     </div>
-    <div class="fish-pick" role="radiogroup" aria-label="Choose your fish"></div>
-    <div class="fish-info"></div>
-    <details class="howto" id="howto">
-      <summary>How to play</summary>
-      <div><b>A D / ← →</b> move the scrollbar · don't let the bubble fall through</div>
-      <div><b>Click / Space</b> to <b>launch</b>. Catch falling <b>O₂ bubbles</b> with the scrollbar for air · <b>E</b> uses your fish's ability</div>
-      <div>Catch falling <b>capsules</b> with the scrollbar. Avoid the ones that say <b class="bad">FREE!!</b></div>
-      <div>Hit a pop-up's red <b>X</b> to close it instantly · touch the <b>golden toilet</b> to warp</div>
-      <div><b>P</b> pause · <b>M</b> sound · online, <b>1–5</b> troll and <b>T</b> picks who to troll</div>
-    </details>
-    <p class="best">Best: <span id="bestMenu">0</span></p>
-    <p class="thanks">Special thanks to Đậu Văn Đăng Khoa for supporting me with his toilet</p>
+    <div class="menu-links">
+      <button type="button" class="link-btn" id="achBtn">🏆 Achievements <b id="achCount">0/0</b></button>
+      <label class="link-btn" title="Play an audio or video file from your computer instead of the built-in theme">♪ My music<input type="file" id="musicFile" accept="audio/*,video/mp4,video/webm" hidden></label>
+      <button type="button" class="link-btn" id="howtoBtn" aria-expanded="false" aria-controls="howto">? How to play</button>
+    </div>
+    <div class="howto hidden" id="howto">
+      <div><b>A D / ← →</b> move the scrollbar. Don't let your fish fall through.</div>
+      <div>Catch falling <b>O₂ bubbles</b> for air. <b>E</b> uses your fish's ability.</div>
+      <div>Catch capsules, but skip the ones that say <b class="bad">FREE!!</b></div>
+    </div>
+    <div class="menu-foot">
+      <p class="best">Best <span id="bestMenu">0</span></p>
+      <p class="tag" id="tagline">Now with 200% more gloss</p>
+      <p class="thanks">Special thanks to Đậu Văn Đăng Khoa for supporting me with his toilet</p>
+    </div>
   </div>
 </div>
 
@@ -141,6 +144,8 @@
   </div>
 </div>
 
+<div id="deadBar" class="glass hidden" role="status" aria-live="polite"></div>
+<div id="edgeMarks" aria-hidden="true"></div>
 <div id="bsod" class="hidden" role="alert">
   <p>A problem has been detected and AquaOS has been shut down to prevent damage to your fish.</p>
   <p id="bsodCode">FISH_OUT_OF_WATER</p>

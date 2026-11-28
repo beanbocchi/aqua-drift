@@ -7,7 +7,7 @@ export function bindInput(h) {
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return;
     const k = e.key.toLowerCase();
-    if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault();
+    if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k) || (k === 'tab' && G.state === 'crashed')) e.preventDefault();
     G.keys.add(k);
     if (e.repeat) return;
     if (G.state === 'play' && ACTION_KEYS.includes(k)) { h.stroke(); return; }
@@ -17,7 +17,12 @@ export function bindInput(h) {
     switch (G.state) {
       case 'boot': if (k === 'enter' || k === ' ') h.skipBoot(); break;
       case 'menu': if (k === 'enter') h.start(); break;
-      case 'crashed': if (k === 'enter' || k === ' ') h.restart(); else if (k === 'escape') h.toMenu(); break;
+      case 'crashed':
+        if (k === 'enter' || k === ' ') h.restart();
+        else if (k === 'r') h.restore();
+        else if (k === 'tab') h.watch();
+        else if (k === 'escape') h.toMenu();
+        break;
       case 'paused': if (k === 'p' || k === 'escape' || k === ' ') h.togglePause(); break;
       case 'play':
         if (k === 'p' || k === 'escape') h.togglePause();
@@ -41,12 +46,13 @@ export function bindInput(h) {
   canvas.addEventListener('pointerdown', (e) => {
     const v = toVirtual(e);
     G.pointer.x = v.x; G.pointer.y = v.y; G.pointer.seen = true;
+    if (G.state === 'crashed' && G.dead) { G.pointer.drag = true; return; }
     if (G.state !== 'play') return;
     if (e.button === 2) { h.ability(); return; }
     if (e.pointerType === 'mouse') h.stroke();
     else G.pointer.drag = true;
   });
-  const endDrag = (e) => { if (e.pointerType !== 'mouse') G.pointer.drag = false; };
+  const endDrag = (e) => { if (e.pointerType !== 'mouse' || G.state === 'crashed') G.pointer.drag = false; };
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());

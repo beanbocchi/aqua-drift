@@ -49,7 +49,7 @@ export class CoopRoom extends BaseRoom {
     if (s.phase !== 'play' || !b.active || !p || z !== b.zone) return;
     const ping = i === -1;
     const crit = !ping && i === b.target;
-    b.hp = Math.max(0, b.hp - (crit ? 3 : 1));
+    b.hp = Math.max(0, b.hp - (crit ? 3 : 1) * (!ping && p.breed === 'sword' ? 2 : 1));
     if (crit) {
       let n = i;
       while (n === i) n = (Math.random() * 3) | 0;

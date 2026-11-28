@@ -14,11 +14,12 @@ import { say } from './narrator.js';
 import { triggerEvent } from './events.js';
 import { applyPower } from './powers.js';
 import {
-  startGame, restartRun, restoreRun, crash, toMenu, togglePause, toggleMute, closeDialogs,
+  startGame, restartRun, restoreRun, crash, toMenu, togglePause, toggleMute, closeDialogs, watchNext,
 } from './flow.js';
 import { clamp } from './util.js';
 import { zoneByIdx } from './level.js';
-import { bindSession, updateSession, openMessenger, pendingRoomCode, netBeforeTick, netAfterTick, netWant, debugRoom } from './net/session.js';
+import { bindSession, updateSession, openMessenger, pendingRoomCode, netBeforeTick, netAfterTick, netWant, debugRoom, leaveSession } from './net/session.js';
+import { bindDeadBar } from './deadbar.js';
 
 hooks.crash = crash;
 
@@ -36,14 +37,21 @@ G.paddle.x = V.VW / 2 - G.paddle.w / 2;
 
 let skipBoot = () => {};
 const handlers = {
-  start: startGame, restart: restartRun, restore: restoreRun, toMenu, togglePause, toggleMute,
+  start: startGame, restart: restartRun, restore: restoreRun, watch: watchNext, toggleMute, togglePause,
+  toMenu: () => (G.mode === 'sea' ? leaveSession() : toMenu()),
   stroke, ability: useAbility, initAudio, useOwnMusic, closeDialogs, skipBoot: () => skipBoot(),
 };
 bindInput(handlers);
 bindUi(handlers);
 bindSession();
 bindFishPicker(handlers);
-document.getElementById('howto').open = innerHeight >= 860;
+bindDeadBar(handlers);
+{
+  const howto = document.getElementById('howto'), btn = document.getElementById('howtoBtn');
+  const setHowto = (open) => { howto.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', String(open)); };
+  setHowto(!G.best);
+  btn.addEventListener('click', () => setHowto(howto.classList.contains('hidden')));
+}
 setSoundButtons(isMuted());
 refreshMenu();
 

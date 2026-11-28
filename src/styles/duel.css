@@ -200,6 +200,7 @@ body.online #pauseBtn { display: none; }
 #duelHud:not([data-mode="duel"]) .opp,
 #duelHud[data-mode="duel"] .roster,
 #duelHud[data-mode="coop"] .trolls,
+#duelHud[data-mode="sea"] .trolls,
 #duelHud:not([data-mode="royale"]) .troll.target,
 #duelHud[data-virus="1"] #trollBar,
 #duelHud:not([data-virus="1"]) #virusBar { display: none; }

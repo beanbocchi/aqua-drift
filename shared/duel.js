@@ -49,6 +49,7 @@ export const MODES = {
   duel: { room: 'duel', letter: 'D', label: '1v1', min: 2, max: 2 },
   royale: { room: 'royale', letter: 'R', label: 'Battle Royale', min: 2, max: 16 },
   coop: { room: 'coop', letter: 'C', label: 'Co-op', min: 1, max: 8 },
+  sea: { room: 'sea', letter: 'S', label: 'Open sea', min: 1, max: 12, ambient: true },
 };
 export const modeByLetter = (c) => Object.keys(MODES).find((k) => MODES[k].letter === c);
 

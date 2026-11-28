@@ -4,6 +4,7 @@ import { WebSocketTransport } from '@colyseus/ws-transport';
 import { DuelRoom } from './rooms/DuelRoom.js';
 import { RoyaleRoom } from './rooms/RoyaleRoom.js';
 import { CoopRoom } from './rooms/CoopRoom.js';
+import { SeaRoom } from './rooms/SeaRoom.js';
 import { DEFAULT_PORT } from '../../shared/duel.js';
 
 const port = Number(process.env.PORT) || DEFAULT_PORT;
@@ -16,6 +17,7 @@ const server = defineServer({
     duel: defineRoom(DuelRoom).filterBy(['code']),
     royale: defineRoom(RoyaleRoom).filterBy(['code']),
     coop: defineRoom(CoopRoom).filterBy(['code']),
+    sea: defineRoom(SeaRoom),
   },
   express: (app) => {
     app.get('/healthz', (_req, res) => res.send('ok'));

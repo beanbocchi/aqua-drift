@@ -49,6 +49,7 @@ export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
   G.score = 0; G.combo = 0; G.comboT = 0; G.airHits = 0; G.runBest0 = G.best;
   G.aim = -1.25;
   G.fishes = [newFish()];
+  if (dropsIn()) dropFish(G.fishes[0]);
   G.particles = []; G.texts = [];
   G.ghosts = [];
   G.nr = { phase: '', t: 0 };
@@ -71,11 +72,42 @@ function clampAim(a) {
   return clamp(a, -Math.PI + AIM_LIMIT, -AIM_LIMIT);
 }
 
+/** Play mode (solo or the open sea) drops the fish into the water instead of aiming a launch. */
+export const dropsIn = () => G.mode === 'solo' || G.mode === 'sea';
+const SINK = 170;
+
+function dropFish(f) {
+  const a = srand(-0.4, 0.4);
+  Object.assign(f, { launched: true, sink: true, speed: SINK, x: G.camX + V.VW / 2 + srand(-200, 200), y: 70, vx: Math.sin(a) * SINK, vy: Math.cos(a) * SINK, sq: 1 });
+  G.platformLocked = false;
+}
+
+/** Sinking until the scrollbar first catches the fish; the catch is the launch. Nothing scrolls or drains meanwhile. */
+function updateSink(f, dt) {
+  f.speed = SINK;
+  normalizeSpeed(f);
+  const steps = Math.ceil((SINK * dt) / 7);
+  for (let i = 0; i < steps && f.sink; i++) {
+    stepFish(f, dt / steps);
+    if (f.vy < 0) { f.sink = false; startSwim(f); }
+  }
+  if (Math.abs(f.vx) > 10) f.face = f.vx > 0 ? 1 : -1;
+  f.tilt = lerp(f.tilt, 0.5, 1 - Math.exp(-dt * 4));
+  if (f.sink && f.y - f.r > VH + 10) {
+    dropFish(f);
+    addText(V.VW / 2, 280, 'Catch it with the scrollbar!', '#e6fbff', 26, true);
+  }
+}
+
 function launch(f) {
   f.launched = true;
   f.vx = Math.cos(G.aim) * f.speed;
   f.vy = Math.sin(G.aim) * f.speed;
   f.sq = 1;
+  startSwim(f);
+}
+
+function startSwim(f) {
   G.runStartX = f.x;
   G.platformLocked = true;
   sfx.launch();
@@ -191,9 +223,32 @@ export function simStep(dt) {
 
 export function update(dt) {
   if (G.state === 'play' && G.level) simStep(dt);
-  else { G.t += dt; updatePaddle(dt); }
+  else { G.t += dt; updatePaddle(dt); if (G.state === 'crashed' && G.dead) updateDeadCam(dt); }
   updateAmbient(dt);
   updateEffects(dt);
+}
+
+/** After a crash in Play: A/D or drag to look around the course, or follow someone you are watching. */
+function updateDeadCam(dt) {
+  const d = G.dead, L = G.level;
+  if (!L) return;
+  const k = G.keys;
+  const dir = (k.has('arrowright') || k.has('d') ? 1 : 0) - (k.has('arrowleft') || k.has('a') ? 1 : 0);
+  if (dir || G.pointer.drag) d.watch = null;
+  const target = d.watch ? hooks.watchCam(d.watch) : null;
+  if (d.watch && target == null) d.watch = null;
+  if (target != null) {
+    const diff = target - G.camX;
+    G.camX = Math.abs(diff) > 1500 ? target : G.camX + diff * (1 - Math.exp(-dt * 5));
+  } else {
+    d.v = lerp(d.v || 0, dir * 1100, 1 - Math.exp(-dt * 8));
+    G.camX += d.v * dt;
+    if (G.pointer.drag) { if (d.px != null) G.camX -= G.pointer.x - d.px; d.px = G.pointer.x; } else d.px = null;
+  }
+  extendLevel(L, G.camX + V.VW * 4);
+  G.camX = clamp(G.camX, 0, Math.max(0, L.len - V.VW));
+  const zi = Math.floor(G.camX / ZONE_LEN);
+  if (zi !== G.zoneIdx) G.zoneIdx = zi;
 }
 
 // Faster every zone; it halts at the zone's end until the boss is beaten. Co-op follows the server camera.
@@ -250,6 +305,7 @@ function updatePlay(dt) {
     if (G.duelHold > 0 && (G.duelHold -= dt) <= 0) launch(f0);
     return;
   }
+  if (f0.sink) { updateSink(f0, wdt); return; }
   // Keep the platform fixed until the fish has visibly left it.
   if (G.platformLocked && f0.y < PADDLE_Y - f0.r - 70) {
     G.platformLocked = false;

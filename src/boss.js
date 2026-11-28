@@ -1,5 +1,5 @@
 import { VH, ZONE_LEN, ZONES, PADDLE_Y, AIR_GAIN } from './config.js';
-import { G, hooks, sr, srand } from './state.js';
+import { G, hooks, sr, srand, breed } from './state.js';
 import { V } from './view.js';
 import { addScore, addAir } from './scoring.js';
 import { spawnCapsule, spawnAir, zoneByIdx } from './level.js';
@@ -101,7 +101,7 @@ export function hitBoss(o, c) {
   const crit = i === o.target;
   const team = coop();
   if (team) hooks.bossHit(i);
-  else o.hp = Math.max(0, o.hp - (crit ? 3 : 1));
+  else o.hp = Math.max(0, o.hp - (crit ? 3 : 1) * (breed().dmg || 1));
   o.flash = 1;
   addAir(team ? AIR_GAIN.bossHit * 2 : crit ? AIR_GAIN.bossHit * 3 : AIR_GAIN.bossHit);
   if (crit && !team) spawnAir(c.cx, c.cy + 20);

@@ -13,6 +13,7 @@ export const Player = schema({
   tilt: t.float32().default(0),
   cam: t.float32().default(0),
   tick: t.uint32().default(0),
+  t0: t.uint32().default(0),
   score: t.uint32().default(0),
   dist: t.float32().default(0),
   air: t.uint8().default(100),

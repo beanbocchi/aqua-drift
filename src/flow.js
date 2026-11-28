@@ -3,7 +3,8 @@ import { CRASH_TITLES, CRASH_MSGS, FISH } from './config.js';
 import { G, hooks } from './state.js';
 import { V, setFixedWidth } from './view.js';
 import { SIM_W } from '../shared/run.js';
-import { resetRun } from './game.js';
+import { resetRun, dropsIn } from './game.js';
+import { showDeadBar, hideDeadBar } from './deadbar.js';
 import { netCrash } from './netsim.js';
 import { zoneByIdx } from './level.js';
 import { addText } from './effects.js';
@@ -20,6 +21,8 @@ import { toast } from './toast.js';
 function begin(text, seed, zone = 0) {
   initAudio();
   resetRun(seed, zone);
+  G.dead = null;
+  hideDeadBar();
   G.restores = 0;
   resetHud();
   G.state = 'play';
@@ -31,12 +34,40 @@ function begin(text, seed, zone = 0) {
 
 export const myBreed = () => (FISH[store.get('aquaDrift.fish', 'electra')] ? store.get('aquaDrift.fish', 'electra') : 'electra');
 
-export function startGame() { if (G.state === 'menu') { hush(); G.mode = 'solo'; G.breed = myBreed(); G.duelHold = 0; begin('Endless Run'); sfx.launch(); } }
-export function restartRun() { if (G.state === 'crashed') begin('fish.exe restarted'); }
+let diving = false;
+/** Play: dive into the shared open sea, or swim alone when the server is out of reach. */
+export async function startGame() {
+  if (G.state !== 'menu' || diving) return;
+  initAudio();
+  hush();
+  G.breed = myBreed();
+  if (hooks.playSea) {
+    diving = true;
+    const ok = await hooks.playSea().catch(() => false);
+    diving = false;
+    if (ok || G.state !== 'menu') return;
+    toast('Working offline', 'The open sea is out of reach, so you are swimming alone.', 'bad', 4);
+  }
+  G.mode = 'solo'; G.duelHold = 0; begin('Endless Run'); sfx.launch();
+}
+
+export function restartRun() {
+  if (G.state !== 'crashed') return;
+  if (G.mode === 'sea') hooks.seaSwim(false);
+  else begin('fish.exe restarted');
+}
+
+export function watchNext() {
+  if (G.state !== 'crashed' || !G.dead || !hooks.watchNext) return;
+  G.dead.watch = hooks.watchNext(G.dead.watch);
+  if (G.dead.watch) sfx.ding();
+  showDeadBar();
+}
 
 export function restoreRun() {
   const cp = G.checkpoint;
   if (G.state !== 'crashed' || !cp) return;
+  if (G.mode === 'sea') { hooks.seaSwim(true); return; }
   G.checkpoint = null;
   begin('Restored to ' + cp.name, cp.seed, cp.zone);
   G.score = cp.score;
@@ -44,7 +75,7 @@ export function restoreRun() {
   sfx.power();
 }
 
-const NET_TITLES = { duel: 'Duel!', royale: 'Battle Royale!', coop: 'Co-op!' };
+const NET_TITLES = { duel: 'Duel!', royale: 'Battle Royale!', coop: 'Co-op!', sea: 'Open sea' };
 
 export function startNetRun(mode, seed, ms, zone = 0, breed = 'electra') {
   hush();
@@ -62,6 +93,7 @@ export function stopNetRun() {
 }
 
 export function crash(reason) {
+  if (dropsIn()) { rest(reason); return; }
   if (G.mode !== 'solo') {
     netCrash();
     Object.assign(G.net, { cam: G.camX, v: G.scrollV, at: performance.now() });
@@ -101,6 +133,33 @@ export function crash(reason) {
   else done();
 }
 
+/** A Play crash leaves you in the world: no dialog, just a bar with what you can do next. */
+function rest(reason) {
+  G.state = 'crashed';
+  G.fishes = [];
+  G.fileT = 0;
+  G.checkpoint = G.bossCleared >= 0 ? {
+    seed: G.seed, zone: G.bossCleared + 1, name: zoneByIdx(G.bossCleared + 1).name,
+    score: Math.floor(G.score * 0.7), restores: G.restores || 0,
+  } : null;
+  stats.crashes++;
+  saveStats();
+  if (stats.crashes >= 10) unlock('crash10');
+  const isBest = G.score > G.runBest0 && G.score > 0;
+  if (G.score > G.best) G.best = G.score;
+  store.set('aquaDrift.best', G.best);
+  G.dead = { watch: null, v: 0, px: null, reason, metres: Math.floor(G.runDistance / 10), score: G.score, isBest };
+  if (G.mode === 'sea') hooks.seaDied();
+  if (!G.replay) { sfx.fall(); sfx.error(); G.shake = 14; }
+  const done = () => {
+    if (G.state !== 'crashed') return;
+    showDeadBar();
+    say(isBest ? 'best' : 'crash', { force: true });
+  };
+  if (reason !== 'air' && !G.replay && Math.random() < 1 / 8) bsod(done);
+  else done();
+}
+
 const BSOD_CODES = ['FISH_OUT_OF_WATER', 'IRQL_NOT_LESS_OR_EQUAL_TO_PEARL', 'BUBBLE_POPPED_IN_NONPAGED_AREA', 'SCROLLBAR_WATCHDOG_TIMEOUT', 'KMODE_EXCEPTION_NOT_HANDLED_BY_FISH'];
 
 function bsod(then) {
@@ -127,6 +186,8 @@ export function toMenu() {
   if (G.state === 'menu' || G.state === 'boot') return;
   G.state = 'menu';
   G.mode = 'solo';
+  G.dead = null;
+  hideDeadBar();
   setFixedWidth(0);
   G.ghosts = [];
   G.spectate = false;

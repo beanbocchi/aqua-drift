@@ -17,9 +17,8 @@ function stat(label, v, invert = false) {
 function renderInfo() {
   const id = myBreed(), F = FISH[id];
   for (const box of document.querySelectorAll('.fish-info')) {
-    box.innerHTML = `<div class="fi-head"><b>${F.name}</b><span>${F.role}</span></div>
-      <div class="fi-row"><span class="up">▲ ${F.pro}</span><span class="down">▼ ${F.con}</span></div>
-      <div class="fi-ab"><kbd>E</kbd><b>${F.abName}</b> ${F.abDesc} <i>(${F.cd} s)</i></div>`;
+    box.innerHTML = `<div class="fi-row"><span class="up">▲ ${F.pro}</span><span class="down">▼ ${F.con}</span></div>
+      <div class="fi-ab"><kbd>E</kbd><b>${F.abName}</b> · ${F.abDesc} <i>${F.cd} s</i></div>`;
   }
 }
 

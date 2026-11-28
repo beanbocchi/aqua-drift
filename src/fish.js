@@ -83,7 +83,7 @@ function hitRect(f, o) {
       return;
     }
   }
-  o.hp--; o.flash = 1;
+  o.hp -= breed().dmg || 1; o.flash = 1;
   if (o.hp <= 0) destroyObs(o, c.oy, 'hit');
   else {
     addScore(10);
