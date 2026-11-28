@@ -20,7 +20,7 @@ import { freshZoneState, updateAir, updateWind, zoneForce, zoneKey } from './zon
 import { bossStop, updateBoss } from './boss.js';
 import { runEvents, pruneWorld } from './netsim.js';
 import { sfx } from './audio.js';
-import { unlock } from './achievements.js';
+import { unlock, achieved } from './achievements.js';
 import { say } from './narrator.js';
 import { clamp, lerp, rand, TAU } from './util.js';
 import { modFor, scrollSpeed, rng32 } from '../shared/run.js';
@@ -273,8 +273,8 @@ function scrollCamera(dt, wdt) {
     G.recordBeat = true;
     if (!G.replay) {
       addText(V.VW / 2, 200, 'New distance record!', '#fff6a8', 38, true);
-      sfx.achievement();
       say('record');
+      if (achieved.record) sfx.achievement(); else unlock('record');
     }
   }
   const zi = Math.floor(G.camX / ZONE_LEN);

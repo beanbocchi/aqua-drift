@@ -4,6 +4,7 @@ import { app } from './render/stage.js';
 import { G } from './state.js';
 import { sfx } from './audio.js';
 import { toast } from './toast.js';
+import { unlock } from './achievements.js';
 
 const $ = (id) => document.getElementById(id);
 let blob = null, url = '';
@@ -41,6 +42,7 @@ export async function snip() {
   $('snipCopy').classList.toggle('hidden', !window.ClipboardItem || !navigator.clipboard?.write);
   $('snipWin').classList.remove('hidden');
   $('snipSave').focus();
+  unlock('snip');
 }
 
 const stampName = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}`; };
