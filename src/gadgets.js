@@ -110,6 +110,26 @@ export function bindDesktop(h) {
   box.addEventListener('keydown', (e) => { const b = e.target.closest('.dicon'); if (b && e.key === 'Enter') { e.stopPropagation(); open[b.dataset.d](); } });
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#desktop')) select(null); });
   bindAeroShake();
+  bindPeek();
+}
+
+// Win7 Aero Peek: hover the corner to see through every window, click to keep the desktop shown.
+function bindPeek() {
+  const btn = document.getElementById('peekBtn'), body = document.body;
+  let t = 0;
+  btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') t = setTimeout(() => body.classList.add('peek'), 350); });
+  btn.addEventListener('pointerleave', () => { clearTimeout(t); body.classList.remove('peek'); });
+  btn.addEventListener('click', () => { clearTimeout(t); body.classList.remove('peek'); body.classList.toggle('peeklock'); });
+  let swallow = false;
+  document.addEventListener('pointerdown', (e) => {
+    if (!body.classList.contains('peeklock') || e.target === btn) return;
+    body.classList.remove('peeklock');
+    swallow = true;
+    e.stopPropagation();
+  }, true);
+  document.addEventListener('click', (e) => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('pointerup', () => setTimeout(() => { swallow = false; }, 0));
+  document.addEventListener('keydown', () => body.classList.remove('peeklock'), true);
 }
 
 // Win7 Aero Shake: grab the menu by its title and shake it to tidy the desktop away.
