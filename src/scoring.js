@@ -3,7 +3,7 @@ import { COMBO_TIME, PILLAR_HP, AIR_GAIN, AIR_DROP } from './config.js';
 import { G, sr, breed } from './state.js';
 import { V } from './view.js';
 import { spawnCapsule, spawnAir } from './level.js';
-import { burst, addText } from './effects.js';
+import { burst, addText, glassBurst } from './effects.js';
 import { sfx } from './audio.js';
 import { unlock, stats } from './achievements.js';
 import { say } from './narrator.js';
@@ -83,7 +83,7 @@ export function destroyObs(o, oy, how = 'hit') {
     const pts = addScore(50 * o.maxHp);
     addText(cx, cy, '+' + pts, '#ffffff', 22);
     burst(cx, cy, 18, o.plastic ? [o.color, '#ffffff', o.color] : [o.color, '#ffffff', '#d8f7ff'], 'shard');
-    if (o.plastic) sfx.plastic(); else sfx.shatter(comboMult());
+    if (o.plastic) sfx.plastic(); else { sfx.shatter(comboMult()); glassBurst(cx, cy, comboMult()); }
     addAir(AIR_GAIN.brick);
     if (sr() < AIR_DROP.brick) spawnAir(cx, cy);
     stats.bricks++;

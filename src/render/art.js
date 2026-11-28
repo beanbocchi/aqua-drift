@@ -385,6 +385,19 @@ export function shard(g) {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, 10, 2);
 }
 
+export function glint(g) {
+  const glow = g.createRadialGradient(0, 0, 0, 0, 0, 9);
+  glow.addColorStop(0, 'rgba(255,255,255,0.95)'); glow.addColorStop(0.4, 'rgba(200,240,255,0.5)'); glow.addColorStop(1, 'rgba(160,230,255,0)');
+  g.fillStyle = glow; circle(g, 0, 0, 9); g.fill();
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4, r = i % 2 ? 2.2 : 15;
+    g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.closePath(); g.fill();
+}
+
 export function dot(g, r) { g.fillStyle = '#ffffff'; circle(g, 0, 0, r); g.fill(); }
 
 export function bead(g, r) {

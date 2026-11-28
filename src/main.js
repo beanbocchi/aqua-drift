@@ -20,6 +20,7 @@ import { clamp } from './util.js';
 import { zoneByIdx } from './level.js';
 import { bindSession, updateSession, openMessenger, pendingRoomCode, netBeforeTick, netAfterTick, netWant, debugRoom, leaveSession } from './net/session.js';
 import { toast } from './toast.js';
+import { glassBurst } from './effects.js';
 import { bindScreensaver } from './screensaver.js';
 import { bindDeadBar } from './deadbar.js';
 
@@ -148,5 +149,5 @@ requestAnimationFrame((n) => { last = n; frame(n); });
 
 // Test hook (only with ?debug in the URL).
 if (/[?&]debug\b/.test(location.search)) {
-  window.__aqua = { G, V, app, layers, room: debugRoom, trigger: triggerEvent, power: (k) => applyPower(k, G.camX + V.VW / 2, 300), web2, toast };
+  window.__aqua = { G, V, app, layers, room: debugRoom, trigger: triggerEvent, power: (k) => applyPower(k, G.camX + V.VW / 2, 300), web2, toast, glassBurst };
 }

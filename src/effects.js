@@ -14,6 +14,18 @@ export function burst(x, y, n, colors, kind) {
   }
 }
 
+/** Glass breaking: twinkling glints and a few soap bubbles that shimmer through the rainbow. */
+export function glassBurst(x, y, combo = 1) {
+  if (G.replay) return;
+  const n = Math.min(10, 4 + combo);
+  for (let i = 0; i < n; i++) {
+    G.particles.push({ x: x + rand(-34, 34), y: y + rand(-16, 16), vx: rand(-30, 30), vy: rand(-50, 10), life: -rand(0, 0.25), max: rand(0.45, 0.8), size: rand(8, 16), kind: 'twinkle', rot: rand(0, TAU), vr: rand(-3, 3), color: '#ffffff' });
+  }
+  for (let i = 0; i < 3; i++) {
+    G.particles.push({ x: x + rand(-24, 24), y: y + rand(-8, 8), vx: rand(-50, 50), vy: rand(-110, -50), life: 0, max: rand(1.2, 1.9), size: rand(7, 13), kind: 'rainbow', rot: rand(0, TAU), vr: 0, color: '#ffffff' });
+  }
+}
+
 /** The fish hitting the water: ripples on the surface, droplets thrown up and bubbles rising. */
 export function splash(x, y) {
   if (G.replay) return;
@@ -49,6 +61,7 @@ export function updateEffects(dt) {
     if (p.kind === 'shard') p.vy += 500 * dt;
     if (p.kind === 'drop') p.vy += 900 * dt;
     if (p.kind === 'bubble') p.vy -= 120 * dt;
+    if (p.kind === 'rainbow') { p.vy -= 30 * dt; p.vx *= 1 - dt; }
     p.rot += p.vr * dt;
   }
   G.particles = G.particles.filter((p) => p.life < p.max);

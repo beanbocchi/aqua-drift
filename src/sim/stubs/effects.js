@@ -3,3 +3,4 @@ export const addText = () => {};
 export const nudgeScreen = () => {};
 export const updateEffects = () => {};
 export const splash = () => {};
+export const glassBurst = () => {};

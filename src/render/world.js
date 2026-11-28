@@ -377,6 +377,8 @@ const tex = {
   shard: () => baked('shard', 10, 6.6, art.shard),
   dot: () => baked('dot', 16, 16, (g) => art.dot(g, 8), { ox: 8, oy: 8 }),
   bubble: () => baked('bubble:8', 20, 20, (g) => art.glassBubble(g, 0, 0, 8, false), { ox: 10, oy: 10 }),
+  glint: () => baked('glint', 32, 32, art.glint, { ox: 16, oy: 16 }),
+  soap: () => baked('soap:12', 28, 28, (g) => art.glassBubble(g, 0, 0, 12, false), { ox: 14, oy: 14 }),
   bead: () => baked('bead:6', 24, 24, (g) => art.bead(g, 6), { ox: 12, oy: 12 }),
   ring: () => baked('ripple', 68, 68, (g) => { g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2.5; g.beginPath(); g.arc(34, 34, 31, 0, Math.PI * 2); g.stroke(); g.strokeStyle = 'rgba(160,230,255,0.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(34, 34, 27, 0, Math.PI * 2); g.stroke(); }),
 };
@@ -394,6 +396,24 @@ function syncParticles() {
       s.scale.set(p.size * (0.3 + k * 1.4) / 32, p.size * (0.3 + k * 1.4) / 32 * 0.32);
       s.position.set(p.x, p.y);
       s.alpha = p.life < 0 ? 0 : (1 - k) * 0.85;
+      continue;
+    }
+    if (p.kind === 'twinkle') {
+      s = particles.next(tex.glint());
+      const k = Math.max(0, p.life) / p.max;
+      s.tint = 0xffffff; s.rotation = p.rot;
+      s.scale.set(p.size / 16 * Math.sin(Math.PI * Math.min(1, k)));
+      s.position.set(p.x, p.y);
+      s.alpha = p.life < 0 ? 0 : 1;
+      continue;
+    }
+    if (p.kind === 'rainbow') {
+      s = particles.next(tex.soap());
+      s.tint = new Color({ h: (p.rot * 57 + p.life * 240) % 360, s: 55, v: 100 }).toNumber();
+      s.rotation = 0;
+      s.scale.set(p.size / 12 * (1 + Math.sin(p.life * 9) * 0.04));
+      s.position.set(p.x + Math.sin(p.life * 3 + p.rot) * 6, p.y);
+      s.alpha = Math.min(1, a * 1.6) * 0.9;
       continue;
     }
     if (p.kind === 'shard') {
