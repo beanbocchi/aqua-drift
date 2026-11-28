@@ -35,6 +35,7 @@ export function resizeStage() {
 }
 
 const clip = new Graphics();
+const bezel = new Graphics();
 function layoutLayers() {
   for (const l of [layers.ambient, layers.hud]) {
     l.scale.set(V.S);
@@ -46,7 +47,18 @@ function layoutLayers() {
     if (!clip.parent) app.stage.addChild(clip);
     layers.world.mask = clip;
     layers.ambient.mask = clip;
+    const x1 = V.OX + V.VW * V.S;
+    bezel.clear()
+      .rect(0, 0, V.OX, V.H).fill({ color: 0xffffff, alpha: 0.12 })
+      .rect(x1, 0, V.W - x1, V.H).fill({ color: 0xffffff, alpha: 0.12 });
+    for (const [x, d] of [[V.OX, -1], [x1, 1]]) {
+      for (let i = 0; i < 10; i++) bezel.rect(d < 0 ? x - (i + 1) * 3 : x + i * 3, 0, 3, V.H).fill({ color: 0x002848, alpha: 0.05 * (1 - i / 10) });
+      bezel.rect(x - 1, 0, 2, V.H).fill({ color: 0xffffff, alpha: 0.7 });
+      bezel.rect(x + d * 2 - (d < 0 ? 1 : 0), 0, 1, V.H).fill({ color: 0x0a4a7a, alpha: 0.35 });
+    }
+    if (!bezel.parent) app.stage.addChildAt(bezel, app.stage.getChildIndex(layers.hud));
   } else {
+    if (bezel.parent) bezel.parent.removeChild(bezel);
     layers.world.mask = null;
     layers.ambient.mask = null;
     if (clip.parent) clip.parent.removeChild(clip);

@@ -48,6 +48,19 @@ const fill = (W, H, tint, alpha, blendMode = 'normal') => {
   return s;
 };
 
+/** A chain of soft lens-flare ghosts from the sun through the middle of the screen. */
+function lensFlare(W, H, sx, sy) {
+  const g = new Graphics();
+  const steps = [[0.35, 0.05, 0x9effe6, 0.12], [0.6, 0.022, 0xffffff, 0.16], [0.85, 0.04, 0xb4dcff, 0.1], [1.25, 0.075, 0xc8ffb4, 0.07], [1.5, 0.03, 0xffe6b4, 0.12]];
+  for (const [k, r, color, alpha] of steps) {
+    const x = sx + (W / 2 - sx) * k, y = sy + (H / 2 - sy) * k;
+    g.circle(x, y, H * r).fill({ color, alpha });
+    g.circle(x, y, H * r).stroke({ width: Math.max(1, H * 0.002), color: 0xffffff, alpha: alpha * 1.2 });
+  }
+  g.blendMode = 'add';
+  return g;
+}
+
 function lagoon(W, H) {
   const c = new Container();
   let tile = null;
@@ -63,9 +76,10 @@ function lagoon(W, H) {
     tile.y = -bg.height * sc * 0.02;
     c.addChild(tile);
   } else c.addChild(vgrad('lagoonFallback', H, [[0, '#bff1ff'], [1, '#0a6aa8']], W));
-  const tint = vgrad('lagoonTint', H, [[0, 'rgba(190,250,255,0.55)'], [0.45, 'rgba(60,190,240,0.28)'], [1, 'rgba(40,200,170,0.22)']], W);
+  const tint = vgrad('lagoonTint', H, [[0, 'rgba(190,250,255,0.3)'], [0.45, 'rgba(60,190,240,0.14)'], [1, 'rgba(40,220,190,0.2)']], W);
   tint.blendMode = 'screen';
-  c.addChild(tint, glare(W, H, W * 0.72, -H * 0.05, 0.75));
+  const flare = lensFlare(W, H, W * 0.72, H * 0.02);
+  c.addChild(tint, glare(W, H, W * 0.72, -H * 0.05, 0.75), flare);
 
   const w0b = W * 0.03, rh = H * 0.9;
   const rayTex = baked(`ray:${Math.round(W)}:${Math.round(H)}`, w0b * 4, rh, (g) => {
@@ -82,6 +96,7 @@ function lagoon(W, H) {
     root: c,
     update(cam, t) {
       if (tile) tile.tilePosition.x = -cam * 0.18;
+      flare.alpha = 0.75 + 0.25 * Math.sin(t * 0.4);
       rays.forEach((s, i) => {
         const base = (i / 6) * W * 1.3 - W * 0.15 - mod(cam * 0.08, W * 0.22);
         const sway = Math.sin(t * 0.3 + i * 1.7) * W * 0.04;
@@ -179,19 +194,29 @@ function house(W, H) {
   };
 }
 
-function greenGrass(g, w, h) {
-  g.globalCompositeOperation = 'color';
-  const gr = g.createLinearGradient(0, 0, 0, h);
-  gr.addColorStop(0.4, 'rgba(80,190,40,0)');
-  gr.addColorStop(0.5, 'rgba(80,190,40,0.9)');
-  gr.addColorStop(1, 'rgba(60,170,30,0.9)');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  g.globalCompositeOperation = 'source-over';
+/** Cut the photo's own sky away above the grass line so the drifting clouds show through. */
+function cutSky(g, w, h) {
+  const d = g.getImageData(0, 0, w, h), px = d.data;
+  const y0 = Math.floor(h * 0.3), y1 = Math.floor(h * 0.6), soft = Math.max(4, h * 0.006);
+  for (let x = 0; x < w; x++) {
+    let edge = y1;
+    for (let y = y0; y < y1; y++) {
+      const i = (y * w + x) * 4;
+      if (px[i + 1] > px[i + 2] + 8) { edge = y; break; }
+    }
+    for (let y = 0; y < edge; y++) {
+      const i = (y * w + x) * 4 + 3;
+      px[i] = y < edge - soft ? 0 : px[i] * (1 - (edge - y) / soft);
+    }
+  }
+  g.putImageData(d, 0, 0);
 }
 
 function hills(W, H) {
   const c = new Container();
-  const field = photoTile('hills', W, H, greenGrass);
+  const sky = photoTile('sky', W, H);
+  const field = photoTile('hills', W, H, cutSky);
+  if (sky) c.addChild(sky);
   if (field) c.addChild(field);
   else c.addChild(vgrad('sky', H, [[0, '#1679db'], [0.6, '#c9f0ff'], [0.61, '#7fdc4c'], [1, '#2b8a1c']], W));
   c.addChild(glare(W, H, W * 0.8, H * 0.12, 0.7));
@@ -204,7 +229,10 @@ function hills(W, H) {
   c.addChild(orbs);
   return {
     root: c,
-    update(cam) { if (field) field.tilePosition.x = -cam * 0.06; },
+    update(cam, t) {
+      if (field) field.tilePosition.x = -cam * 0.06;
+      if (sky) sky.tilePosition.x = -cam * 0.02 - t * 6;
+    },
   };
 }
 
@@ -252,11 +280,43 @@ function orbit(W, H) {
   };
 }
 
-const BUILD = { lagoon, house, hills, aurora, orbit };
+function dew(W, H) {
+  const c = new Container();
+  const im = img.drops;
+  const leaf = im ? new Sprite(Texture.from(im)) : null;
+  const cover = im ? Math.max(W / im.width, H / im.height) * 1.08 : 1;
+  if (leaf) { leaf.anchor.set(0.5); c.addChild(leaf); }
+  else c.addChild(vgrad('dew', H, [[0, '#d8ff9a'], [1, '#2f9e12']], W));
+  c.addChild(fill(W, H, 0x9cffd0, 0.1, 'screen'), glare(W, H, W * 0.15, H * 0.1, 0.6));
+  const bokehTex = baked('dewbokeh', 128, 128, (g) => {
+    const gr = g.createRadialGradient(64, 64, 40, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,230,0.16)'); gr.addColorStop(0.85, 'rgba(255,255,230,0.3)'); gr.addColorStop(1, 'rgba(255,255,230,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  }, { res: 0.5 });
+  const bokeh = BOKEH.map(() => { const s = new Sprite(bokehTex); s.anchor.set(0.5); s.blendMode = 'add'; return c.addChild(s); });
+  return {
+    root: c,
+    update(cam, t) {
+      if (leaf) {
+        leaf.scale.set(cover * (1.04 + 0.04 * Math.sin(t * 0.05)));
+        leaf.position.set(W / 2 + Math.sin(t * 0.07) * W * 0.03, H / 2 + Math.cos(t * 0.06) * H * 0.02);
+      }
+      bokeh.forEach((s, i) => {
+        const b = BOKEH[i];
+        s.position.set(mod(b.u * W * 1.3 - cam * 0.12, W * 1.3) - W * 0.15, b.v * H + Math.sin(t * 0.4 + b.ph) * 14);
+        s.scale.set(b.r * H * 1.6 / 64);
+        s.alpha = 0.6 + 0.4 * Math.sin(t * 0.7 + b.ph);
+      });
+    },
+  };
+}
+
+const BUILD = { lagoon, house, hills, aurora, orbit, dew };
+const MENU = ['dew', ...ZONES.map((z) => z.key)];
 const scenes = new Map();
 
 function scene(i, inGame) {
-  const key = (inGame ? zoneByIdx(i) : ZONES[mod(i, ZONES.length)]).key;
+  const key = inGame ? zoneByIdx(i).key : MENU[mod(i, MENU.length)];
   let s = scenes.get(key);
   if (!s) {
     s = BUILD[key](V.W, V.H);
@@ -285,11 +345,11 @@ let focus = 0;
 function pushBack(inGame) {
   focus += ((inGame ? 1 : 0) - focus) * 0.08;
   if (focus < 0.01) { layers.backdrop.filters = null; return; }
-  blur.strength = 5 * focus;
+  blur.strength = 4 * focus;
   grade.reset();
-  grade.saturate(-0.22 * focus, true);
-  grade.contrast(-0.18 * focus, true);
-  grade.brightness(1 - 0.1 * focus, true);
+  grade.saturate(-0.08 * focus, true);
+  grade.contrast(-0.1 * focus, true);
+  grade.brightness(1 - 0.06 * focus, true);
   if (!layers.backdrop.filters) layers.backdrop.filters = [blur, grade];
 }
 

@@ -20,7 +20,9 @@ const beadLayer = new Container();
 const fishLayer = new Container();
 const fx = new Container();
 const textLayer = new Container();
-L.addChild(obstacles, pickups, aim, beadLayer, fishLayer, fx, textLayer);
+const ribbon = new Graphics();
+ribbon.blendMode = 'add';
+L.addChild(obstacles, pickups, aim, beadLayer, ribbon, fishLayer, fx, textLayer);
 
 const sprite = (texture, ax = 0, ay = 0) => { const s = new Sprite(texture); s.anchor.set(ax, ay); return s; };
 const tints = new Map();
@@ -412,6 +414,37 @@ function syncAim() {
 
 const binders = [ghosts, pillars, bricks, popups, downloads, monkeys, bosses, toilets, pearls, butterflies, capsules, jumpers, fishes, worldTexts];
 
+const trails = new WeakMap();
+const TRAIL = 14;
+
+/** The glossy swoosh behind every swimming bubble (render-only history, never in the sim). */
+function syncRibbons(list) {
+  ribbon.clear();
+  for (const [f, a] of list) {
+    let t = trails.get(f);
+    if (!t) trails.set(f, (t = []));
+    if (!f.launched || (t[0] && Math.hypot(f.x - t[0].x, f.y - t[0].y) > 260)) t.length = 0;
+    if (!f.launched) continue;
+    t.unshift({ x: f.x, y: f.y });
+    if (t.length > TRAIL) t.pop();
+    const n = t.length;
+    if (n < 3) continue;
+    const side = t.map((p, i) => {
+      const q0 = t[Math.max(0, i - 1)], q1 = t[Math.min(n - 1, i + 1)];
+      const dx = q0.x - q1.x, dy = q0.y - q1.y, l = Math.hypot(dx, dy) || 1;
+      const w = f.r * 0.85 * (f.scale || 1) * (1 - i / n);
+      return [-dy / l * w, dx / l * w];
+    });
+    for (let i = 0; i < n - 1; i++) {
+      const p = t[i], q = t[i + 1], sp = side[i], sq = side[i + 1], k = 1 - i / n;
+      ribbon.poly([p.x + sp[0], p.y + sp[1], q.x + sq[0], q.y + sq[1], q.x - sq[0], q.y - sq[1], p.x - sp[0], p.y - sp[1]])
+        .fill({ color: 0x7fe6ff, alpha: a * 0.22 * k });
+      ribbon.moveTo(p.x + sp[0] * 0.45, p.y + sp[1] * 0.45).lineTo(q.x + sq[0] * 0.45, q.y + sq[1] * 0.45)
+        .stroke({ width: 2.2 * k + 0.4, color: 0xffffff, alpha: a * 0.5 * k });
+    }
+  }
+}
+
 export function syncWorld() {
   const lv = G.level;
   const playing = lv && G.state !== 'menu' && G.state !== 'boot';
@@ -438,6 +471,8 @@ export function syncWorld() {
     for (const tx of G.texts) if (!tx.screen) worldTexts.bind(tx);
   }
   for (const b of binders) b.end();
+  if (playing) syncRibbons([...G.ghosts.map((g) => [g, 0.4]), ...G.fishes.map((f) => [f, 1])]);
+  else ribbon.clear();
   if (playing) syncOrbs(); else { orbs.begin(); orbs.end(); }
   syncParticles();
   syncAim();

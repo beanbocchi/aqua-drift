@@ -47,7 +47,7 @@ document.getElementById('howto').open = innerHeight >= 860;
 setSoundButtons(isMuted());
 refreshMenu();
 
-const ready = Promise.all([loadAssets(), musicReady(), initRenderer(canvas).then(() => { rendererReady = true; }, (err) => {
+const ready = Promise.all([loadAssets().then(() => { if (rendererReady) resizeRenderer(); }), musicReady(), initRenderer(canvas).then(() => { rendererReady = true; }, (err) => {
   document.getElementById('bootLine').textContent = 'Could not start WebGL: ' + err.message;
   throw err;
 })]);

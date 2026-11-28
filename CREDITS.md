@@ -8,13 +8,9 @@ platform) is drawn live in code.
 | File | Source | License |
 | --- | --- | --- |
 | `assets/fish.png` | *Placidochromis electra* on white background, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Placidochromis_electra_Sea_fish_on_white_background.jpg | Public domain |
-| `assets/bg.jpg` | "Nature Water" (underwater surface), StockSnap: https://stocksnap.io/photo/nature-water-NJYSFZJTG7 | CC0 |
 | `assets/glass.jpg` | "Bubbles Underwater", StockSnap: https://stocksnap.io/photo/bubbles-underwater-EPDUCJ74L1 | CC0 |
 | `assets/pillar.jpg` | "Nature Water" (bubbles), StockSnap: https://stocksnap.io/photo/nature-water-XVXG899NFJ | CC0 |
-| `assets/house.jpg` | "Living room (Unsplash)" by Jarosław Ceborski, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Living_room_(Unsplash).jpg | CC0 |
-| `assets/hills.jpg` | "Blustery sky field (Unsplash)" by Viktor Forgacs, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Blustery_sky_field_(Unsplash).jpg (grass recoloured green in code) | CC0 |
 | `assets/aurora.jpg` | "Polarlicht", U.S. Air Force photo by Senior Airman Joshua Strang, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Polarlicht.jpg | Public domain |
-| `assets/earth.jpg` | "Earth's thin blue atmosphere traces the planet's horizon above the Pacific Ocean (iss074e0089803)", NASA Johnson Space Center, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Earth%27s_thin_blue_atmosphere_traces_the_planet%27s_horizon_above_the_Pacific_Ocean_(iss074e0089803).jpg | Public domain |
 | `assets/butterfly.png` | *Charaxes alticola* museum specimen, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Charaxes_alticola.jpg | CC0 |
 | `assets/fish-puffer.png` | *Canthigaster rostrata*, inflated, Smithsonian Institution, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Canthigaster_rostrata_inflated_SI.jpg | No known copyright restrictions |
 | `assets/fish-sword.png` | *Xiphias gladius* illustration, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Xiphias_gladius1.jpg | Public domain |
