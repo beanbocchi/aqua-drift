@@ -1,0 +1,63 @@
+/* Short landscape screens (phones on their side): shrink the glass panels toward their corners. */
+@media (max-height: 520px) {
+  .stats { scale: 0.62; transform-origin: top left; top: 8px; left: 8px; }
+  .meters { scale: 0.62; transform-origin: top right; top: 8px; right: 128px; }
+  .icon-btn { scale: 0.72; transform-origin: top right; top: 8px; }
+  #muteBtn { right: 8px; }
+  #pauseBtn { right: 66px; }
+  #chips { scale: 0.7; transform-origin: top left; top: 54px; left: 8px; }
+  .roster { scale: 0.68; transform-origin: left center; left: 8px; }
+  #duelHud[data-mode="sea"] .roster { top: 54px; transform-origin: top left; }
+  #chat { scale: 0.72; transform-origin: top left; left: 8px; width: 300px; }
+  .feed { scale: 0.75; transform-origin: top center; top: 6px; }
+  .spectate { font-size: 14px; padding: 7px 16px; max-width: 80vw; }
+  .trolls { scale: 0.72; transform-origin: bottom center; bottom: calc(var(--sb) + 4px); }
+  .ability-btn { scale: 0.78; transform-origin: bottom right; right: 8px; bottom: calc(var(--sb) + 6px); }
+  body.touch .ability-btn { bottom: calc(var(--sb) + 58px); }
+  .tz b { width: 44px; height: 44px; bottom: 8px; }
+  .tz.l b { left: 8px; } .tz.r b { right: 8px; }
+  #toasts { scale: 0.72; transform-origin: bottom right; right: 8px; }
+  #narrator { scale: 0.6; transform-origin: bottom left; left: 4px; }
+  #deadBar { scale: 0.8; transform-origin: bottom center; bottom: calc(var(--sb) + 6px); }
+  #edgeMarks { scale: 0.8; transform-origin: top left; }
+  #countdown { scale: 0.7; }
+
+  .overlay { padding: 8px; }
+  .card { padding: 16px 18px 14px; }
+  .menu-card {
+    width: min(860px, 100%); display: grid; grid-template-columns: 1fr 1.25fr; column-gap: 22px; align-items: center; padding: 14px 20px;
+    grid-template-areas: "title side" "acts side" "links howto" "foot howto";
+  }
+  .menu-card .menu-title { grid-area: title; }
+  .menu-card .menu-side { grid-area: side; }
+  .menu-card .menu-actions { grid-area: acts; }
+  .menu-card .menu-links { grid-area: links; }
+  .menu-card .howto { grid-area: howto; align-self: start; }
+  .menu-card .menu-foot { grid-area: foot; }
+  body:has(.overlay:not(.hidden)) #narrator { display: none; }
+  body.touch #hud ~ #toasts { bottom: calc(var(--sb) + 112px); }
+  .menu-card h1 { font-size: 42px; }
+  .menu-card .edition { font-size: 11px; }
+  .menu-card .menu-label { margin: 0 0 4px; }
+  .menu-card .menu-side .fish-pick { margin-bottom: 6px; }
+  .menu-card .menu-actions { margin-top: 10px; flex-wrap: wrap; }
+  .menu-card .aero-btn { padding: 10px 44px; font-size: 19px; }
+  .menu-card .menu-links { margin-top: 6px; }
+  .menu-card .link-btn { font-size: 12px; padding: 4px 8px; }
+  .menu-card .menu-foot { margin-top: 6px; padding-top: 6px; font-size: 12px; }
+  .menu-card .menu-foot .tag { display: none; }
+  .menu-card .sticker { scale: 0.62; transform-origin: top right; }
+  .fish-card img { height: 30px; }
+  .howto { font-size: 12px; padding: 6px 10px; margin-top: 6px; }
+  .card.small h2 { font-size: 32px; }
+  .win-body { padding: 10px 12px 0; }
+  .msn-log { height: 64px; }
+  .dp.big { width: 52px; height: 52px; }
+  .msn-me { gap: 10px; }
+  .msn-modes { margin: 8px 0; }
+  .msn-mode span { font-size: 11px; line-height: 1.25; }
+  #msn .win { width: min(720px, 100%); }
+  .msn-actions { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 6px; align-items: stretch; }
+  .msn-actions .msn-join { margin: 0; }
+  .win-title { min-height: 26px; }
+}

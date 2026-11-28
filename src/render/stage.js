@@ -42,8 +42,8 @@ function layoutLayers() {
     l.position.set(V.OX, V.OY);
   }
   layers.world.scale.set(V.S);
-  if (V.OX > 0.5) {
-    clip.clear().rect(V.OX, 0, V.VW * V.S, V.H).fill(0xffffff);
+  if (V.OX > 0.5 || V.LB > 0.5) {
+    clip.clear().rect(V.OX, V.LB, V.VW * V.S, V.H - V.LB).fill(0xffffff);
     if (!clip.parent) app.stage.addChild(clip);
     layers.world.mask = clip;
     layers.ambient.mask = clip;
@@ -55,6 +55,13 @@ function layoutLayers() {
       for (let i = 0; i < 10; i++) bezel.rect(d < 0 ? x - (i + 1) * 3 : x + i * 3, 0, 3, V.H).fill({ color: 0x002848, alpha: 0.05 * (1 - i / 10) });
       bezel.rect(x - 1, 0, 2, V.H).fill({ color: 0xffffff, alpha: 0.7 });
       bezel.rect(x + d * 2 - (d < 0 ? 1 : 0), 0, 1, V.H).fill({ color: 0x0a4a7a, alpha: 0.35 });
+    }
+    if (V.LB > 0.5) {
+      const y = V.LB;
+      bezel.rect(V.OX, 0, V.VW * V.S, y).fill({ color: 0xffffff, alpha: 0.12 });
+      for (let i = 0; i < 10; i++) bezel.rect(V.OX, y + i * 3, V.VW * V.S, 3).fill({ color: 0x002848, alpha: 0.05 * (1 - i / 10) });
+      bezel.rect(V.OX, y - 1, V.VW * V.S, 2).fill({ color: 0xffffff, alpha: 0.7 });
+      bezel.rect(V.OX, y - 3, V.VW * V.S, 1).fill({ color: 0x0a4a7a, alpha: 0.35 });
     }
     if (!bezel.parent) app.stage.addChildAt(bezel, app.stage.getChildIndex(layers.hud));
   } else {

@@ -52,6 +52,17 @@ bindDeadBar(handlers);
   setHowto(!G.best);
   btn.addEventListener('click', () => setHowto(howto.classList.contains('hidden')));
 }
+{
+  const goFull = () => {
+    const el = document.documentElement;
+    if (document.fullscreenElement || !el.requestFullscreen) return;
+    el.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
+  };
+  document.getElementById('fullBtn').addEventListener('click', goFull);
+  for (const id of ['playBtn', 'duelBtn']) document.getElementById(id).addEventListener('click', () => { if (document.body.classList.contains('touch')) goFull(); });
+  const portrait = matchMedia('(orientation: portrait) and (pointer: coarse)');
+  portrait.addEventListener('change', () => { if (portrait.matches && G.state === 'play' && G.mode === 'solo') togglePause(); });
+}
 setSoundButtons(isMuted());
 refreshMenu();
 

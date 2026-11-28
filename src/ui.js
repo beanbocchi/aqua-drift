@@ -35,6 +35,7 @@ export function syncCssVars() {
   const r = document.documentElement.style;
   r.setProperty('--sb', ((VH - TRACK_Y) * V.S + 12) + 'px');
   r.setProperty('--tbh', (TOOLBAR_H * V.S) + 'px');
+  r.setProperty('--lb', V.LB + 'px');
 }
 
 // ---------- HUD ----------

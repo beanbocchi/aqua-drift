@@ -28,8 +28,8 @@ const log = $('msnLog');
 const feed = $('feed');
 
 const MODE_INFO = {
-  royale: 'Everyone races the same course. Troll, KO, be the last fish swimming. 2 to 16 players.',
-  fvw: 'A third of you are Windows: drop pop-ups and updates on the fish. Fish: survive 2½ minutes.',
+  royale: 'Same course for everyone. Troll, KO, be the last fish. 2–16 players.',
+  fvw: 'A third of you play Windows and drop pop-ups. Fish survive 2½ min.',
   coop: 'Up to 8. Clear zones and close error dialogs together.',
 };
 

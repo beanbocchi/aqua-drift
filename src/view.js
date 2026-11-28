@@ -1,7 +1,8 @@
 import { VH } from './config.js';
 
 export const canvas = document.getElementById('game');
-export const V = { W: 0, H: 0, DPR: 1, S: 1, VW: 1280, OY: 0, OX: 0 };
+export const V = { W: 0, H: 0, DPR: 1, S: 1, VW: 1280, OY: 0, OX: 0, LB: 0 };
+const MAX_VIS = 1.12;
 let fixedW = 0;
 export function setFixedWidth(w) { if (w !== fixedW) { fixedW = w; window.dispatchEvent(new Event('resize')); } }
 
@@ -21,6 +22,7 @@ export function resizeView() {
   V.VW = fixedW || V.W / V.S;
   V.OX = fixedW ? (V.W - V.VW * V.S) / 2 : 0;
   V.OY = V.H - VH * V.S;
+  V.LB = Math.max(0, Math.round(V.H - VH * MAX_VIS * V.S));
 }
 
 let avg = 1 / 60, slow = 0;
