@@ -255,3 +255,4 @@ body[data-role="win"] #hud .stats,
 body[data-role="win"] #hud .meters,
 body[data-role="win"] #abilityBtn,
 body[data-role="win"] #swimBtn { display: none; }
+.ranks.team { list-style: none; padding-left: 4px; }

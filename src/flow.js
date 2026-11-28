@@ -97,7 +97,7 @@ export function crash(reason) {
   if (G.mode !== 'solo') {
     netCrash();
     Object.assign(G.net, { cam: G.camX, v: G.scrollV, at: performance.now() });
-    if (!G.replay) { sfx.fall(); G.shake = 14; }
+    if (!G.replay) { sfx.fall(); G.shake = 14; buzz([40, 50, 90]); }
     return;
   }
   G.state = 'crashed';

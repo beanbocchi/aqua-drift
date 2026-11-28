@@ -579,7 +579,7 @@ function renderResult(s, me) {
     why.textContent = s.winner === 'fish'
       ? (s.reason === 'forfeit' ? 'Every Windows player signed out.' : `${[...s.players.values()].filter((p) => p.role === 'fish' && p.alive).length} fish still swimming when the clock ran out.`)
       : 'Every fish fell through or ran out of air.';
-    const ol = el('ol', 'ranks');
+    const ol = el('ul', 'ranks team');
     for (const p of [...s.players.values()].sort((x, y) => (x.role > y.role) - (x.role < y.role) || y.dist - x.dist)) {
       const li = el('li', p === me ? 'me' : '');
       li.textContent = p.role === 'win' ? `🪟 ${p.name} · ${p.kos} crash${p.kos === 1 ? '' : 'es'}` : `🐟 ${p.name} · ${metres(p.dist)}${p.alive ? ' · survived' : ''}`;
@@ -887,9 +887,10 @@ function updateHudDom(dt) {
   const showSpec = G.spectate && (G.mode === 'coop' || introT > 0);
   spec.classList.toggle('hidden', !showSpec);
   if (showSpec) {
-    const txt = virus && G.mode === 'fvw' ? 'You are Windows 🪟 · click to drop pop-ups and updates on the fish · T switches fish'
+    const touch = document.body.classList.contains('touch');
+    const txt = virus && G.mode === 'fvw' ? (touch ? 'You are Windows 🪟 · pick a pop-up, then tap where it lands' : 'You are Windows 🪟 · click to drop pop-ups and updates on the fish · T switches fish')
       : G.mode === 'fvw' ? 'Crashed · Windows got you. Cheer for the other fish!'
-      : virus ? `You're out (#${me.place}) · now you're a virus ☣ · press 1–5 to infect, T to switch`
+      : virus ? (touch ? `You're out (#${me.place}) · now you're a virus ☣ · tap a virus to infect` : `You're out (#${me.place}) · now you're a virus ☣ · press 1–5 to infect, T to switch`)
       : me.respawn > 0 ? `You crashed · restoring in ${Math.ceil(me.respawn)} s`
         : 'Out of restores · close the error dialog to bring everyone back';
     if (spec.textContent !== txt) spec.textContent = txt;
