@@ -1,7 +1,7 @@
 // Full-screen zone backdrops, drawn in screen pixels with parallax on camX.
 import { ZONE_LEN, ZONES } from '../config.js';
 import { G } from '../state.js';
-import { V, ctx, pixelSpace, screenSpace } from '../view.js';
+import { V, ctx, pixelSpace, screenSpace, useBackdropLayer, clearGameLayer, backdropDue } from '../view.js';
 import { img } from '../assets.js';
 import { rng32, smooth, clamp, TAU } from '../util.js';
 import { drawGlassBubble, basin } from './world.js';
@@ -271,7 +271,7 @@ function aurora(a, cam) {
   ctx.globalCompositeOperation = 'lighter';
   const cols = ['80,255,190', '60,200,255', '150,255,120', '90,170,255'];
   for (let k = 0; k < 4; k++) {
-    for (const [lw, al] of [[H * 0.16, 0.05], [H * 0.06, 0.1], [H * 0.015, 0.35]]) {
+    for (const [lw, al] of [[H * 0.11, 0.08], [H * 0.02, 0.32]]) {
       const sg = ctx.createLinearGradient(0, 0, W, 0);
       sg.addColorStop(0, `rgba(${cols[k]},0)`);
       sg.addColorStop(0.3, `rgba(${cols[k]},${al * a})`);
@@ -279,7 +279,7 @@ function aurora(a, cam) {
       sg.addColorStop(1, `rgba(${cols[k]},0)`);
       ctx.strokeStyle = sg; ctx.lineWidth = lw;
       ctx.beginPath();
-      for (let x = -20; x <= W + 20; x += 24) {
+      for (let x = -20; x <= W + 60; x += Math.max(24, W / 36)) {
         const y = H * (0.26 + k * 0.11) + Math.sin(x / W * 2.4 + G.t * 0.25 + k * 1.3 + cam * 0.0006) * H * 0.09
           + Math.sin(x / W * 5.1 - G.t * 0.4 + k) * H * 0.025;
         if (x < 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -364,12 +364,17 @@ export function zoneBlend() {
 }
 
 export function drawBackground() {
-  pixelSpace();
-  const cam = (G.level && G.state !== 'menu' ? G.camX : G.t * 40) * V.S;
-  const { base, blend } = zoneBlend();
-  drawZone(base, 1, cam);
-  drawZone(base + 1, blend, cam);
-  ctx.globalAlpha = 1;
+  if (backdropDue()) {
+    useBackdropLayer(true);
+    pixelSpace();
+    const cam = (G.level && G.state !== 'menu' ? G.camX : G.t * 40) * V.S;
+    const { base, blend } = zoneBlend();
+    drawZone(base, 1, cam);
+    drawZone(base + 1, blend, cam);
+    ctx.globalAlpha = 1;
+    useBackdropLayer(false);
+  }
+  clearGameLayer();
 
   screenSpace();
   for (const b of G.ambientBubbles) {

@@ -3,7 +3,7 @@ import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H } from './co
 import { G } from './state.js';
 import { V, viewTop } from './view.js';
 import { offY, popupClose } from './level.js';
-import { destroyObs, addScore } from './scoring.js';
+import { destroyObs, addScore, crackPillar } from './scoring.js';
 import { say } from './narrator.js';
 import { burst, addText } from './effects.js';
 import { sfx } from './audio.js';
@@ -64,6 +64,7 @@ function hitRect(f, o) {
   normalizeSpeed(f);
   f.sq = 1;
 
+  if (o.type === 'pillar' && !o.fixed) { crackPillar(o, c.cx, c.cy, c.oy); return; }
   if (!breakable(o)) {
     sfx.wall();
     burst(f.x - c.nx * f.r, f.y - c.ny * f.r, 5, ['#ffffff', '#c9f3ff'], 'bubble');

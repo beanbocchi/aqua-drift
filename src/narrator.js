@@ -1,7 +1,6 @@
-// The glossy buddy narrator: meme captions, optionally read by the browser's TTS.
+// The glossy buddy narrator: meme captions (text only, no speech).
 import { LINES } from './config.js';
-import { isMuted } from './audio.js';
-import { pick, store } from './util.js';
+import { pick } from './util.js';
 
 const el = document.getElementById('narrator');
 const cap = el.querySelector('.caption');
@@ -9,16 +8,6 @@ const queue = [];
 const lastSaid = {};
 let busy = false;
 let timer = 0;
-let voiceOn = store.get('aquaDrift.voice', true);
-let voice = null;
-
-export const voiceEnabled = () => voiceOn;
-export function toggleVoice() {
-  voiceOn = !voiceOn;
-  store.set('aquaDrift.voice', voiceOn);
-  if (!voiceOn) stopSpeech();
-  return voiceOn;
-}
 
 /**
  * Say one random line of `key` (or every line in order with `all`).
@@ -40,7 +29,6 @@ export function hush() {
   clearTimeout(timer);
   busy = false;
   el.classList.remove('on');
-  stopSpeech();
 }
 
 function next() {
@@ -51,31 +39,6 @@ function next() {
   el.classList.remove('talk');
   void el.offsetWidth;
   el.classList.add('on', 'talk');
-  speak(line);
   const dur = Math.max(2400, line.split(' ').length * 360 + 1000);
   timer = setTimeout(next, dur);
-}
-
-function stopSpeech() {
-  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch { /* ignore */ }
-}
-
-function pickVoice() {
-  if (voice) return voice;
-  const vs = speechSynthesis.getVoices();
-  voice = vs.find((v) => /en-US/i.test(v.lang) && /female|samantha|zira|jenny|aria|google us/i.test(v.name))
-    || vs.find((v) => /^en/i.test(v.lang)) || null;
-  return voice;
-}
-
-function speak(text) {
-  if (!voiceOn || isMuted() || !('speechSynthesis' in window)) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    const v = pickVoice();
-    if (v) u.voice = v;
-    u.lang = 'en-US'; u.rate = 1.05; u.pitch = 1.1; u.volume = 0.9;
-    speechSynthesis.speak(u);
-  } catch { /* speech is optional */ }
 }

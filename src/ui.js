@@ -16,7 +16,7 @@ export const ui = {
   hud: $('hud'), menu: $('menu'), pause: $('pause'), crash: $('crash'), ach: $('achWin'), boot: $('boot'),
   score: $('score'), combo: $('combo'), zoneLabel: $('zoneLabel'), stageLabel: $('stageLabel'), progress: $('progress'),
   chips: $('chips'), bestMenu: $('bestMenu'), achCount: $('achCount'), tagline: $('tagline'), pauseLine: $('pauseLine'),
-  mute: $('muteBtn'), voice: $('voiceBtn'), pauseBtn: $('pauseBtn'),
+  mute: $('muteBtn'), pauseBtn: $('pauseBtn'),
   playBtn: $('playBtn'), solutionBtn: $('solutionBtn'), restartBtn: $('restartBtn'),
 };
 const OVERLAYS = ['menu', 'pause', 'crash', 'boot'];
@@ -91,9 +91,8 @@ function updateChips() {
   for (const k of active) chipBars[k].style.width = Math.min(100, (G.fx[k] / POWER[k].dur) * 100).toFixed(1) + '%';
 }
 
-export function setSoundButtons(muted, voice) {
+export function setSoundButtons(muted) {
   ui.mute.classList.toggle('muted', muted);
-  ui.voice.classList.toggle('muted', !voice);
 }
 
 // ---------- Menu ----------
@@ -214,7 +213,6 @@ export function bindUi(h) {
   $('crashX').addEventListener('click', h.toMenu);
   ui.solutionBtn.addEventListener('click', checkSolution);
   ui.mute.addEventListener('click', h.toggleMute);
-  ui.voice.addEventListener('click', h.toggleVoice);
   ui.pauseBtn.addEventListener('click', h.togglePause);
 
   const swimBtn = $('swimBtn');

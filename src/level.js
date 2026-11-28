@@ -101,7 +101,7 @@ export function buildLevel() {
     rng: rng32(7932), nextX: 980, gateIndex: 0, pickupIndex: 0,
     len: 0,
   };
-  level.obs.push({ type: 'pillar', x: START_WALL_X, y: -1200, w: WALL_W, h: VH + 2400, mov: null, cap: null });
+  level.obs.push({ type: 'pillar', x: START_WALL_X, y: -1200, w: WALL_W, h: VH + 2400, mov: null, cap: null, fixed: true });
   extendLevel(level, Math.max(6000, V.VW * 4));
   return level;
 }

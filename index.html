@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
+<canvas id="bg" aria-hidden="true"></canvas>
 <canvas id="game"></canvas>
 
 <div id="hud" class="hidden">
@@ -22,7 +23,6 @@
   </div>
   <div id="chips"></div>
   <button id="pauseBtn" class="glass icon-btn" aria-label="Pause game" title="Pause (P)">Pause</button>
-  <button id="voiceBtn" class="glass icon-btn" aria-label="Toggle narrator voice" title="Narrator voice (N)">Voice</button>
   <button id="muteBtn" class="glass icon-btn" aria-label="Toggle sound" title="Sound (M)">Sound</button>
   <button id="swimBtn" class="glass swim-btn" aria-label="Swim">Swim</button>
 </div>
@@ -44,11 +44,11 @@
       <label class="glass pill-btn" title="Play an audio or video file from your computer instead of the built-in theme">My music<input type="file" id="musicFile" accept="audio/*,video/mp4,video/webm" hidden></label>
     </div>
     <div class="howto">
-      <div><b>Mouse / A D</b> move the scrollbar · don't let the bubble fall through</div>
+      <div><b>A D / ← →</b> move the scrollbar · don't let the bubble fall through</div>
       <div><b>Click / Space</b> to <b>swim</b> toward the cursor, any time. Break things back-to-back for a <b>combo</b></div>
       <div>Catch falling <b>capsules</b> with the scrollbar. Avoid the ones that say <b class="bad">FREE!!</b></div>
       <div>Hit a pop-up's red <b>X</b> to close it instantly · touch the <b>golden toilet</b> to warp</div>
-      <div><b>P</b> pause · <b>M</b> sound · <b>N</b> narrator voice</div>
+      <div><b>P</b> pause · <b>M</b> sound</div>
     </div>
     <p class="best">Best: <span id="bestMenu">0</span></p>
     <p class="thanks">Special thanks to Đậu Văn Đăng Khoa for supporting me with his toilet</p>

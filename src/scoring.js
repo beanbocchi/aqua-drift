@@ -1,5 +1,5 @@
 // Score, combo multiplier, and breaking obstacles.
-import { COMBO_TIME } from './config.js';
+import { COMBO_TIME, PILLAR_HP } from './config.js';
 import { G } from './state.js';
 import { V } from './view.js';
 import { spawnCapsule } from './level.js';
@@ -25,6 +25,41 @@ function bumpCombo() {
     sfx.combo(after);
     if (after === 8) { unlock('combo8'); say('combo'); }
   }
+}
+
+/**
+ * A bounce off a pillar leaves a star crack where it landed. Cracks spread
+ * with every hit; the last one shatters that pillar segment for real.
+ */
+export function crackPillar(o, px, py, oy) {
+  if (o.hp == null) o.hp = PILLAR_HP;
+  o.hp--; o.flash = 1;
+  // Impacts land on the edge; move them inside so the web shows.
+  const ix = Math.min(Math.max(px - o.x, 8), o.w - 8);
+  (o.cracks || (o.cracks = [])).push({ x: ix, y: py - oy, seed: (Math.random() * 1e9) | 0 });
+  const dmg = PILLAR_HP - o.hp;
+  if (o.hp > 0) {
+    addScore(15);
+    sfx.crack(dmg);
+    burst(px, py, 5 + dmg * 2, ['#ffffff', '#cfefff', '#8fd8ff'], 'shard');
+    G.shake = Math.max(G.shake, 1 + dmg);
+    return;
+  }
+  o.dead = true;
+  bumpCombo();
+  G.comboT = COMBO_TIME;
+  const pts = addScore(250);
+  // Shards along the part of the segment that is on screen.
+  const top = Math.max(oy, py - 260), bot = Math.min(oy + o.h, py + 260);
+  for (let y = top; y <= bot; y += 40) burst(o.x + o.w / 2, y, 7, ['#ffffff', '#cfefff', '#8fd8ff', '#2fb8c8'], 'shard');
+  burst(px, py, 24, ['#ffffff', '#e6fbff'], 'spark');
+  addText(px, py - 40, 'Wall smashed! +' + pts, '#ffffff', 28);
+  sfx.crack(PILLAR_HP);
+  sfx.shatter(7);
+  G.shake = Math.max(G.shake, 12);
+  unlock('wall');
+  say('pillar', { cooldown: 25000 });
+  spawnCapsule(px, py, 0.5);
 }
 
 /** how: 'hit' | 'close' (hit the pop-up's X) | 'shake' | 'pierce' */

@@ -1,6 +1,6 @@
 // Frame composition: background → world (camera space) → screen-fixed UI.
 import { G } from '../state.js';
-import { V, ctx, canvas, screenSpace } from '../view.js';
+import { V, ctx, screenSpace } from '../view.js';
 import { rand } from '../util.js';
 import { drawBackground } from './background.js';
 import {
@@ -12,8 +12,6 @@ import {
 } from './overlay.js';
 
 export function draw() {
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawBackground();
 
   const L = G.level;

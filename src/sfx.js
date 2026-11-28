@@ -131,6 +131,12 @@ export const sfx = {
     bell(0.01, note(3 + Math.round(hit * 2)), { vol: 0.06, dur: 0.35, idx: 0.5, pan: hit * 0.4 });
   }),
   wall: wrap(() => bloop(0, 520, 380, { vol: 0.13, dur: 0.06, wet: 0.35 })),
+  /** n: how cracked the pillar is now; the crack gets louder and lower. */
+  crack: wrap((n = 1) => {
+    wash(0, { dur: 0.05 + n * 0.02, vol: 0.05 + n * 0.015, type: 'highpass', f0: 3800, q: 0.7, wet: 0.3 });
+    bell(0, note(10 - n), { vol: 0.07 + n * 0.008, dur: 0.3 + n * 0.05, idx: 2.4, pan: rnd(-0.3, 0.3) });
+    bloop(0, 620, 240, { vol: 0.09, dur: 0.05, wet: 0.2 });
+  }),
   clink: wrap(() => bell(0, note(6), { vol: 0.13, dur: 0.4, idx: 1.6 })),
   /** level: combo multiplier, raises the chime. */
   shatter: wrap((level = 1) => {

@@ -28,6 +28,9 @@ canvas {
   cursor: crosshair;
 }
 
+/* Zone backdrop: rendered small and stretched by the compositor. */
+#bg { pointer-events: none; }
+
 .hidden { display: none !important; }
 
 .glass {

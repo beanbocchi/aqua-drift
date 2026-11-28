@@ -34,7 +34,7 @@ export const G = {
   zoneIdx: 0,
   runButterflies: 0,
   keys: new Set(),
-  pointer: { x: 0, y: 0, seen: false, moved: false },
+  pointer: { x: 0, y: 0, seen: false, moved: false, drag: false },
 };
 
 export const primary = () => G.fishes[0] || null;

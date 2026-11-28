@@ -1,10 +1,11 @@
 // World-space sprites: glass, pillars, bricks, pop-ups, toilets, fish, pickups.
-import { POPUPS, POWER } from '../config.js';
+import { POPUPS, POWER, PILLAR_HP } from '../config.js';
 import { G } from '../state.js';
 import { ctx } from '../view.js';
 import { img, pat } from '../assets.js';
 import { offY, popupClose } from '../level.js';
 import { predictPath } from '../fish.js';
+import { crackWeb } from '../cracks.js';
 import { rrect, rng32, clamp, TAU } from '../util.js';
 
 export function drawGlassBubble(x, y, r, strong) {
@@ -45,7 +46,10 @@ export function basin(x, y, s, color) {
 }
 
 export function drawPillar(o) {
-  const y = o.y + offY(o), x = o.x, w = o.w, h = o.h;
+  const dmg = o.hp == null ? 0 : PILLAR_HP - o.hp;
+  // About to go: the segment trembles.
+  const x = o.x + (o.hp === 1 ? Math.sin(G.t * 60) * 1.5 : 0);
+  const y = o.y + offY(o), w = o.w, h = o.h;
   ctx.save();
   rrect(ctx, x, y, w, h, 16);
   ctx.save();
@@ -68,11 +72,50 @@ export function drawPillar(o) {
     else { cg.addColorStop(0, 'rgba(255,255,255,0)'); cg.addColorStop(1, 'rgba(255,255,255,0.45)'); }
     ctx.fillStyle = cg; ctx.fillRect(x, capY, w, 34);
   }
+  if (dmg) ctx.fillStyle = 'rgba(235,252,255,' + (dmg * 0.05) + ')', ctx.fillRect(x, y, w, h);
+  if (o.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (o.flash * 0.5) + ')'; ctx.fillRect(x, y, w, h); }
   ctx.restore();
   ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2; ctx.stroke();
   rrect(ctx, x + 3, y + 3, w - 6, h - 6, 13);
   ctx.strokeStyle = 'rgba(0,90,140,0.35)'; ctx.lineWidth = 1; ctx.stroke();
+  if (dmg) {
+    rrect(ctx, x, y, w, h, 16);
+    ctx.clip();
+    pillarCracks(o, x, y, dmg);
+  }
   ctx.restore();
+}
+
+/** Spider-web fractures at every impact (geometry from cracks.js). */
+function pillarCracks(o, x, y, dmg) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const c of o.cracks) {
+    const web = crackWeb(c.seed, dmg);
+    const cx = x + c.x, cy = y + c.y;
+    // frosted halo where the glass is crushed
+    const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, web.radius * 0.45);
+    halo.addColorStop(0, 'rgba(255,255,255,0.45)');
+    halo.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(cx, cy, web.radius * 0.45, 0, TAU); ctx.fill();
+    // each crack: a dark refraction edge, then the bright fracture line
+    for (const [col, dx, extra] of [['rgba(0,45,75,0.4)', 0.8, 0.6], ['rgba(255,255,255,0.92)', 0, 0]]) {
+      ctx.strokeStyle = col;
+      for (const ln of web.lines) {
+        ctx.lineWidth = ln.w + extra;
+        ctx.beginPath();
+        ln.pts.forEach(([px, py], i) => (i ? ctx.lineTo(cx + px + dx, cy + py + dx) : ctx.moveTo(cx + px + dx, cy + py + dx)));
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    for (const chip of web.chips) {
+      ctx.beginPath();
+      chip.forEach(([px, py], i) => (i ? ctx.lineTo(cx + px, cy + py) : ctx.moveTo(cx + px, cy + py)));
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
 }
 
 function crack(o, x, y, w, h) {

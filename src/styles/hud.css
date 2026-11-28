@@ -37,7 +37,7 @@
 .combo.pop { animation: pop 0.3s cubic-bezier(.2, .9, .3, 1.5); }
 @keyframes pop { from { transform: scale(1.5); } to { transform: none; } }
 
-.meters { top: 14px; right: 252px; width: min(260px, 36vw); display: grid; gap: 6px; }
+.meters { top: 14px; right: 180px; width: min(260px, 36vw); display: grid; gap: 6px; }
 .meter-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .meter-head .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dist { white-space: nowrap; font-weight: 800; font-size: 14px; color: #fff; text-shadow: 0 1px 0 rgba(0, 70, 130, 0.6); font-variant-numeric: tabular-nums; }
@@ -97,8 +97,7 @@
   font-weight: 700;
 }
 .icon-btn.muted { opacity: 0.5; text-decoration: line-through; }
-#voiceBtn { right: 88px; }
-#pauseBtn { right: 160px; }
+#pauseBtn { right: 88px; }
 
 .swim-btn { display: none; }
 @media (pointer: coarse) {
@@ -121,8 +120,7 @@
   .meters { top: 74px; right: auto; left: 14px; width: min(240px, calc(100vw - 28px)); }
   #chips { top: 134px; }
   .icon-btn { padding: 0 10px; font-size: 12px; height: 36px; }
-  #voiceBtn { right: 76px; }
-  #pauseBtn { right: 138px; }
+  #pauseBtn { right: 76px; }
 }
 
 /* toasts */

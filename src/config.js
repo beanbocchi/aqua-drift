@@ -23,6 +23,7 @@ export const PADDLE_KEY_SPEED = 950;   // A/D or arrow keys move the thumb this 
 export const START_WALL_X = 72;
 export const WALL_W = 58;
 export const PILLAR_W = 62;
+export const PILLAR_HP = 5;            // bounces before a pillar segment shatters
 export const TOP_MARGIN = 72;
 export const TOOLBAR_H = 46;
 export const ZONE_LEN = 4000;          // world px per zone (400 m)
@@ -83,6 +84,7 @@ export const ACHIEVEMENTS = [
   { id: 'combo8', name: 'Combo Breaker', desc: 'Reach a ×8 combo' },
   { id: 'trick', name: 'Trick Shot', desc: 'Break 4 bricks before the bubble touches the scrollbar' },
   { id: 'pillar', name: 'Pressure Washer', desc: 'Let the current shatter a pillar' },
+  { id: 'wall', name: 'People in Glass Houses', desc: 'Crack a pillar until it shatters' },
   { id: 'butterfly', name: 'Butterfly Effect', desc: 'Catch 5 butterflies in one run' },
   { id: 'm1000', name: 'Defragmented', desc: 'Travel 1,000 m in one run' },
   { id: 'orbit', name: 'Glossy Orbit', desc: 'Reach the last zone' },

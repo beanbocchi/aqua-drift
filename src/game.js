@@ -60,7 +60,6 @@ function launch(f) {
   f.sq = 1;
   G.runStartX = f.x;
   G.platformLocked = true;
-  G.pointer.seen = false;
   sfx.launch();
   unlock('first');
   say('intro', { cooldown: 1e12 });
@@ -138,8 +137,8 @@ function updatePaddle(dt) {
   const frozen = G.nr.phase === 'frozen';
   if (G.state === 'play' && !G.platformLocked && !frozen) {
     const dir = (G.keys.has('arrowright') || G.keys.has('d') ? 1 : 0) - (G.keys.has('arrowleft') || G.keys.has('a') ? 1 : 0);
-    if (dir) { P.x += dir * PADDLE_KEY_SPEED * dt; G.pointer.seen = false; }
-    else if (G.pointer.seen) P.x = G.pointer.x - P.w / 2;   // pure screen-space pointer input
+    if (dir) P.x += dir * PADDLE_KEY_SPEED * dt;
+    else if (G.pointer.drag) P.x = G.pointer.x - P.w / 2;   // touch drag only; the mouse steers the fish
   }
   P.x = clamp(P.x, ARROW_W, V.VW - ARROW_W - P.w);
   P.glow = Math.max(0, P.glow - dt * 3);
@@ -185,7 +184,6 @@ function updatePlay(dt) {
   // Keep the platform fixed until the fish has visibly left it.
   if (G.platformLocked && f0.y < PADDLE_Y - f0.r - 70) {
     G.platformLocked = false;
-    G.pointer.seen = false;
   }
 
   // The course scrolls forward by itself and speeds up with distance.

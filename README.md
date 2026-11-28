@@ -4,7 +4,7 @@ A Frutiger Aero endless brick-breaker that also trolls you. A photoreal fish
 rides inside a glass bubble through a glossy 2007 desktop dream (lagoons,
 a flooded "beautiful Frutiger Aero household", Bliss-style hills, an aurora
 wallpaper, and orbit). Keep it alive on a Windows 7 scrollbar thumb, smash
-glass, and drift as far as you can while a glossy blue buddy narrates.
+glass, and drift as far as you can while a glossy blue buddy captions it all.
 
 ![Aqua Drift](docs/screenshot.png)
 
@@ -25,8 +25,9 @@ Unzip it and open `index.html`; no install or server is needed.
 - **The scrollbar thumb is the paddle.** Where the bubble lands on it sets the
   rebound angle. If the bubble falls past it, Windows "stops working" and the
   run restarts.
-- **Pillars can't crush you.** If a pillar pins the bubble against the current,
-  the pillar shatters.
+- **Pillars are glass.** Every bounce leaves a spider-web crack, and the fifth
+  hit shatters that part of the pillar for 250 points. A pillar that pins the
+  bubble against the current shatters at once, so it can never crush you.
 - **Combos** decay after 3 seconds without breaking something. Break 4 bricks
   before you touch the scrollbar again for a trick shot.
 
@@ -36,9 +37,9 @@ Unzip it and open `index.html`; no install or server is needed.
 | --- | --- |
 | Aim and launch | Mouse (or A / D) to aim, then click, Space, W, ↑ or Enter |
 | Swim toward the cursor | Click, Space, W, ↑ or Enter (Swim button on touch) |
-| Move the scrollbar thumb | Mouse / drag, or A / D / ← → |
+| Move the scrollbar thumb | A / D or ← → (drag on touch). The mouse only steers the fish. |
 | Pause | P, Esc, or the Pause button |
-| Sound / narrator voice | M / N, or the buttons |
+| Sound | M or the Sound button |
 
 ## Zones
 
@@ -55,7 +56,7 @@ shrinks you and a Fish Toolbar that lowers the ceiling.
 
 Random events also happen: MSN nudges, jumping dolphins, a "(Not Responding)"
 scrollbar, floods, and pop-up windows you can close with their red X for bonus
-points. Golden toilets warp you ahead. There are 19 achievements.
+points. Golden toilets warp you ahead. There are 20 achievements.
 
 ## Scoring
 

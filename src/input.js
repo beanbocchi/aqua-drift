@@ -1,5 +1,6 @@
 // Keyboard and pointer input. Game actions are injected by main.js.
-//   Mouse / drag, or A D / ← →   → scrollbar thumb (the platform); before launch, the aim
+//   A D / ← → (touch: drag)       → scrollbar thumb (the platform); before launch, the aim
+//   Mouse                         → where the fish swims; before launch, the aim
 //   Click / Space / W / ↑ / Enter → launch, then swim toward the cursor
 //   P / Esc                       → pause
 import { G } from './state.js';
@@ -16,7 +17,6 @@ export function bindInput(h) {
     if (G.state === 'play' && ACTION_KEYS.includes(k)) { h.stroke(); return; }
     if (k === 'escape' && h.closeDialogs()) return;
     if (k === 'm') { h.toggleMute(); return; }
-    if (k === 'n') { h.toggleVoice(); return; }
     switch (G.state) {
       case 'boot': if (k === 'enter' || k === ' ') h.skipBoot(); break;
       case 'menu': if (k === 'enter') h.start(); break;
@@ -43,9 +43,14 @@ export function bindInput(h) {
     const v = toVirtual(e);
     G.pointer.x = v.x; G.pointer.y = v.y; G.pointer.seen = true;
     if (G.state !== 'play') return;
-    // A mouse click is free during play, so it swims. On touch, pressing is
-    // how you drag the platform, so touch players get a Swim button instead.
+    // The mouse only steers the fish; the keyboard moves the scrollbar. On
+    // touch there is no keyboard, so dragging moves the scrollbar and the
+    // Swim button swims.
     if (e.pointerType === 'mouse') h.stroke();
+    else G.pointer.drag = true;
   });
+  const endDrag = (e) => { if (e.pointerType !== 'mouse') G.pointer.drag = false; };
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 }

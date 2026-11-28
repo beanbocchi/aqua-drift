@@ -6,7 +6,7 @@ import { resetRun } from './game.js';
 import { addText } from './effects.js';
 import { sfx, initAudio, isMuted, setMuted } from './audio.js';
 import { stats, saveStats, unlock } from './achievements.js';
-import { say, hush, toggleVoice as flipVoice, voiceEnabled } from './narrator.js';
+import { say, hush } from './narrator.js';
 import {
   showOverlay, resetHud, refreshMenu, fillCrash, freshPauseLine, setSoundButtons,
   achievementsOpen, openAchievements,
@@ -74,12 +74,7 @@ export function togglePause() {
 export function toggleMute() {
   setMuted(!isMuted());
   if (isMuted()) hush();
-  setSoundButtons(isMuted(), voiceEnabled());
-}
-
-export function toggleVoice() {
-  flipVoice();
-  setSoundButtons(isMuted(), voiceEnabled());
+  setSoundButtons(isMuted());
 }
 
 /** Escape closes the achievements window first. Returns true if it handled the key. */
