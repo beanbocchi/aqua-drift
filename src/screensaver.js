@@ -1,0 +1,138 @@
+// Leave the menu alone for a while and soap bubbles drift over the screen, like the Vista screensaver.
+import { G } from './state.js';
+import { unlock } from './achievements.js';
+
+const IDLE_MS = 30000;
+let idleAt = performance.now();
+let cv = null, ctx = null, bubbles = [], on = false, fade = 0, last = 0, raf = 0;
+
+function quiet() {
+  return G.state === 'menu' && !document.hidden
+    && [...document.querySelectorAll('.overlay')].every((o) => o.id === 'menu' || o.classList.contains('hidden'));
+}
+
+function spawn(w, h) {
+  const n = Math.max(6, Math.min(14, Math.round((w * h) / 120000)));
+  bubbles = Array.from({ length: n }, () => {
+    const r = 36 + Math.random() * Math.min(110, h * 0.14);
+    const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 70;
+    return { x: r + Math.random() * (w - 2 * r), y: r + Math.random() * (h - 2 * r), r, vx: Math.cos(a) * s, vy: Math.sin(a) * s, hue: Math.random() * 360, wob: Math.random() * 6 };
+  });
+}
+
+function start() {
+  if (on) return;
+  on = true;
+  fade = 0;
+  if (!cv) {
+    cv = document.createElement('canvas');
+    cv.id = 'saver';
+    cv.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(cv);
+    ctx = cv.getContext('2d');
+  }
+  size();
+  spawn(innerWidth, innerHeight);
+  cv.style.display = 'block';
+  last = performance.now();
+  raf = requestAnimationFrame(frame);
+  unlock('saver');
+}
+
+function stop() {
+  if (!on) return;
+  on = false;
+  cancelAnimationFrame(raf);
+  cv.style.display = 'none';
+}
+
+function size() {
+  const d = Math.min(2, devicePixelRatio || 1);
+  cv.width = innerWidth * d; cv.height = innerHeight * d;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+}
+
+function collide(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
+  if (d >= min || d === 0) return;
+  const nx = dx / d, ny = dy / d;
+  const push = (min - d) / 2;
+  a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+  const ma = a.r * a.r, mb = b.r * b.r;
+  const rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+  if (rel > 0) return;
+  const j = (2 * rel) / (ma + mb);
+  a.vx += j * mb * nx; a.vy += j * mb * ny;
+  b.vx -= j * ma * nx; b.vy -= j * ma * ny;
+}
+
+function draw(b, t) {
+  const { x, y, r } = b;
+  const wob = 1 + Math.sin(t * 2.2 + b.wob) * 0.025;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(wob, 2 - wob);
+  const body = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r);
+  body.addColorStop(0, 'rgba(255,255,255,0)');
+  body.addColorStop(0.72, `hsla(${b.hue},90%,80%,0.06)`);
+  body.addColorStop(0.92, `hsla(${b.hue + 60},90%,75%,0.22)`);
+  body.addColorStop(1, 'rgba(255,255,255,0.55)');
+  ctx.fillStyle = body;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  if (ctx.createConicGradient) {
+    const film = ctx.createConicGradient(t * 0.6 + b.hue, 0, 0);
+    for (let i = 0; i <= 6; i++) film.addColorStop(i / 6, `hsla(${(b.hue + i * 60 + t * 40) % 360},100%,70%,${i % 2 ? 0.35 : 0.12})`);
+    ctx.strokeStyle = film;
+    ctx.lineWidth = r * 0.09;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2); ctx.stroke();
+  }
+  const hi = ctx.createRadialGradient(-r * 0.38, -r * 0.42, 0, -r * 0.38, -r * 0.42, r * 0.42);
+  hi.addColorStop(0, 'rgba(255,255,255,0.85)');
+  hi.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = hi;
+  ctx.beginPath(); ctx.ellipse(-r * 0.36, -r * 0.42, r * 0.36, r * 0.22, -0.6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath(); ctx.arc(r * 0.5, r * 0.52, r * 0.07, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function frame(now) {
+  if (!on) return;
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  fade = Math.min(1, fade + dt * 0.8);
+  const w = innerWidth, h = innerHeight, t = now / 1000;
+  for (const b of bubbles) {
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); }
+    if (b.x > w - b.r) { b.x = w - b.r; b.vx = -Math.abs(b.vx); }
+    if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); }
+    if (b.y > h - b.r) { b.y = h - b.r; b.vy = -Math.abs(b.vy); }
+  }
+  for (let i = 0; i < bubbles.length; i++) for (let j = i + 1; j < bubbles.length; j++) collide(bubbles[i], bubbles[j]);
+  ctx.clearRect(0, 0, w, h);
+  ctx.globalAlpha = fade;
+  for (const b of bubbles) draw(b, t);
+  ctx.globalAlpha = 1;
+  raf = requestAnimationFrame(frame);
+}
+
+export function bindScreensaver() {
+  const wake = (e) => {
+    idleAt = performance.now();
+    if (!on) return;
+    stop();
+    if (e.type === 'pointerdown' || e.type === 'keydown') { e.preventDefault(); e.stopImmediatePropagation(); eatUntil = performance.now() + 800; }
+  };
+  let eatUntil = 0;
+  for (const ev of ['click', 'pointerup', 'keyup']) window.addEventListener(ev, (e) => {
+    if (performance.now() < eatUntil) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, { capture: true });
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, wake, { capture: true, passive: false });
+  window.addEventListener('pointermove', (e) => { if (!on || Math.abs(e.movementX) + Math.abs(e.movementY) > 6) wake(e); }, { capture: true });
+  window.addEventListener('resize', () => { if (on) size(); });
+  setInterval(() => {
+    if (!quiet()) { idleAt = performance.now(); return; }
+    if (!on && performance.now() - idleAt > IDLE_MS) start();
+  }, 1000);
+}

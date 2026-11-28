@@ -173,7 +173,7 @@ export function stepFish(f, dt) {
     f.sq = 1;
     G.paddle.glow = 1;
     G.airHits = 0;
-    sfx.paddle(hit);
+    sfx.paddle(hit, G.combo || 0);
     burst(f.x, PADDLE_Y, 6, ['#ffffff', '#bde6fd'], 'bubble');
   } else if (G.fx.shield > 0 && f.vy > 0 && !overPaddle && f.y + f.r >= TRACK_Y - 6) {
     f.y = TRACK_Y - 6 - f.r;

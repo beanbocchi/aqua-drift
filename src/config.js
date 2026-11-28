@@ -82,6 +82,7 @@ export const ACHIEVEMENTS = [
   { id: 'boss', name: 'End Task', desc: 'Defeat an error dialog boss' },
   { id: 'first', name: 'Hello, World', desc: 'Launch your first fish' },
   { id: 'chat', name: 'Is Anyone There?', desc: 'Say something in the open sea chat' },
+  { id: 'saver', name: 'Are You Still There?', desc: 'Leave the menu alone until the bubbles come out' },
   { id: 'glass100', name: 'Glass Ceiling', desc: 'Break 100 bricks in total' },
   { id: 'popup5', name: 'Pop-up Blocker', desc: 'Close 5 pop-ups with their X button' },
   { id: 'ram', name: 'Downloaded More RAM', desc: 'Catch a RAM capsule' },

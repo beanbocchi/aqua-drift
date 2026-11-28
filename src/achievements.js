@@ -19,7 +19,7 @@ export function unlock(id) {
   achieved[id] = Date.now();
   store.set('aquaDrift.ach', achieved);
   saveStats();
-  toast('Achievement unlocked', a.name, 'ach');
+  toast(`Achievement unlocked: ${a.name}`, a.desc, 'balloon', 5);
   sfx.achievement();
   for (const fn of listeners) fn(a);
 }

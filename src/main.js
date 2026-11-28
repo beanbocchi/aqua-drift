@@ -19,6 +19,8 @@ import {
 import { clamp } from './util.js';
 import { zoneByIdx } from './level.js';
 import { bindSession, updateSession, openMessenger, pendingRoomCode, netBeforeTick, netAfterTick, netWant, debugRoom, leaveSession } from './net/session.js';
+import { toast } from './toast.js';
+import { bindScreensaver } from './screensaver.js';
 import { bindDeadBar } from './deadbar.js';
 
 hooks.crash = crash;
@@ -46,6 +48,7 @@ bindUi(handlers);
 bindSession();
 bindFishPicker(handlers);
 bindDeadBar(handlers);
+bindScreensaver();
 {
   const howto = document.getElementById('howto'), btn = document.getElementById('howtoBtn');
   const setHowto = (open) => { howto.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', String(open)); };
@@ -145,5 +148,5 @@ requestAnimationFrame((n) => { last = n; frame(n); });
 
 // Test hook (only with ?debug in the URL).
 if (/[?&]debug\b/.test(location.search)) {
-  window.__aqua = { G, V, app, layers, room: debugRoom, trigger: triggerEvent, power: (k) => applyPower(k, G.camX + V.VW / 2, 300), web2 };
+  window.__aqua = { G, V, app, layers, room: debugRoom, trigger: triggerEvent, power: (k) => applyPower(k, G.camX + V.VW / 2, 300), web2, toast };
 }

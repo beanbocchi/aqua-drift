@@ -276,3 +276,31 @@ body[data-role="win"] #touchPad { display: none; }
 .rotate-phone { width: 46px; height: 80px; border-radius: 10px; border: 4px solid #0a5a96; background: linear-gradient(160deg, #e9fbff, #8fd8f7); position: relative; animation: rotate-phone 2.4s ease-in-out infinite; margin: 8px 0; }
 .rotate-phone i { position: absolute; bottom: 5px; left: 50%; width: 10px; height: 4px; margin-left: -5px; border-radius: 2px; background: #0a5a96; }
 @keyframes rotate-phone { 0%, 25% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+
+/* Windows 7 notification-area balloon tip for achievements */
+.toast.balloon {
+  position: relative; align-items: flex-start; gap: 9px;
+  padding: 9px 26px 11px 10px; border-radius: 6px; margin-bottom: 12px;
+  background: linear-gradient(#ffffff, #f0f4fa 60%, #e4ecf6);
+  border: 1px solid #8a96a6; color: #1e1e1e;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 #fff;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.toast.balloon::after, .toast.balloon::before {
+  content: ''; position: absolute; right: 26px; width: 0; height: 0; border: solid transparent;
+}
+.toast.balloon::before { bottom: -13px; border-width: 13px 0 0 14px; border-top-color: #8a96a6; }
+.toast.balloon::after { bottom: -11px; right: 27px; border-width: 12px 0 0 12px; border-top-color: #e4ecf6; }
+.toast.balloon .toast-ico {
+  width: 20px; height: 20px; margin-top: 1px; border-radius: 4px;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffe27a 40%, #e09a00); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.toast.balloon .toast-title { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 700; color: #1e1e1e; }
+.toast.balloon .toast-body { font-size: 12.5px; font-weight: 400; color: #333; margin-top: 2px; }
+.balloon-x { position: absolute; top: 7px; right: 8px; width: 13px; height: 13px; border-radius: 3px; border: 1px solid transparent; }
+.balloon-x::before { content: '✕'; position: absolute; inset: 0; font: 700 9px/13px sans-serif; text-align: center; color: #5a6470; font-style: normal; }
+@keyframes balloon-in { from { transform: translateY(10px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.toast.balloon { animation: balloon-in 0.3s ease-out; }
+.toast.balloon.out { animation: toast-out 0.35s forwards; }
+.toast.balloon .toast-ico { background: none; box-shadow: none; font-size: 17px; line-height: 20px; text-align: center; }
+.toast.balloon .toast-ico::before { content: '🏆'; }

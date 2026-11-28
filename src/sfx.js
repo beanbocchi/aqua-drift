@@ -126,9 +126,10 @@ const wrap = (fn) => (...a) => { if (ok()) fn(...a); };
 
 export const sfx = {
   /** hit: -1..1 where the bubble landed on the thumb; pitch follows it. */
-  paddle: wrap((hit = 0) => {
+  /** combo: the glass ting climbs the scale while a combo is running. */
+  paddle: wrap((hit = 0, combo = 0) => {
     bloop(0, 230, 520, { vol: 0.32, pan: hit * 0.4 });
-    bell(0.01, note(3 + Math.round(hit * 2)), { vol: 0.06, dur: 0.35, idx: 0.5, pan: hit * 0.4 });
+    bell(0.01, note(3 + Math.round(hit * 2) + Math.min(8, combo)), { vol: 0.06 + Math.min(4, combo) * 0.008, dur: 0.35, idx: 0.5, pan: hit * 0.4 });
   }),
   wall: wrap(() => bloop(0, 520, 380, { vol: 0.13, dur: 0.06, wet: 0.35 })),
   /** n: how cracked the pillar is now; the crack gets louder and lower. */
