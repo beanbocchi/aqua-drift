@@ -2,6 +2,8 @@
 import { G } from './state.js';
 import { pick } from './util.js';
 import { serverUrl } from './net/session.js';
+import { sfx } from './audio.js';
+import { say } from './narrator.js';
 
 const HEADLINES = [
   'Scientists confirm bubbles are now 200% glossier',
@@ -107,4 +109,39 @@ export function bindDesktop(h) {
   box.addEventListener('dblclick', (e) => { const b = e.target.closest('.dicon'); if (b) { select(b); open[b.dataset.d](); } });
   box.addEventListener('keydown', (e) => { const b = e.target.closest('.dicon'); if (b && e.key === 'Enter') { e.stopPropagation(); open[b.dataset.d](); } });
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#desktop')) select(null); });
+  bindAeroShake();
+}
+
+// Win7 Aero Shake: grab the menu by its title and shake it to tidy the desktop away.
+function bindAeroShake() {
+  const card = document.querySelector('.menu-card'), grip = card.querySelector('.menu-title');
+  let drag = null;
+  grip.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    drag = { id: e.pointerId, x0: e.clientX, lastX: e.clientX, dir: 0, flips: [] };
+    grip.setPointerCapture(e.pointerId);
+    card.classList.add('dragging');
+  });
+  grip.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    card.style.translate = `${e.clientX - drag.x0}px 0`;
+    const step = e.clientX - drag.lastX;
+    if (Math.abs(step) < 18) return;
+    const dir = Math.sign(step);
+    drag.lastX = e.clientX;
+    if (dir === drag.dir) return;
+    drag.dir = dir;
+    const now = performance.now();
+    drag.flips = drag.flips.filter((t) => now - t < 900);
+    drag.flips.push(now);
+    if (drag.flips.length >= 5) {
+      drag.flips = [];
+      const tidy = document.body.classList.toggle('shaken');
+      sfx.gust();
+      if (tidy) say('shake', { force: true });
+    }
+  });
+  const end = () => { drag = null; card.classList.remove('dragging'); card.style.translate = ''; };
+  grip.addEventListener('pointerup', end);
+  grip.addEventListener('pointercancel', end);
 }

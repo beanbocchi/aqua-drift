@@ -259,3 +259,11 @@ h2 { font-size: clamp(34px, 8vw, 46px); margin-bottom: 8px; }
 .gtop li::marker { font-weight: 700; color: #fff2a0; }
 .gtop li span { display: inline-block; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .gtop li b { float: right; color: #c6ff9a; }
+.menu-card .menu-title { cursor: grab; touch-action: none; }
+.menu-card { transition: translate 0.45s cubic-bezier(.2, 1.4, .4, 1); }
+.menu-card.dragging { transition: none; }
+.menu-card.dragging .menu-title { cursor: grabbing; }
+#desktop, #sidebar { transition: opacity 0.4s, scale 0.45s cubic-bezier(.5, 0, .7, .4), visibility 0s; }
+#desktop { transform-origin: 0 100vh; }
+#sidebar { transform-origin: 100% 100vh; }
+body.shaken #desktop, body.shaken #sidebar { opacity: 0; scale: 0.05; visibility: hidden; transition: opacity 0.4s, scale 0.45s cubic-bezier(.5, 0, .7, .4), visibility 0s 0.45s; }
