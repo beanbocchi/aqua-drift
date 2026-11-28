@@ -35,6 +35,8 @@ export function initAudio() {
     initSfx(ac);
     initMusic(ac);
     applyVolumes();
+    const chime = () => { if (ac.state === 'running') raw.startup(); else setTimeout(chime, 50); };
+    chime();
   }
   if (ac.state === 'suspended') ac.resume();
 }

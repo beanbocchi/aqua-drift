@@ -9,7 +9,7 @@ import { SIM_DT } from '../shared/run.js';
 import { initRenderer, resizeRenderer, draw } from './render/index.js';
 import { app, layers } from './render/stage.js';
 import { bindInput } from './input.js';
-import { bindUi, showOverlay, syncCssVars, updateHud, refreshMenu, runBoot, setSoundButtons } from './ui.js';
+import { bindUi, showOverlay, syncCssVars, updateHud, refreshMenu, runBoot, setSoundButtons, openSettings } from './ui.js';
 import { say } from './narrator.js';
 import { triggerEvent } from './events.js';
 import { applyPower } from './powers.js';
@@ -22,7 +22,7 @@ import { bindSession, updateSession, openMessenger, pendingRoomCode, netBeforeTi
 import { toast } from './toast.js';
 import { glassBurst } from './effects.js';
 import { bindScreensaver } from './screensaver.js';
-import { bindGadgets } from './gadgets.js';
+import { bindGadgets, bindDesktop } from './gadgets.js';
 import { bindDeadBar } from './deadbar.js';
 
 hooks.crash = crash;
@@ -52,6 +52,7 @@ bindFishPicker(handlers);
 bindDeadBar(handlers);
 bindScreensaver();
 bindGadgets();
+bindDesktop({ ...handlers, openSettings, toast });
 {
   const howto = document.getElementById('howto'), btn = document.getElementById('howtoBtn');
   const setHowto = (open) => { howto.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', String(open)); };

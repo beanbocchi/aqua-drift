@@ -224,6 +224,13 @@ export const sfx = {
     send(o.connect(f).connect(env(t, 0.04, last ? 0.8 : 0.22, 0.08)), { wet: 0.3 });
     o.start(t); vib.start(t); o.stop(t + 1); vib.stop(t + 1);
   })),
+  /** A soft logon swell the first time sound comes on. */
+  startup: wrap(() => {
+    pad(0, [mtof(62), mtof(66), mtof(69)], { vol: 0.05, a: 0.6, dur: 2.2, wet: 0.7 });
+    pad(0.5, [mtof(57), mtof(64), mtof(71)], { vol: 0.035, a: 0.8, dur: 2.4, wet: 0.7 });
+    [4, 6, 7, 9].forEach((n, i) => bell(0.25 + i * 0.22, note(n), { vol: 0.05, dur: 1.2, idx: 0.5, pan: -0.5 + i * 0.33, wet: 0.6, ech: 0.3 }));
+    wash(0, { dur: 1.6, a: 0.8, vol: 0.02, type: 'highpass', f0: 5000, wet: 0.6 });
+  }),
   signin: wrap(() => { bell(0, note(4), { vol: 0.07, dur: 0.5, idx: 0.5 }); bell(0.11, note(7), { vol: 0.07, dur: 0.7, idx: 0.5, ech: 0.3 }); }),
   nudge: wrap(() => [0, 0.18].forEach((d) => {
     const t = ac.currentTime + d;

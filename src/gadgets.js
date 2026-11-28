@@ -27,7 +27,8 @@ export function bindGadgets() {
   $('.w-temp').textContent = `${22 + ((Math.random() * 9) | 0)}°`;
   $('.w-place').textContent = place;
   $('.w-cond').textContent = cond;
-  let line = -1, cpu = 20, ram = 55, last = 0;
+  let line = (Math.random() * HEADLINES.length) | 0, cpu = 20, ram = 55, last = performance.now();
+  $('.gnews-line').textContent = HEADLINES[line];
   const tick = () => {
     if (G.state !== 'menu' || getComputedStyle(bar).display === 'none') return;
     const d = new Date();
@@ -52,4 +53,30 @@ export function bindGadgets() {
   };
   setInterval(tick, 1000);
   tick();
+}
+
+const BIN_LINES = ['The Recycle Bin is full of old pop-up ads.', 'Emptying… 3,402 cookies deleted. They were delicious.', 'Restored: one (1) slightly used scrollbar.', 'You cannot recycle a fish. Please stop.'];
+const IE_LINES = ['Internet Explorer cannot display the webpage. Have you tried swimming?', 'Your homepage has been changed to AquaSearch Toolbar™.', 'Downloading 56k of pure gloss… 3 hours remaining.'];
+
+/** Desktop icons: click selects, double-click (or tap on a selected icon) opens, like a real desktop. */
+export function bindDesktop(h) {
+  const box = document.getElementById('desktop');
+  const open = {
+    pc: () => h.openSettings(true),
+    bin: () => h.toast('Recycle Bin', pick(BIN_LINES), 'info', 4),
+    music: () => document.getElementById('musicFile').click(),
+    ie: () => h.toast('Internet Explorer', pick(IE_LINES), 'bad', 4),
+    fish: () => h.start(),
+  };
+  let sel = null;
+  const select = (b) => { if (sel) sel.classList.remove('sel'); sel = b; if (b) b.classList.add('sel'); };
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('.dicon');
+    if (!b) return;
+    if (sel === b && e.pointerType && e.pointerType !== 'mouse') { open[b.dataset.d](); return; }
+    select(b);
+  });
+  box.addEventListener('dblclick', (e) => { const b = e.target.closest('.dicon'); if (b) { select(b); open[b.dataset.d](); } });
+  box.addEventListener('keydown', (e) => { const b = e.target.closest('.dicon'); if (b && e.key === 'Enter') { e.stopPropagation(); open[b.dataset.d](); } });
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#desktop')) select(null); });
 }
