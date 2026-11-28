@@ -1,9 +1,8 @@
-// One shared AudioContext for the synthesised SFX and the theme song.
-import { initMusic, updateMusic, setMusicVolume, setMuffled, playCustomFile } from './music.js';
+import { musicReady, initMusic, updateMusic, setMusicVolume, setMuffled, playCustomFile } from './music.js';
 import { initSfx, setSfxVolume, sfx } from './sfx.js';
 import { store } from './util.js';
 
-export { sfx };
+export { sfx, musicReady };
 
 const SFX_VOLUME = 0.6;
 const MUSIC_VOLUME = 0.32;
@@ -41,8 +40,8 @@ export function useOwnMusic(file) {
   return playCustomFile(file);
 }
 
-export function updateAudio(muffle) {
-  if (!ac || muted) return;
+export function updateAudio(muffle, track) {
+  if (!ac) return;
   setMuffled(muffle);
-  updateMusic();
+  updateMusic(track);
 }

@@ -68,11 +68,11 @@ points. Golden toilets warp you ahead. There are 20 achievements.
 
 ## Sound
 
-The theme song and every sound effect are synthesised live with the Web Audio
-API (glass FM bells, water bloops, splashes and soft pads in D major), so the
-game ships no audio files. **My music** on the menu plays any audio or video
-file from your computer instead of the theme. The file stays local and is never
-uploaded.
+Each zone has its own track from a Frutiger Aero mix (cut and preloaded from
+`assets/music/`), crossfading as you swim into the next zone. Sound effects are
+synthesised live with the Web Audio API (glass FM bells, water bloops, splashes).
+**My music** on the menu plays any audio or video file from your computer
+instead. The file stays local and is never uploaded.
 
 ## Develop
 

@@ -23,9 +23,18 @@ platform) is drawn live in code.
 
 ## Audio
 
-There are no audio files. The theme song and all sound effects are original and
-synthesised live in the browser with the Web Audio API (`src/music.js`,
-`src/sfx.js`).
+Sound effects are original and synthesised live with the Web Audio API
+(`src/sfx.js`). The music in `assets/music/` is cut from a fan-made Frutiger
+Aero playlist mix; every track belongs to its original composer and publisher:
+
+| File | Track |
+| --- | --- |
+| `menu.m4a` | Wii Shop Channel - Menu Banner Theme (Nintendo) |
+| `lagoon.m4a` | Aquatic Ambience - Donkey Kong Country (David Wise, Rare/Nintendo) |
+| `house.m4a` | Editing a Mii (Mii Maker) - Wii U (Nintendo) |
+| `hills.m4a` | Wii Fit Plaza (Nintendo) |
+| `aurora.m4a` | Lotus Waters - Yume 2kki OST |
+| `orbit.m4a` | Wii Forecast Channel - Globe (Night) (Nintendo) |
 
 ## Code
 

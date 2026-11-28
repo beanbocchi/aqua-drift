@@ -38,8 +38,10 @@ export function bindInput(h) {
     const v = toVirtual(e);
     G.pointer.x = v.x; G.pointer.y = v.y; G.pointer.seen = true; G.pointer.moved = true;
   });
+  const unlock = () => h.initAudio();
+  window.addEventListener('pointerdown', unlock, { capture: true });
+  window.addEventListener('keydown', unlock, { capture: true });
   canvas.addEventListener('pointerdown', (e) => {
-    h.initAudio();
     const v = toVirtual(e);
     G.pointer.x = v.x; G.pointer.y = v.y; G.pointer.seen = true;
     if (G.state !== 'play') return;

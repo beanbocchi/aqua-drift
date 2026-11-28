@@ -1,7 +1,7 @@
 import { G, hooks } from './state.js';
 import { V, canvas, resizeView, reportFrame, onViewChange } from './view.js';
 import { loadAssets } from './assets.js';
-import { initAudio, updateAudio, isMuted, useOwnMusic } from './audio.js';
+import { initAudio, updateAudio, isMuted, useOwnMusic, musicReady } from './audio.js';
 import { update, stroke } from './game.js';
 import { initRenderer, resizeRenderer, draw } from './render/index.js';
 import { app, layers } from './render/stage.js';
@@ -14,6 +14,7 @@ import {
   startGame, restartRun, crash, toMenu, togglePause, toggleMute, closeDialogs,
 } from './flow.js';
 import { clamp } from './util.js';
+import { ZONES } from './config.js';
 
 hooks.crash = crash;
 
@@ -39,7 +40,7 @@ bindUi(handlers);
 setSoundButtons(isMuted());
 refreshMenu();
 
-const ready = Promise.all([loadAssets(), initRenderer(canvas).then(() => { rendererReady = true; }, (err) => {
+const ready = Promise.all([loadAssets(), musicReady(), initRenderer(canvas).then(() => { rendererReady = true; }, (err) => {
   document.getElementById('bootLine').textContent = 'Could not start WebGL: ' + err.message;
   throw err;
 })]);
@@ -50,6 +51,8 @@ skipBoot = runBoot(ready, () => {
   say('menu');
 });
 
+const musicTrack = () => (!G.level || G.state === 'menu' || G.state === 'boot' ? 'menu' : ZONES[G.zoneIdx % ZONES.length].key);
+
 // ---------- Loop ----------
 let last = performance.now();
 function frame(now) {
@@ -58,7 +61,7 @@ function frame(now) {
   last = now;
   reportFrame(raw);
   if (G.state !== 'paused') update(dt);
-  updateAudio(G.state === 'paused' || G.state === 'crashed');
+  updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack());
   if (G.state === 'play') updateHud();
   if (rendererReady) draw();
   requestAnimationFrame(frame);
