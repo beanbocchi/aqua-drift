@@ -3,7 +3,7 @@ import {
   ACHIEVEMENTS, POWER, ZONES, ZONE_LEN, TAGLINES, PAUSE_LINES, SOLUTIONS, BOOT_LINES,
   TRACK_Y, VH, TOOLBAR_H,
 } from './config.js';
-import { G } from './state.js';
+import { G, hooks } from './state.js';
 import { V } from './view.js';
 import { comboMult } from './scoring.js';
 import { zoneAt } from './level.js';
@@ -27,6 +27,7 @@ export function show(el, on) { el.classList.toggle('hidden', !on); }
 /** Show one overlay (or none) and the HUD when a run is on screen. */
 export function showOverlay(name) {
   for (const k of OVERLAYS) show(ui[k], k === name);
+  document.body.classList.toggle('flip3d', name === 'pause');
   show(ui.hud, G.state === 'play' || G.state === 'paused' || G.state === 'crashed');
 }
 
@@ -197,12 +198,25 @@ export function runBoot(ready, done) {
 }
 
 // ---------- Wiring ----------
+function zoneBanner(zone) {
+  const el = $('zoneBanner');
+  el.querySelector('b').textContent = zone.name;
+  el.querySelector('span').textContent = zone.hint;
+  el.classList.add('hidden');
+  void el.offsetWidth;
+  el.classList.remove('hidden');
+  clearTimeout(zoneBanner.t);
+  zoneBanner.t = setTimeout(() => el.classList.add('hidden'), 3700);
+}
+
 export function bindUi(h) {
+  hooks.zone = zoneBanner;
   ui.playBtn.addEventListener('click', h.start);
   $('achBtn').addEventListener('click', () => openAchievements(true));
   $('achClose').addEventListener('click', () => openAchievements(false));
   $('achOk').addEventListener('click', () => openAchievements(false));
   $('resumeBtn').addEventListener('click', h.togglePause);
+  ui.pause.addEventListener('click', (e) => { if (e.target === ui.pause) h.togglePause(); });
   $('pauseMenuBtn').addEventListener('click', h.toMenu);
   ui.restartBtn.addEventListener('click', h.restart);
   $('restoreBtn').addEventListener('click', h.restore);

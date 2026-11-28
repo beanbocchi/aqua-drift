@@ -335,3 +335,27 @@ body[data-role="win"] #touchPad { display: none; }
 .toast.balloon.out { animation: toast-out 0.35s forwards; }
 .toast.balloon .toast-ico { background: none; box-shadow: none; font-size: 17px; line-height: 20px; text-align: center; }
 .toast.balloon .toast-ico::before { content: '🏆'; }
+
+/* Chrome zone title with a Vista floor reflection */
+#zoneBanner {
+  position: absolute; left: 50%; top: 17%; transform: translateX(-50%);
+  display: grid; justify-items: center; gap: 2px; text-align: center; pointer-events: none; width: max-content; max-width: 92vw;
+  animation: zone-in 3.6s ease forwards;
+}
+#zoneBanner.hidden { display: none; }
+#zoneBanner small { font-size: 15px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; color: #eafcff; text-shadow: 0 1px 3px rgba(0, 50, 100, 0.7); }
+#zoneBanner b {
+  font-size: clamp(34px, 5.4vw, 60px); font-weight: 900; letter-spacing: -0.01em; line-height: 1.05;
+  background: linear-gradient(180deg, #ffffff 0%, #eef6fb 38%, #9fb4c4 50%, #dfeaf2 62%, #ffffff 78%, #b9cad6 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0, 50, 100, 0.55)) drop-shadow(0 0 16px rgba(150, 230, 255, 0.85));
+  -webkit-box-reflect: below -6px linear-gradient(transparent 45%, rgba(255, 255, 255, 0.35));
+}
+#zoneBanner span { margin-top: 28px; font-size: 16px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0, 50, 100, 0.8); }
+@keyframes zone-in {
+  0% { opacity: 0; transform: translateX(-50%) scale(1.25); filter: blur(6px); }
+  12% { opacity: 1; transform: translateX(-50%) scale(1); filter: none; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+}
+@media (max-height: 520px) { #zoneBanner { top: 12%; scale: 0.7; } }

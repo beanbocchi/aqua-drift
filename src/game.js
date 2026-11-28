@@ -181,9 +181,7 @@ function updateAmbient(dt) {
 function enterZone(z) {
   const zone = zoneByIdx(z);
   sfx.zone();
-  addText(V.VW / 2, 150, 'Now entering', '#e6fbff', 22, true);
-  addText(V.VW / 2, 190, zone.name, '#ffffff', 44, true);
-  addText(V.VW / 2, 236, zone.hint, '#e6fbff', 22, true);
+  if (!G.replay) hooks.zone(zone);
   say(zone.key, { force: true, all: zone.key === 'house' });
   if (zone.key === 'house') unlock('house');
   if (zone.key === 'orbit') unlock('orbit');

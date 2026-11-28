@@ -138,3 +138,31 @@
 .ach-row.got .ach-orb { background: radial-gradient(circle at 35% 30%, #fff, #ffe27a 40%, #e09a00); box-shadow: 0 0 8px rgba(255, 200, 60, 0.7); }
 .ach-name { font-weight: 700; font-size: 13px; color: #1e3287; }
 .ach-desc { font-size: 12px; color: #5a7690; }
+
+/* Pause: Windows Flip 3D. The game tilts back into a stack of windows. */
+#game, #hud { transition: transform 0.5s cubic-bezier(.2, .8, .2, 1), box-shadow 0.5s; }
+body.flip3d { background: radial-gradient(ellipse at 30% 20%, #6fd6ff, #0a5aa0 55%, #062a5c); }
+body.flip3d #game, body.flip3d #hud { transform: perspective(1600px) translate3d(-12vw, 5vh, -140px) rotateY(28deg) scale(0.72); }
+body.flip3d #game { box-shadow: 0 30px 90px rgba(0, 20, 50, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.6); -webkit-box-reflect: below 6px linear-gradient(transparent 72%, rgba(255, 255, 255, 0.22)); }
+body.flip3d #pause { background: none; place-items: end end; padding: 0 5vw 9vh 0; cursor: pointer; }
+body.flip3d #pause .card { cursor: default; }
+#flipStack { position: fixed; inset: 0; pointer-events: none; display: none; }
+body.flip3d #flipStack { display: block; }
+.flip-win { position: absolute; left: 20vw; top: 20vh; width: 60vw; height: 60vh; opacity: 0.92; animation: flip-in 0.5s cubic-bezier(.2, .8, .2, 1) backwards; }
+.flip-win .win-body { height: calc(100% - 34px); overflow: hidden; }
+.flip-win:nth-child(3) { transform: perspective(1600px) translate3d(16vw, -9vh, -520px) rotateY(28deg) scale(0.74); }
+.flip-win:nth-child(2) { transform: perspective(1600px) translate3d(30vw, -17vh, -900px) rotateY(28deg) scale(0.74); animation-delay: 0.05s; }
+.flip-win:nth-child(1) { transform: perspective(1600px) translate3d(44vw, -25vh, -1280px) rotateY(28deg) scale(0.74); animation-delay: 0.1s; }
+@keyframes flip-in { from { opacity: 0; translate: 0 0 -300px; } }
+.flip-msn { font-size: 18px; line-height: 1.6; color: #1e3287; }
+.flip-msn p { margin: 4px 0 4px 12px; }
+.flip-pad { font: 20px/1.5 "Lucida Console", Consolas, monospace; color: #111; }
+.flip-wmp { background: linear-gradient(#0b1a2e, #000) !important; display: flex; align-items: flex-end; gap: 2%; padding: 6% 8% 14% !important; position: relative; }
+.flip-wmp i { flex: 1; border-radius: 4px 4px 0 0; background: linear-gradient(#bff4ff, #2fb8ee 50%, #0a4a9a); animation: wmp 0.9s ease-in-out infinite alternate; height: 40%; }
+.flip-wmp i:nth-child(2n) { animation-duration: 0.7s; height: 70%; }
+.flip-wmp i:nth-child(3n) { animation-duration: 1.2s; height: 55%; }
+.flip-wmp p { position: absolute; left: 0; right: 0; bottom: 4%; margin: 0; text-align: center; color: #9fe6ff; font-size: 16px; }
+@keyframes wmp { to { transform: scaleY(0.35); } }
+.flip-wmp i { transform-origin: bottom; }
+@media (prefers-reduced-motion: reduce) { #game, #hud { transition: none; } .flip-wmp i { animation: none; } }
+body.flip3d #toasts, body.flip3d #narrator { opacity: 0; }

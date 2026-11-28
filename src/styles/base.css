@@ -70,3 +70,13 @@ body.nudging canvas, body.nudging #hud { animation: nudge 0.5s linear; }
   body.nudging canvas, body.nudging #hud { animation: none; }
   .card, .win, .toast { animation: none !important; }
 }
+
+/* A slow light sweep across every glass surface */
+.glass::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.42) 47%, rgba(255, 255, 255, 0.08) 53%, transparent 62%) no-repeat;
+  background-size: 260% 100%; background-position: 160% 0;
+  animation: sheen 11s ease-in-out infinite;
+}
+@keyframes sheen { 0%, 72% { background-position: 160% 0; } 88%, 100% { background-position: -60% 0; } }
+@media (prefers-reduced-motion: reduce) { .glass::after { display: none; } }
