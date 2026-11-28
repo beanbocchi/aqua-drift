@@ -6,8 +6,10 @@ const box = document.getElementById('toasts');
 export function toast(title, body, kind = 'info', dur = 3.8) {
   if (G.replay) return;
   const el = document.createElement('div');
-  el.className = 'toast ' + (kind === 'balloon' ? '' : 'glass ') + kind;
-  el.innerHTML = '<div class="toast-ico"></div><div class="toast-text"><div class="toast-title"></div><div class="toast-body"></div></div>' + (kind === 'balloon' ? '<i class="balloon-x" aria-hidden="true"></i>' : '');
+  el.className = 'toast ' + (kind === 'balloon' || kind === 'msn' ? '' : 'glass ') + kind;
+  el.innerHTML = kind === 'msn'
+    ? '<div class="msn-pop-title"><i class="msn-logo"></i>Aqua Messenger</div><div class="msn-pop-body"><i class="dp"></i><div class="toast-text"><div class="toast-title"></div><div class="toast-body"></div></div></div>'
+    : '<div class="toast-ico"></div><div class="toast-text"><div class="toast-title"></div><div class="toast-body"></div></div>' + (kind === 'balloon' ? '<i class="balloon-x" aria-hidden="true"></i>' : '');
   el.querySelector('.toast-title').textContent = title;
   el.querySelector('.toast-body').textContent = body;
   box.appendChild(el);
@@ -16,4 +18,5 @@ export function toast(title, body, kind = 'info', dur = 3.8) {
     el.classList.add('out');
     setTimeout(() => el.remove(), 400);
   }, dur * 1000);
+  return el;
 }

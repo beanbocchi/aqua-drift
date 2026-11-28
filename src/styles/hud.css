@@ -359,3 +359,18 @@ body[data-role="win"] #touchPad { display: none; }
   100% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
 }
 @media (max-height: 520px) { #zoneBanner { top: 12%; scale: 0.7; } }
+
+/* MSN Messenger sign-in alert */
+.toast.msn {
+  display: block; padding: 0; border-radius: 6px; overflow: hidden;
+  background: linear-gradient(#ffffff, #eaf3fb); border: 1px solid #7a9cc0;
+  box-shadow: 0 6px 18px rgba(0, 30, 70, 0.35); animation: msn-up 0.45s cubic-bezier(.2, .9, .3, 1.1);
+}
+.toast.msn.out { animation: toast-out 0.35s forwards; }
+@keyframes msn-up { from { transform: translateY(60px); opacity: 0; } to { transform: none; opacity: 1; } }
+.msn-pop-title { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: 12px; font-weight: 600; color: #fff; background: linear-gradient(#6cb2ec, #2a7fd0); text-shadow: 0 1px 1px rgba(0, 40, 90, 0.6); }
+.msn-pop-title .msn-logo { width: 14px; height: 14px; }
+.msn-pop-body { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.msn-pop-body .dp { width: 40px; height: 40px; flex: none; }
+.toast.msn .toast-title { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: #1e3287; }
+.toast.msn .toast-body { font-size: 13px; font-weight: 400; color: #333; }

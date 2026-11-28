@@ -224,6 +224,7 @@ export const sfx = {
     send(o.connect(f).connect(env(t, 0.04, last ? 0.8 : 0.22, 0.08)), { wet: 0.3 });
     o.start(t); vib.start(t); o.stop(t + 1); vib.stop(t + 1);
   })),
+  signin: wrap(() => { bell(0, note(4), { vol: 0.07, dur: 0.5, idx: 0.5 }); bell(0.11, note(7), { vol: 0.07, dur: 0.7, idx: 0.5, ech: 0.3 }); }),
   nudge: wrap(() => [0, 0.18].forEach((d) => {
     const t = ac.currentTime + d;
     const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = 82;

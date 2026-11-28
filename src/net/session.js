@@ -270,9 +270,29 @@ function onKo(m) {
 
 const others = (s) => [...s.players].filter(([id]) => !room || id !== room.sessionId);
 
+let seaSeen = null, msnAt = 0;
+/** MSN-style "has just signed in" when someone dives into the open sea. */
+function seaArrivals(s) {
+  const ids = new Set(s.players.keys());
+  if (seaSeen) {
+    for (const id of ids) {
+      if (seaSeen.has(id) || id === room.sessionId) continue;
+      const p = s.players.get(id);
+      if (!p || !p.name || performance.now() - msnAt < 4000) continue;
+      msnAt = performance.now();
+      const el = toast(p.name, 'has just signed in.', 'msn', 4.5);
+      if (el) setDp(el.querySelector('.dp'), p.avatar);
+      sfx.signin();
+    }
+  }
+  seaSeen = ids;
+}
+
 function onState(s) {
   if (!room) return;
   const me = s.players.get(room.sessionId);
+  if (s.mode === 'sea') seaArrivals(s);
+  else seaSeen = null;
   if (s.phase !== lastPhase) {
     const prev = lastPhase;
     lastPhase = s.phase;
