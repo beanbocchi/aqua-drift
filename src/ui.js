@@ -52,7 +52,7 @@ export function updateHud() {
   const metres = Math.max(0, Math.floor(G.runDistance / 10));
   const prog = (Math.max(0, G.camX) % ZONE_LEN) / ZONE_LEN;
   const mult = comboMult();
-  const zone = ZONES[zoneAt(G.camX)].name;
+  const zone = zoneAt(G.camX).name;
   const key = `${G.score}|${metres}|${Math.round(prog * 200)}|${mult}|${zone}`;
   ui.hud.classList.toggle('tb', G.fx.toolbar > 0);
   ui.hud.classList.toggle('launched', !!(G.fishes[0] && G.fishes[0].launched));
@@ -143,13 +143,16 @@ export function freshPauseLine() { ui.pauseLine.textContent = pick(PAUSE_LINES);
 
 // ---------- Crash dialog ----------
 let solutionI = 0;
-export function fillCrash({ title, msg, metres, score, best, isBest }) {
+export function fillCrash({ title, msg, metres, score, best, isBest, checkpoint }) {
   $('crashTitle').textContent = title;
   $('crashMsg').textContent = msg;
   $('crashDist').textContent = metres.toLocaleString('en-US') + ' m';
   $('crashScore').textContent = score.toLocaleString('en-US');
   $('crashBest').textContent = best.toLocaleString('en-US');
   show($('crashNewBest'), isBest);
+  const rb = $('restoreBtn');
+  rb.hidden = !checkpoint;
+  if (checkpoint) rb.textContent = `System Restore to ${checkpoint.name} (keep ${checkpoint.score.toLocaleString('en-US')} pts)`;
   $('crashTip').textContent = '';
   ui.solutionBtn.textContent = 'Check online for a solution';
   solutionI = 0;
@@ -220,6 +223,7 @@ export function bindUi(h) {
   $('resumeBtn').addEventListener('click', h.togglePause);
   $('pauseMenuBtn').addEventListener('click', h.toMenu);
   ui.restartBtn.addEventListener('click', h.restart);
+  $('restoreBtn').addEventListener('click', h.restore);
   $('crashX').addEventListener('click', h.toMenu);
   ui.solutionBtn.addEventListener('click', checkSolution);
   ui.mute.addEventListener('click', h.toggleMute);

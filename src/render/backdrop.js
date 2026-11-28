@@ -4,6 +4,7 @@ import { G } from '../state.js';
 import { V } from '../view.js';
 import { img } from '../assets.js';
 import { rng32, smooth, clamp, TAU } from '../util.js';
+import { zoneByIdx } from '../level.js';
 import { layers } from './stage.js';
 import { baked, bakeTexture } from './bake.js';
 import * as art from './art.js';
@@ -254,8 +255,8 @@ function orbit(W, H) {
 const BUILD = { lagoon, house, hills, aurora, orbit };
 const scenes = new Map();
 
-function scene(i) {
-  const key = ZONES[mod(i, ZONES.length)].key;
+function scene(i, inGame) {
+  const key = (inGame ? zoneByIdx(i) : ZONES[mod(i, ZONES.length)]).key;
   let s = scenes.get(key);
   if (!s) {
     s = BUILD[key](V.W, V.H);
@@ -280,7 +281,8 @@ export function zoneBlend() {
 export function syncBackdrop() {
   const cam = (G.level && G.state !== 'menu' ? G.camX : G.t * 40) * V.S;
   const { base, blend } = zoneBlend();
-  const a = scene(base), b = blend > 0.001 ? scene(base + 1) : null;
+  const inGame = !!G.level && G.state !== 'menu' && G.state !== 'boot';
+  const a = scene(base, inGame), b = blend > 0.001 ? scene(base + 1, inGame) : null;
   for (const s of scenes.values()) s.root.visible = s === a || s === b;
   a.root.alpha = 1;
   a.update(cam, G.t);

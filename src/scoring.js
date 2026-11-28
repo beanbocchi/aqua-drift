@@ -9,12 +9,12 @@ import { unlock, stats } from './achievements.js';
 import { say } from './narrator.js';
 
 export const comboTime = () => Math.max(1.5, COMBO_TIME - G.zoneIdx * 0.3);
-export const addAir = (a) => { G.air = Math.min(1, G.air + a); };
+export const addAir = (a) => { G.air = Math.min(1, G.air + (a > 0 ? a * (G.mod.airGain || 1) : a)); };
 
 export const comboMult = () => Math.min(8, 1 + Math.floor(G.combo / 3));
 
 export function addScore(base) {
-  const p = base * comboMult();
+  const p = Math.round(base * comboMult() * (G.mod.score || 1));
   G.score += p;
   return p;
 }
@@ -35,12 +35,13 @@ function bumpCombo() {
  * with every hit; the last one shatters that pillar segment for real.
  */
 export function crackPillar(o, px, py, oy) {
-  if (o.hp == null) o.hp = PILLAR_HP;
+  const maxHp = G.mod.pillarHp || PILLAR_HP;
+  if (o.hp == null) o.hp = maxHp;
   o.hp--; o.flash = 1;
   // Impacts land on the edge; move them inside so the web shows.
   const ix = Math.min(Math.max(px - o.x, 8), o.w - 8);
   (o.cracks || (o.cracks = [])).push({ x: ix, y: py - oy, seed: (Math.random() * 1e9) | 0 });
-  const dmg = PILLAR_HP - o.hp;
+  const dmg = Math.round((maxHp - o.hp) * PILLAR_HP / maxHp);
   if (o.hp > 0) {
     addScore(15);
     sfx.crack(dmg);

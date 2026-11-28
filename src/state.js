@@ -6,9 +6,12 @@ export const freshFx = () => ({ wide: 0, slow: 0, shield: 0, magnet: 0, pierce: 
 
 export const G = {
   state: 'boot',              // boot | menu | play | paused | crashed
-  mode: 'solo',               // solo | duel
-  duelHold: 0,                // duel countdown before the auto-launch
-  ghost: null,                // the duel opponent's fish
+  mode: 'solo',               // solo | duel | royale | coop
+  duelHold: 0,                // online countdown before the auto-launch
+  ghosts: [],                 // other players' fish
+  spectate: false,            // co-op: crashed, waiting for a restore
+  storm: 1,
+  net: { cam: 0, v: 0, at: 0, cleared: -1, boss: { active: false, hp: 0, maxHp: 0, target: 1 } },
   t: 0,                       // real time
   wt: 0,                      // world time (slowed by Aero Peek)
   score: 0,
@@ -33,6 +36,11 @@ export const G = {
   flood: { t: 0, h: 0 },      // flood troll: time left, current height
   eventT: 15,
   zoneIdx: 0,
+  zoneOrder: [0, 1, 2, 3, 4],
+  seed: 0,
+  checkpoint: null,
+  restores: 0,
+  mod: {},
   air: 1,
   airWarn: 0,
   wind: 0,
@@ -48,4 +56,4 @@ export const G = {
 export const primary = () => G.fishes[0] || null;
 
 /** Late-bound callbacks so game logic never imports the flow/UI layer. */
-export const hooks = { crash() {}, duelCrash() {} };
+export const hooks = { crash() {}, duelCrash() {}, bossHit() {} };

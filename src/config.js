@@ -11,9 +11,7 @@ export const FISH_R = 33;
 export const BASE_SPEED = 430;
 export const MAX_SPEED_BONUS = 170;
 export const MAX_FISH = 5;
-export const SCROLL_START = 80;        // auto-scroll speed at the start of a run (px/s)
-export const SCROLL_MAX = 300;         // auto-scroll speed cap
-export const ZONE_SCROLL = 30;         // extra scroll speed per zone cleared
+export { SCROLL_START, SCROLL_MAX, ZONE_SCROLL, ZONE_LEN } from '../shared/run.js';
 export const AIR_DRAIN = 1 / 32;       // bubble air lost per second in the first zone
 export const AIR_DRAIN_STEP = 0.16;    // drain grows this much per zone
 export const AIR_GAIN = { pearl: 0.15, butterfly: 0.4, gate: 0.05, brick: 0.035, popup: 0.08, pillar: 0.1, bossHit: 0.12 };
@@ -27,8 +25,9 @@ export const PILLAR_W = 62;
 export const PILLAR_HP = 5;            // bounces before a pillar segment shatters
 export const TOP_MARGIN = 72;
 export const TOOLBAR_H = 46;
-export const ZONE_LEN = 4000;          // world px per zone (400 m)
 export const FLOOD_H = 230;            // how far the flood rises above the floor
+
+export { MODS } from '../shared/run.js';
 
 export const BRICK_COLORS = ['#25c4f5', '#8fe04a', '#3f8cff', '#22d6b4', '#ffb43d', '#6fe0ff'];
 export const PLASTIC_COLORS = ['#ff3355', '#2f7bff', '#ff5fae', '#1fbf5a', '#ff3355'];

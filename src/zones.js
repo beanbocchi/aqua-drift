@@ -1,4 +1,5 @@
-import { ZONES, AIR_DRAIN, AIR_DRAIN_STEP } from './config.js';
+import { AIR_DRAIN, AIR_DRAIN_STEP } from './config.js';
+import { zoneByIdx } from './level.js';
 import { G, hooks } from './state.js';
 import { V } from './view.js';
 import { addText } from './effects.js';
@@ -6,12 +7,12 @@ import { sfx } from './audio.js';
 import { say } from './narrator.js';
 import { lerp, rand } from './util.js';
 
-export const zoneKey = () => ZONES[G.zoneIdx % ZONES.length].key;
+export const zoneKey = () => zoneByIdx(G.zoneIdx).key;
 
 export const freshZoneState = () => ({ air: 1, airWarn: 0, wind: 0, gust: { phase: 'calm', t: 4, dir: 1 } });
 
 export function updateAir(dt) {
-  G.air -= AIR_DRAIN * (1 + G.zoneIdx * AIR_DRAIN_STEP) * dt;
+  G.air -= AIR_DRAIN * (1 + G.zoneIdx * AIR_DRAIN_STEP) * (G.mod.drain || 1) * dt;
   if (G.air < 0.25 && (G.airWarn -= dt) <= 0) {
     G.airWarn = 1.1;
     sfx.airLow();

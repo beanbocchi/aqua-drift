@@ -35,6 +35,9 @@
         <div class="bar"><div id="oppAir" class="fill air"></div></div>
       </div>
     </div>
+    <div class="glass panel roster" id="roster"></div>
+    <div class="feed" id="feed" aria-live="polite"></div>
+    <div class="spectate hidden" id="spectate"></div>
     <div class="glass panel trolls" id="trollBar"></div>
   </div>
   <div id="countdown" class="hidden"></div>
@@ -69,6 +72,7 @@
             <div class="msn-dps" id="msnDps" role="radiogroup" aria-label="Display picture"></div>
           </div>
         </div>
+        <div class="msn-modes" id="msnModes" role="radiogroup" aria-label="Game mode"></div>
         <div class="msn-actions">
           <button class="win-btn primary" id="msnQuick">Quick match</button>
           <button class="win-btn" id="msnCreate">Create private room</button>
@@ -80,6 +84,7 @@
           <span>Room <b id="msnCodeLabel"></b></span>
           <button class="win-btn tiny" id="msnCopy">Copy invite link</button>
         </div>
+        <div class="msn-info" id="msnInfo"></div>
         <div class="msn-result" id="msnResult"></div>
         <div class="msn-contacts" id="msnContacts"></div>
         <div class="msn-log" id="msnLog" aria-live="polite"></div>
@@ -103,7 +108,7 @@
     <p class="tag" id="tagline">Now with 200% more gloss</p>
     <div class="menu-actions">
       <button class="aero-btn" id="playBtn"><span>Play</span></button>
-      <button class="glass pill-btn" id="duelBtn">Multiplayer 1v1</button>
+      <button class="glass pill-btn" id="duelBtn">Multiplayer</button>
       <button class="glass pill-btn" id="achBtn">Achievements <b id="achCount">0/0</b></button>
       <label class="glass pill-btn" title="Play an audio or video file from your computer instead of the built-in theme">My music<input type="file" id="musicFile" accept="audio/*,video/mp4,video/webm" hidden></label>
     </div>
@@ -112,7 +117,7 @@
       <div><b>Click / Space</b> to <b>launch</b>, then keep the bubble up with the scrollbar. Grab <b>pearls</b> for air and break things back-to-back for a <b>combo</b></div>
       <div>Catch falling <b>capsules</b> with the scrollbar. Avoid the ones that say <b class="bad">FREE!!</b></div>
       <div>Hit a pop-up's red <b>X</b> to close it instantly · touch the <b>golden toilet</b> to warp</div>
-      <div><b>P</b> pause · <b>M</b> sound · in 1v1, <b>1–5</b> troll your opponent</div>
+      <div><b>P</b> pause · <b>M</b> sound · online, <b>1–5</b> troll and <b>T</b> picks who to troll</div>
     </div>
     <p class="best">Best: <span id="bestMenu">0</span></p>
     <p class="thanks">Special thanks to Đậu Văn Đăng Khoa for supporting me with his toilet</p>
@@ -150,6 +155,7 @@
       <p id="crashTip" class="tip"></p>
       <div class="win-actions">
         <button class="win-btn" id="solutionBtn">Check online for a solution</button>
+        <button class="win-btn" id="restoreBtn" hidden>System Restore</button>
         <button class="win-btn primary" id="restartBtn">Restart fish</button>
       </div>
     </div>

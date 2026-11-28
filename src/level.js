@@ -13,7 +13,18 @@ export function offY(o) { return o.mov ? Math.sin(G.wt * o.mov.spd + o.mov.ph) *
 /** The red close button on a pop-up window's title bar. */
 export const popupClose = (o, oy) => ({ x: o.x + o.w - 40, y: oy + 4, w: 32, h: 18 });
 
-export const zoneAt = (x) => Math.floor(Math.max(0, x) / ZONE_LEN) % ZONES.length;
+export const zoneByIdx = (i) => ZONES[G.zoneOrder[((i % ZONES.length) + ZONES.length) % ZONES.length]];
+export const zoneAt = (x) => zoneByIdx(Math.floor(Math.max(0, x) / ZONE_LEN));
+
+export function shuffleZones(seed) {
+  const r = rng32(seed ^ 0x5eed);
+  const rest = ZONES.map((_, i) => i).slice(1);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = (r() * (i + 1)) | 0;
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [0, ...rest];
+}
 
 function addPickup(level, x, y, mov = null) {
   const base = { x, y, mov, taken: false, ph: level.rng() * TAU };
@@ -24,7 +35,7 @@ function addPickup(level, x, y, mov = null) {
 
 function addBrick(level, x, y, w, h, hp, mov) {
   const r = level.rng;
-  const plastic = ZONES[zoneAt(x)].key === 'house';
+  const plastic = zoneAt(x).key === 'house';
   const colors = plastic ? PLASTIC_COLORS : BRICK_COLORS;
   level.obs.push({
     type: 'brick', x, y, w, h, hp, maxHp: hp, mov, flash: 0, seed: r() * 1000,
@@ -110,6 +121,6 @@ export function buildLevel(seed = 7932) {
 
 /** Maybe drop a falling power-up capsule from a broken obstacle. */
 export function spawnCapsule(x, y, chance) {
-  if (!G.level || Math.random() > chance) return;
+  if (!G.level || Math.random() > chance * (G.mod.capsules || 1)) return;
   G.level.capsules.push({ x, y, kind: pickWeighted(CAPSULE_POOL), r: 17, ph: Math.random() * TAU, dx: x });
 }

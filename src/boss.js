@@ -1,13 +1,14 @@
 import { VH, ZONE_LEN, ZONES, PADDLE_Y, AIR_GAIN } from './config.js';
-import { G } from './state.js';
+import { G, hooks } from './state.js';
 import { V } from './view.js';
 import { addScore, addAir } from './scoring.js';
-import { spawnCapsule } from './level.js';
+import { spawnCapsule, zoneByIdx } from './level.js';
 import { burst, addText } from './effects.js';
 import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
 import { say } from './narrator.js';
 import { rand } from './util.js';
+import { bossGate } from '../shared/run.js';
 
 export const BOSS_W = 440, BOSS_H = 230, BTN_W = 112, BTN_H = 34;
 const TOP = 140, ENTER = 1.2;
@@ -15,13 +16,37 @@ const TOP = 140, ENTER = 1.2;
 export const btnX = (i) => (BOSS_W - 3 * BTN_W - 32) / 2 + i * (BTN_W + 16);
 export const BTN_Y = BOSS_H - BTN_H - 14;
 
-export const bossStop = () => (G.bossCleared < G.zoneIdx ? (G.zoneIdx + 1) * ZONE_LEN - V.VW - 60 : Infinity);
+const coop = () => G.mode === 'coop';
+
+export const bossStop = () => (G.bossCleared < G.zoneIdx ? (coop() ? bossGate(G.zoneIdx) : (G.zoneIdx + 1) * ZONE_LEN - V.VW - 60) : Infinity);
+
+function syncNetBoss() {
+  const b = G.net.boss;
+  G.bossCleared = Math.max(G.bossCleared, G.net.cleared);
+  if (!b.active) {
+    if (G.boss) {
+      if (G.net.cleared >= G.boss.lvl) defeat(G.boss);
+      else { G.boss.dead = true; G.boss = null; G.bossOrbs = []; }
+    }
+    return false;
+  }
+  if (!G.boss) spawn();
+  Object.assign(G.boss, { hp: b.hp, maxHp: b.maxHp, target: b.target });
+  return true;
+}
+
+export function remoteBossHit(m) {
+  if (G.boss) G.boss.flash = 1;
+  G.shake = Math.max(G.shake, m.crit ? 6 : 3);
+  sfx.close();
+}
 
 function spawn() {
   const z = G.zoneIdx, hp = Math.min(18, 8 + z * 2);
-  const B = ZONES[z % ZONES.length].boss;
+  const zone = zoneByIdx(z);
+  const B = zone.boss;
   const o = {
-    type: 'boss', kind: z % ZONES.length, B, x: G.camX + V.VW / 2 - BOSS_W / 2, y: -BOSS_H, w: BOSS_W, h: BOSS_H,
+    type: 'boss', kind: zone.key, B, x: G.camX + V.VW / 2 - BOSS_W / 2, y: -BOSS_H, w: BOSS_W, h: BOSS_H,
     mov: null, flash: 0, hp, maxHp: hp, lvl: z, target: 1, t: 0, orbT: 2.5,
   };
   G.level.obs.push(o);
@@ -33,8 +58,10 @@ function spawn() {
 }
 
 export function updateBoss(dt) {
-  if (G.camX < bossStop() - 1) return;
-  if (!G.boss) spawn();
+  if (coop()) { if (!syncNetBoss()) return; } else {
+    if (G.camX < bossStop() - 1) return;
+    if (!G.boss) spawn();
+  }
   const o = G.boss;
   o.t += dt;
   o.flash = Math.max(0, o.flash - dt * 4);
@@ -79,7 +106,8 @@ export function hitBoss(o, c) {
   const i = [0, 1, 2].find((k) => c.cx >= o.x + btnX(k) - 8 && c.cx <= o.x + btnX(k) + BTN_W + 8);
   if (c.cy < c.oy + o.h - 2 || i === undefined) { sfx.ding(); return; }
   const crit = i === o.target;
-  o.hp = Math.max(0, o.hp - (crit ? 3 : 1));
+  if (coop()) hooks.bossHit(i);
+  else o.hp = Math.max(0, o.hp - (crit ? 3 : 1));
   o.flash = 1;
   addAir(crit ? AIR_GAIN.bossHit : AIR_GAIN.bossHit / 3);
   const pts = addScore(crit ? 300 : 100);
@@ -87,6 +115,7 @@ export function hitBoss(o, c) {
   burst(c.cx, c.cy, crit ? 26 : 12, ['#ffffff', '#cfefff', '#8fd8ff'], 'shard');
   sfx.close();
   G.shake = Math.max(G.shake, crit ? 9 : 5);
+  if (coop()) return;
   if (crit) {
     let n = i;
     while (n === i) n = (Math.random() * 3) | 0;
@@ -100,7 +129,7 @@ function defeat(o) {
   G.boss = null;
   G.bossOrbs = [];
   G.bossCleared = G.zoneIdx;
-  G.air = 1;
+  if (G.fishes.length) G.air = 1;
   const pts = addScore(1500);
   for (let k = 0; k < 8; k++) burst(o.x + rand(0, o.w), o.y + rand(0, o.h), 16, ['#ffffff', '#cfefff', '#8fd8ff', '#2a7bb0'], 'shard');
   addText(V.VW / 2, 230, `Problem solved! +${pts}`, '#d9ffb0', 40, true);

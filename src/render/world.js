@@ -301,7 +301,7 @@ const ghosts = new Binder(fishLayer, (f) => {
 }, (c, f) => {
   syncFish(c, f);
   if (c.parts.tag.text !== f.name) c.parts.tag.text = f.name;
-  c.alpha = f.alive ? 0.5 : 0.2;
+  c.alpha = 0.5;
 });
 
 const tex = {
@@ -397,7 +397,7 @@ export function syncWorld() {
     for (const b of lv.butterflies) if (!b.taken && b.x > x0 && b.x < x1) butterflies.bind(b);
     for (const c of lv.capsules) capsules.bind(c);
     for (const j of lv.jumpers) jumpers.bind(j);
-    if (G.ghost) ghosts.bind(G.ghost);
+    for (const g of G.ghosts) ghosts.bind(g);
     for (const f of G.fishes) fishes.bind(f);
     for (const tx of G.texts) if (!tx.screen) worldTexts.bind(tx);
   }

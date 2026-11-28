@@ -11,11 +11,11 @@ import { say } from './narrator.js';
 import { triggerEvent } from './events.js';
 import { applyPower } from './powers.js';
 import {
-  startGame, restartRun, crash, toMenu, togglePause, toggleMute, closeDialogs,
+  startGame, restartRun, restoreRun, crash, toMenu, togglePause, toggleMute, closeDialogs,
 } from './flow.js';
 import { clamp } from './util.js';
-import { ZONES } from './config.js';
-import { bindDuel, updateDuel, openMessenger, pendingRoomCode } from './net/duel.js';
+import { zoneByIdx } from './level.js';
+import { bindSession, updateSession, openMessenger, pendingRoomCode } from './net/session.js';
 
 hooks.crash = crash;
 
@@ -33,12 +33,12 @@ G.paddle.x = V.VW / 2 - G.paddle.w / 2;
 
 let skipBoot = () => {};
 const handlers = {
-  start: startGame, restart: restartRun, toMenu, togglePause, toggleMute,
+  start: startGame, restart: restartRun, restore: restoreRun, toMenu, togglePause, toggleMute,
   stroke, initAudio, useOwnMusic, closeDialogs, skipBoot: () => skipBoot(),
 };
 bindInput(handlers);
 bindUi(handlers);
-bindDuel();
+bindSession();
 setSoundButtons(isMuted());
 refreshMenu();
 
@@ -55,7 +55,7 @@ skipBoot = runBoot(ready, () => {
   say('menu');
 });
 
-const musicTrack = () => (!G.level || G.state === 'menu' || G.state === 'boot' ? 'menu' : ZONES[G.zoneIdx % ZONES.length].key);
+const musicTrack = () => (!G.level || G.state === 'menu' || G.state === 'boot' ? 'lagoon' : zoneByIdx(G.zoneIdx).key);
 
 // ---------- Loop ----------
 let last = performance.now();
@@ -67,7 +67,7 @@ function frame(now) {
   if (G.state !== 'paused') update(dt);
   updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack());
   if (G.state === 'play') updateHud();
-  updateDuel(dt);
+  updateSession(dt);
   if (rendererReady) draw();
   requestAnimationFrame(frame);
 }

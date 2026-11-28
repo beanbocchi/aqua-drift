@@ -80,23 +80,42 @@ points. Golden toilets warp you ahead. There are 21 achievements.
 
 ## Sound
 
-Each zone has its own track from a Frutiger Aero mix (cut and preloaded from
+The menu and the first zone play Aquatic Ambience, and each later zone has its own track from a Frutiger Aero mix (cut and preloaded from
 `assets/music/`), crossfading as you swim into the next zone. Sound effects are
 synthesised live with the Web Audio API (glass FM bells, water bloops, splashes).
 **My music** on the menu plays any audio or video file from your computer
 instead. The file stays local and is never uploaded.
 
-## Multiplayer 1v1
+## Multiplayer
 
-**Multiplayer 1v1** on the menu opens Aqua Messenger. Pick a display name and
-picture, then use Quick match, create a private room and share its 5-letter
-code or invite link, or join with a code. Chat, nudge, and press Ready.
+**Multiplayer** on the menu opens Aqua Messenger. Pick a display name, a
+picture and a mode, then use Quick match, create a private room and share its
+5-letter code or invite link, or join with a code (the first letter of a code
+says its mode: D, R or C). Chat, nudge, and press Ready. Quick Battle Royale
+rooms also start on their own 20 seconds after a second player arrives.
 
-Both players race the same course (same seed). The other fish swims beside
-you as a ghost, and the first bubble to crash or run out of air loses. Your
-score earns troll charges (one per 400 points, up to 5) to spend on keys 1–5:
+- **1v1**: both players race the same course (same seed) with the other fish
+  swimming beside you as a ghost. The first bubble to crash or run out of air
+  loses.
+- **Battle Royale** (2–16): everyone races the same course and trolls each
+  other. Press **T** to choose who your trolls hit: a random player, the
+  leader, whoever trolled you last (revenge), or the one lowest on air. If a
+  player crashes within 15 seconds of your troll, you get the KO and 2 extra
+  charges. Every 45 seconds a "bandwidth upgrade" makes everyone scroll 12%
+  faster. The last fish swimming wins; the rest are ranked by when they went
+  out.
+- **Co-op** (1–8): the team shares one camera and fights the zone bosses
+  together. A boss has more HP for every player, any player's hit counts, and
+  the glowing button is still a triple-damage critical. The team starts with 2
+  restores: a crashed player comes back after 6 seconds while restores last,
+  and closing a boss's dialog revives everyone and adds one more. The run ends
+  when nobody is left swimming, and a retry starts from the last cleared zone
+  instead of from scratch. Clearing all 5 zones wins.
 
-| Key | Troll | Cost | Effect on your opponent |
+Your score earns troll charges (one per 400 points, up to 5) to spend on keys
+1–5 in 1v1 and Battle Royale:
+
+| Key | Troll | Cost | Effect on your target |
 | --- | --- | --- | --- |
 | 1 | Nudge | 1 | Shakes their screen and shoves their scrollbar |
 | 2 | Wink | 2 | A giant winking smiley covers their screen |
@@ -105,8 +124,9 @@ score earns troll charges (one per 400 points, up to 5) to spend on keys 1–5:
 | 5 | mp3 Player | 3 | Their scrollbar shrinks |
 
 The server is [Colyseus](https://colyseus.io) 0.18 (`server/`). It is
-authoritative over rooms, the countdown, charges, trolls and results; each
-client simulates its own run and reports position and score. A dropped player
+authoritative over rooms, the countdown, charges, trolls, KOs and results, and
+in co-op also over the camera, the boss's HP and restores. Each client
+simulates its own fish and reports position and score. A dropped player
 has 20 seconds to reconnect before the round is forfeited.
 
 ### Hosting

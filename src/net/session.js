@@ -1,0 +1,657 @@
+import { Client } from '@colyseus/sdk';
+import {
+  TROLLS, TARGETS, trollById, MAX_CHARGES, NAME_MAX, CODE_LEN, CODE_CHARS, AVATARS, DEFAULT_PORT, PUBLIC_SERVER,
+  MODES, modeByLetter, KO_CHARGES,
+} from '../../shared/duel.js';
+import { ZONE_COUNT } from '../../shared/run.js';
+import { FISH_R } from '../config.js';
+import { G, hooks } from '../state.js';
+import { V } from '../view.js';
+import { startNetRun, stopNetRun, respawnNet, toMenu } from '../flow.js';
+import { remoteBossHit } from '../boss.js';
+import { showOverlay } from '../ui.js';
+import { addText } from '../effects.js';
+import { toast } from '../toast.js';
+import { applyTroll, clearTrolls, fileOpen, declineFile } from './trolls.js';
+import { initAudio, sfx } from '../audio.js';
+import { store } from '../util.js';
+
+const $ = (id) => document.getElementById(id);
+const win = document.querySelector('.msn');
+const hud = $('duelHud');
+const countdown = $('countdown');
+const log = $('msnLog');
+const feed = $('feed');
+
+const MODE_INFO = {
+  duel: 'Race one friend. Troll them MSN-style.',
+  royale: 'Up to 16 fish. Troll, KO, be the last one swimming.',
+  coop: 'Up to 8. Clear zones and close error dialogs together.',
+};
+
+const profile = {
+  name: store.get('aquaDrift.name', ''),
+  avatar: store.get('aquaDrift.avatar', (Math.random() * AVATARS) | 0),
+  mode: MODES[store.get('aquaDrift.mode', 'duel')] ? store.get('aquaDrift.mode', 'duel') : 'duel',
+};
+let client = null, room = null, leaving = false, busy = false;
+let lastPhase = '', sendT = 0, goT = 0, rosterT = 0, wasAlive = true, koBy = '';
+const ghostMap = new Map();
+
+export function serverUrl() {
+  const q = new URLSearchParams(location.search).get('server');
+  if (q) return q;
+  const { protocol, hostname, port } = location;
+  if (protocol === 'file:') return `http://localhost:${DEFAULT_PORT}`;
+  if (port === String(DEFAULT_PORT)) return location.origin;
+  if (hostname === 'localhost' || hostname === '127.0.0.1') return `${protocol}//${hostname}:${DEFAULT_PORT}`;
+  if (protocol === 'https:' && PUBLIC_SERVER.startsWith('http:')) return null;
+  return PUBLIC_SERVER;
+}
+
+const fishUrl = `url('${new URL('assets/fish.png', document.baseURI).href}')`;
+function setDp(node, a) {
+  node.dataset.a = a;
+  node.style.setProperty('--fish', fishUrl);
+}
+
+function status(text, ok = false) {
+  const s = $('msnStatus');
+  s.textContent = text;
+  s.classList.toggle('ok', ok);
+}
+
+const setView = (v) => { win.dataset.view = v; };
+const roomMode = () => (room && room.state.mode) || profile.mode;
+const online = () => G.mode !== 'solo';
+const fmt = (n) => n.toLocaleString('en-US');
+const metres = (d) => `${Math.floor(d / 10)} m`;
+
+function newCode(mode) {
+  let c = MODES[mode].letter;
+  while (c.length < CODE_LEN) c += CODE_CHARS[(Math.random() * CODE_CHARS.length) | 0];
+  return c;
+}
+
+function saveProfile() {
+  profile.name = $('msnName').value.trim().slice(0, NAME_MAX);
+  store.set('aquaDrift.name', profile.name);
+  store.set('aquaDrift.avatar', profile.avatar);
+}
+
+function renderDps() {
+  const box = $('msnDps');
+  box.innerHTML = '';
+  for (let a = 0; a < AVATARS; a++) {
+    const d = document.createElement('button');
+    d.className = 'dp';
+    d.type = 'button';
+    d.setAttribute('role', 'radio');
+    d.setAttribute('aria-label', `Display picture ${a + 1}`);
+    d.setAttribute('aria-checked', String(a === profile.avatar));
+    setDp(d, a);
+    d.addEventListener('click', () => { profile.avatar = a; store.set('aquaDrift.avatar', a); renderDps(); });
+    box.appendChild(d);
+  }
+  setDp($('msnMyDp'), profile.avatar);
+}
+
+function renderModes() {
+  const box = $('msnModes');
+  box.innerHTML = '';
+  for (const [k, m] of Object.entries(MODES)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'msn-mode';
+    b.dataset.mode = k;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(k === profile.mode));
+    b.innerHTML = '<b></b><span></span>';
+    b.firstChild.textContent = m.label;
+    b.lastChild.textContent = MODE_INFO[k];
+    b.addEventListener('click', () => { profile.mode = k; store.set('aquaDrift.mode', k); renderModes(); });
+    box.appendChild(b);
+  }
+}
+
+export function openMessenger(code = '') {
+  initAudio();
+  if (room) { showOverlay('msn'); renderRoom(room.state); return; }
+  setView('signin');
+  $('msnName').value = profile.name;
+  $('msnCode').value = code;
+  renderDps();
+  renderModes();
+  showOverlay('msn');
+  if (!serverUrl()) {
+    $('msnStatus').innerHTML = `Multiplayer runs on the Aqua Messenger server: <a href="${PUBLIC_SERVER}/" target="_blank" rel="noopener">open it here</a>.`;
+    return;
+  }
+  status('');
+  if (code) connect('join', code);
+  else $('msnName').focus();
+}
+
+const joinOpts = () => ({ name: profile.name || 'Guest', avatar: profile.avatar });
+
+async function connect(kind, code = '') {
+  const url = serverUrl();
+  if (busy || room || !url) return;
+  code = code.toUpperCase();
+  const mode = kind === 'join' ? modeByLetter(code[0]) : profile.mode;
+  if (!mode) { status('That room code does not exist.'); return; }
+  saveProfile();
+  busy = true;
+  status('Signing in…', true);
+  try {
+    client = client || new Client(url);
+    const name = MODES[mode].room;
+    if (kind === 'quick') room = await client.joinOrCreate(name, { ...joinOpts(), code: '' });
+    else if (kind === 'create') room = await client.create(name, { ...joinOpts(), code: newCode(mode) });
+    else room = await client.join(name, { ...joinOpts(), code });
+    bindRoom();
+    setView('room');
+    status('');
+  } catch (e) {
+    room = null;
+    status(kind === 'join' ? 'No room with that code, or it is already full or playing.' : `Could not reach the server (${e.message || e}).`);
+  }
+  busy = false;
+}
+
+async function moveTo({ roomId }) {
+  if (!room || busy) return;
+  busy = true;
+  leaving = true;
+  const old = room, name = MODES[old.state.mode].room;
+  room = null;
+  try { await old.leave(true); } catch { /* gone */ }
+  try {
+    room = await client.joinById(roomId, joinOpts());
+  } catch {
+    room = await client.joinOrCreate(name, { ...joinOpts(), code: '' }).catch(() => null);
+  }
+  busy = false;
+  if (room) { bindRoom(); renderRoom(room.state); } else endSession('Lost the match. Try Quick match again.');
+}
+
+function bindRoom() {
+  lastPhase = '';
+  leaving = false;
+  log.innerHTML = '';
+  feed.innerHTML = '';
+  room.onStateChange(onState);
+  room.onMessage('chat', logLine);
+  room.onMessage('countdown', startCountdown);
+  room.onMessage('trolled', (m) => { applyTroll(m.kind, m.from); if (G.mode === 'royale') feedLine(`${m.from} → you: ${trollById(m.kind).label}`, 'bad'); });
+  room.onMessage('trollSent', (m) => { fired(m.kind); if (G.mode === 'royale') feedLine(`You → ${m.to}: ${trollById(m.kind).label}`, 'me'); });
+  room.onMessage('trollDenied', () => sfx.wall());
+  room.onMessage('moveTo', moveTo);
+  room.onMessage('ko', onKo);
+  room.onMessage('storm', ({ storm }) => {
+    G.storm = storm;
+    toast('Bandwidth upgrade', `Everyone now scrolls at ${Math.round(storm * 100)}% speed`, 'bad');
+  });
+  room.onMessage('respawn', () => respawnNet());
+  room.onMessage('bossHit', remoteBossHit);
+  room.onMessage('bossDown', ({ by }) => { if (by !== profile.name) addText(V.VW / 2, 280, `${by} closed it!`, '#ffffff', 24, true); });
+  room.onDrop(() => status('Connection lost. Reconnecting…'));
+  room.onReconnect(() => status('Reconnected.', true));
+  room.onLeave(() => {
+    const was = leaving;
+    room = null;
+    if (!was) endSession('You were disconnected from the server.');
+  });
+}
+
+function logLine(m) {
+  const line = document.createElement('div');
+  if (m.system) {
+    line.className = 'line sys' + (/nudge/.test(m.text) ? ' nudge' : '');
+    line.textContent = m.text;
+  } else {
+    line.className = 'line' + (room && m.from === room.sessionId ? ' me' : '');
+    const b = document.createElement('b');
+    b.textContent = `${m.name} says: `;
+    line.append(b, m.text);
+    if (room && m.from !== room.sessionId) sfx.pearl();
+  }
+  log.appendChild(line);
+  while (log.children.length > 80) log.firstChild.remove();
+  log.scrollTop = log.scrollHeight;
+}
+
+function feedLine(text, kind = '') {
+  const d = document.createElement('div');
+  d.className = 'feed-line ' + kind;
+  d.textContent = text;
+  feed.prepend(d);
+  while (feed.children.length > 4) feed.lastChild.remove();
+  setTimeout(() => d.classList.add('out'), 4200);
+  setTimeout(() => d.remove(), 4700);
+}
+
+const SHORT = { air: 'ran out of air', crash: 'fell through', forfeit: 'signed out', afk: 'went AFK' };
+function onKo(m) {
+  const me = room && room.state.players.get(room.sessionId);
+  const mine = me && m.victim === me.name;
+  if (m.killer) {
+    feedLine(`${m.killer} KO'd ${m.victim} · #${m.place}`, m.killer === (me && me.name) ? 'me' : mine ? 'bad' : '');
+    if (mine) koBy = m.killer;
+    else if (me && m.killer === me.name) { sfx.combo(6); addText(V.VW / 2, 220, `KO! +${KO_CHARGES} charges`, '#fff2a0', 32, true); }
+  } else feedLine(`${m.victim} ${SHORT[m.reason] || 'crashed'} · #${m.place}`, mine ? 'bad' : '');
+}
+
+const others = (s) => [...s.players].filter(([id]) => !room || id !== room.sessionId);
+const opponentOf = (s) => others(s)[0] || [null, null];
+
+function onState(s) {
+  const me = s.players.get(room.sessionId);
+  if (s.phase !== lastPhase) {
+    const prev = lastPhase;
+    lastPhase = s.phase;
+    if (s.phase === 'over' && online()) {
+      stopNetRun();
+      clearTrolls();
+      setTimeout(() => { if (room && room.state.phase === 'over') showOverlay('msn'); }, 900);
+      const good = s.mode === 'coop' ? s.reason === 'clear' : s.winner === room.sessionId;
+      sfx[good ? 'combo' : 'error'](8);
+    }
+    if (s.phase === 'lobby' && prev && online() && G.state !== 'menu') showOverlay('msn');
+    if (s.phase === 'countdown') koBy = '';
+  }
+  if (s.mode === 'royale' && s.phase === 'play' && me) {
+    if (wasAlive && !me.alive && online()) setTimeout(() => { if (room && room.state.phase === 'play') showOverlay('msn'); }, 1400);
+    wasAlive = me.alive;
+  } else wasAlive = true;
+  if (s.mode === 'royale') G.storm = s.storm;
+  if (s.mode === 'coop') syncNet(s);
+  syncGhosts(s);
+  renderRoom(s);
+}
+
+function syncNet(s) {
+  const n = G.net;
+  if (n.cam !== s.cam || n.v !== s.scrollV) { n.cam = s.cam; n.v = s.scrollV; n.at = performance.now(); }
+  n.cleared = s.cleared;
+  Object.assign(n.boss, { active: s.boss.active, hp: s.boss.hp, maxHp: s.boss.maxHp, target: s.boss.target });
+}
+
+function syncGhosts(s) {
+  if (!online() || lastPhase !== 'play') {
+    if (lastPhase !== 'over') { ghostMap.clear(); G.ghosts = []; }
+    return;
+  }
+  const seen = new Set();
+  for (const [id, p] of others(s)) {
+    if (!p.alive || !p.connected) continue;
+    seen.add(id);
+    let g = ghostMap.get(id);
+    if (!g || Math.abs(g.x - p.x) > 1500) {
+      g = { x: p.x, y: p.y, vx: 0, vy: 0, r: FISH_R, scale: 1, sq: 0, launched: true, face: 1, tilt: 0 };
+      ghostMap.set(id, g);
+    }
+    Object.assign(g, { tx: p.x, ty: p.y, face: p.face, tilt: p.tilt, name: p.name, avatar: p.avatar });
+  }
+  for (const id of ghostMap.keys()) if (!seen.has(id)) ghostMap.delete(id);
+  G.ghosts = [...ghostMap.values()];
+}
+
+const REASONS = {
+  air: (n) => `${n} ran out of air.`,
+  crash: (n) => `${n} fell through the scrollbar.`,
+  forfeit: (n) => `${n} signed out.`,
+  afk: (n) => `${n} went AFK (tab in the background?).`,
+};
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+function standings(s) {
+  return [...s.players.values()].sort((a, b) => (a.place || 99) - (b.place || 99) || b.dist - a.dist);
+}
+
+function renderResult(s, me) {
+  const res = $('msnResult');
+  res.className = 'msn-result';
+  res.innerHTML = '';
+  const outAlive = s.mode === 'royale' && s.phase === 'play' && me && !me.alive;
+  if (s.phase !== 'over' && !outAlive) return;
+  res.classList.add('show');
+  const h = el('h3'), why = el('div'), extra = el('div');
+  if (s.mode === 'duel') {
+    const won = s.winner === room.sessionId;
+    const [, opp] = opponentOf(s);
+    const loser = won ? opp : me;
+    res.classList.add(won ? 'win' : 'lose');
+    h.textContent = won ? 'You win!' : 'You lose';
+    why.textContent = (REASONS[s.reason] || REASONS.crash)(loser === me ? 'You' : loser ? loser.name : 'Your opponent');
+    extra.textContent = [me, opp].filter(Boolean).map((p) => `${p === me ? 'You' : p.name}: ${fmt(p.score)} pts, ${metres(p.dist)}`).join(' · ');
+    res.append(h, why, extra);
+  } else if (s.mode === 'royale') {
+    const won = s.winner === room.sessionId;
+    const n = s.players.size, left = [...s.players.values()].filter((p) => p.alive).length;
+    res.classList.add(won ? 'win' : 'lose');
+    h.textContent = won ? '#1 · Last fish swimming!' : `#${me ? me.place : '?'} of ${n}`;
+    const w = s.players.get(s.winner);
+    why.textContent = won ? `${me.kos} KO${me.kos === 1 ? '' : 's'}. Nobody could out-troll you.`
+      : outAlive ? `${koBy ? `KO'd by ${koBy}. ` : ''}${left} still swimming. Watch the chat or sign out.`
+        : `${koBy ? `KO'd by ${koBy}. ` : ''}${w ? `${w.name} wins.` : ''}`;
+    const ol = el('ol', 'ranks');
+    for (const p of standings(s).slice(0, 8)) {
+      const li = el('li', p === me ? 'me' : '');
+      li.textContent = `${p.name} · ${p.kos} KO · ${metres(p.dist)}${p.alive && s.phase === 'play' ? ' · alive' : ''}`;
+      ol.appendChild(li);
+    }
+    res.append(h, why, ol);
+  } else {
+    const clear = s.reason === 'clear';
+    res.classList.add(clear ? 'win' : 'lose');
+    const total = [...s.players.values()].reduce((t, p) => t + p.score, 0);
+    h.textContent = clear ? 'The internet is clean!' : 'Team wiped';
+    why.textContent = clear ? `Your team closed all ${ZONE_COUNT} error dialogs.`
+      : `Everyone crashed in zone ${s.zone + 1}. Retry starts at zone ${s.cleared + 2} of ${ZONE_COUNT}.`;
+    extra.textContent = `Team score ${fmt(total)} · ` + [...s.players.values()].map((p) => `${p.name} ${fmt(p.score)}`).join(' · ');
+    res.append(h, why, extra);
+  }
+}
+
+function contactStatus(p, s) {
+  if (!p.connected) return 'Away';
+  if (s.phase === 'play' || s.phase === 'countdown') {
+    if (p.alive) return `Swimming · ${metres(p.dist)}`;
+    if (s.mode === 'coop') return p.respawn > 0 ? `Restoring in ${Math.ceil(p.respawn)} s` : 'Waiting for a restore';
+    return p.place ? `Out · #${p.place}` : 'Out';
+  }
+  return p.ready ? 'Ready!' : 'Online';
+}
+
+function contact(p, mine, s) {
+  const c = el('div', 'contact' + (p.ready ? ' ready' : '') + (p.connected ? '' : ' away') + ((s.phase === 'play' && !p.alive) ? ' out' : ''));
+  const dp = el('div', 'dp');
+  setDp(dp, p.avatar);
+  const who = el('div', 'who');
+  who.append(el('b', '', p.name + (mine ? ' (you)' : '')), el('span', 'st', contactStatus(p, s)));
+  const right = s.mode === 'coop' ? `${fmt(p.score)} pts`
+    : s.mode === 'royale' ? `${p.wins} win${p.wins === 1 ? '' : 's'} · ${p.kos} KO`
+      : `${p.wins} win${p.wins === 1 ? '' : 's'}`;
+  c.append(dp, who, el('span', 'wins', right));
+  return c;
+}
+
+function renderRoom(s) {
+  if (!room) return;
+  const cfg = MODES[s.mode];
+  $('msnCodeLabel').textContent = s.code || 'Quick match';
+  $('msnCopy').hidden = !s.code;
+  const box = $('msnContacts');
+  box.innerHTML = '';
+  const mine = room.sessionId;
+  const ids = [...s.players.keys()].sort((a, b) => (a === mine ? -1 : b === mine ? 1 : 0));
+  for (const id of ids) box.appendChild(contact(s.players.get(id), id === mine, s));
+  if (ids.length < Math.max(2, cfg.min) || (s.mode === 'coop' && ids.length < 2)) {
+    const w = el('div', 'contact waiting');
+    w.innerHTML = '<div class="dp"></div><div class="who"><b></b><span class="st"></span></div>';
+    w.querySelector('b').textContent = s.mode === 'coop' ? 'Invite teammates (optional)' : 'Waiting for someone…';
+    w.querySelector('.st').textContent = s.code ? 'Share the room code or link' : 'Looking for players…';
+    box.appendChild(w);
+  }
+  const me = s.players.get(mine);
+  const info = $('msnInfo');
+  const n = s.players.size;
+  info.textContent = s.phase === 'lobby' && s.startIn
+    ? `${cfg.label} · starting in ${s.startIn} s (everyone Ready to skip)`
+    : `${cfg.label} · ${n}/${cfg.max} players${s.mode === 'coop' && s.phase === 'play' ? ` · ♻ ${s.restores} restores` : ''}`;
+  const ready = $('msnReady');
+  ready.disabled = n < cfg.min || s.phase === 'countdown' || s.phase === 'play';
+  ready.textContent = s.phase === 'over'
+    ? (s.mode === 'duel' ? 'Rematch' : s.mode === 'coop' && s.reason !== 'clear' ? `Retry from zone ${s.cleared + 2}` : 'Play again')
+    : me && me.ready ? 'Not ready' : 'Ready';
+  renderResult(s, me);
+}
+
+function startCountdown({ ms, seed, zone }) {
+  clearTrolls();
+  ghostMap.clear();
+  G.ghosts = [];
+  feed.innerHTML = '';
+  startNetRun(roomMode(), seed, ms, zone || 0);
+  if (G.mode === 'coop') Object.assign(G.net, { cam: G.camX, v: 0, at: performance.now(), cleared: (zone || 0) - 1 });
+  showOverlay(null);
+  goT = 0;
+  sendT = 0;
+  wasAlive = true;
+}
+
+function fired(kind) {
+  const b = document.querySelector(`.troll[data-k="${kind}"]`);
+  if (b) { b.classList.remove('fired'); void b.offsetWidth; b.classList.add('fired'); }
+  sfx.close();
+}
+
+export function sendTroll(kind) {
+  if (!room || room.state.phase !== 'play' || G.state !== 'play' || G.mode === 'coop') return;
+  const me = room.state.players.get(room.sessionId);
+  const T = trollById(kind);
+  if (!me || !T || me.charges < T.cost) { sfx.wall(); return; }
+  room.send('troll', { kind });
+}
+
+function cycleTarget() {
+  if (!room || G.mode !== 'royale') return;
+  const me = room.state.players.get(room.sessionId);
+  const i = TARGETS.findIndex((t) => t.id === (me ? me.targeting : 'random'));
+  room.send('target', { mode: TARGETS[(i + 1) % TARGETS.length].id });
+  sfx.ding();
+}
+
+function buildTrollBar() {
+  const bar = $('trollBar');
+  bar.innerHTML = '<div class="charges" aria-label="Troll charges"></div>';
+  const pips = bar.firstChild;
+  for (let i = 0; i < MAX_CHARGES; i++) pips.appendChild(document.createElement('i'));
+  TROLLS.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.className = 'troll';
+    b.dataset.k = t.id;
+    b.title = `${t.desc} (costs ${t.cost})`;
+    b.innerHTML = `<kbd>${i + 1}</kbd><span></span><span class="cost">${'●'.repeat(t.cost)}</span>`;
+    b.querySelector('span').textContent = t.label;
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); sendTroll(t.id); });
+    bar.appendChild(b);
+  });
+  const tb = document.createElement('button');
+  tb.className = 'troll target';
+  tb.id = 'targetBtn';
+  tb.title = 'Who your trolls go to';
+  tb.innerHTML = '<kbd>T</kbd><span></span><span class="cost">target</span>';
+  tb.addEventListener('pointerdown', (e) => { e.preventDefault(); cycleTarget(); });
+  bar.appendChild(tb);
+}
+
+function rosterRow(p, mine, lead) {
+  const r = el('div', 'r' + (mine ? ' me' : '') + (p.alive ? '' : ' out'));
+  const dp = el('i', 'dp');
+  setDp(dp, p.avatar);
+  const gap = Math.round((p.dist - lead) / 10);
+  const right = !p.alive ? (p.respawn > 0 ? `${Math.ceil(p.respawn)} s` : p.place && G.mode === 'royale' ? `#${p.place}` : 'out')
+    : mine ? metres(p.dist) : gap >= 0 ? `+${gap} m` : `${gap} m`;
+  const name = el('span', 'n', p.name);
+  const bar = el('span', 'a');
+  bar.style.setProperty('--w', (p.alive ? p.air : 0) + '%');
+  r.append(dp, name, el('span', 'd', right), bar);
+  return r;
+}
+
+function renderRoster(s, me) {
+  const box = $('roster');
+  const list = [...s.players].sort(([, a], [, b]) => (b.alive - a.alive) || b.dist - a.dist);
+  const alive = list.filter(([, p]) => p.alive).length;
+  box.innerHTML = '';
+  const head = el('div', 'rh');
+  head.textContent = s.mode === 'royale'
+    ? `Alive ${alive}/${list.length}${s.storm > 1.001 ? ` · speed ${Math.round(s.storm * 100)}%` : ''}`
+    : `Team · ♻ ${s.restores} restore${s.restores === 1 ? '' : 's'}`;
+  box.appendChild(head);
+  const lead = G.runDistance;
+  let rows = list.slice(0, 7);
+  if (!rows.some(([id]) => id === room.sessionId)) rows = [...rows.slice(0, 6), list.find(([id]) => id === room.sessionId)];
+  for (const [id, p] of rows) if (p) box.appendChild(rosterRow(p, id === room.sessionId, lead));
+  const tb = $('targetBtn');
+  if (tb && me) tb.querySelector('span').textContent = (TARGETS.find((t) => t.id === me.targeting) || TARGETS[0]).label;
+}
+
+let hudKey = '';
+function updateHudDom(dt) {
+  const s = room && room.state;
+  const on = online() && !!s && (G.state === 'play' || G.state === 'crashed');
+  hud.classList.toggle('hidden', !on);
+  document.body.classList.toggle('online', online());
+  if (!on) return;
+  hud.dataset.mode = G.mode;
+  const me = s.players.get(room.sessionId);
+  if (!me) return;
+  const spec = $('spectate');
+  spec.classList.toggle('hidden', !G.spectate);
+  if (G.spectate) {
+    const txt = me.respawn > 0 ? `You crashed · restoring in ${Math.ceil(me.respawn)} s`
+      : 'Out of restores · close the error dialog to bring everyone back';
+    if (spec.textContent !== txt) spec.textContent = txt;
+  }
+  if (G.mode !== 'duel' && (rosterT -= dt) <= 0) { rosterT = 0.2; renderRoster(s, me); }
+  const [, opp] = opponentOf(s);
+  const gap = opp ? Math.round((opp.dist - G.runDistance) / 10) : 0;
+  const key = [me.charges, opp && opp.name, opp && opp.avatar, gap, opp && opp.score, opp && opp.air, opp && opp.alive, opp && opp.connected].join('|');
+  if (key === hudKey) return;
+  hudKey = key;
+  document.querySelectorAll('#trollBar .charges i').forEach((i, k) => i.classList.toggle('on', k < me.charges));
+  document.querySelectorAll('#trollBar .troll[data-k]').forEach((b) => { b.disabled = me.charges < trollById(b.dataset.k).cost; });
+  if (G.mode !== 'duel' || !opp) return;
+  setDp($('oppDp'), opp.avatar);
+  $('oppName').textContent = opp.name;
+  $('oppGap').textContent = gap > 0 ? `${gap} m ahead` : gap < 0 ? `${-gap} m behind` : 'side by side';
+  $('oppScore').textContent = `${fmt(opp.score)} pts`;
+  $('oppStatus').textContent = !opp.connected ? 'Away' : opp.alive ? '' : 'Crashed';
+  $('oppAir').style.width = opp.air + '%';
+  document.querySelector('.opp').classList.toggle('dead', !opp.alive);
+}
+
+function updateCountdown(dt) {
+  let txt = '';
+  if (G.duelHold > 0) txt = String(Math.ceil(G.duelHold));
+  else if (goT < 0.7 && lastPhase !== 'over' && G.state === 'play' && !G.spectate) { goT += dt; txt = 'Go!'; }
+  if (txt !== countdown.dataset.t) {
+    countdown.dataset.t = txt;
+    countdown.innerHTML = txt ? `<span>${txt}</span>` : '';
+    if (txt) sfx[txt === 'Go!' ? 'launch' : 'ding']();
+  }
+  countdown.classList.toggle('hidden', !txt);
+}
+
+export function updateSession(dt) {
+  if (!online()) {
+    if (!hud.classList.contains('hidden')) { hud.classList.add('hidden'); document.body.classList.remove('online'); }
+    return;
+  }
+  updateCountdown(dt);
+  const k = 1 - Math.exp(-dt * 12);
+  for (const g of G.ghosts) {
+    if (g.tx === undefined) continue;
+    const nx = g.x + (g.tx - g.x) * k, ny = g.y + (g.ty - g.y) * k;
+    g.vx = (nx - g.x) / Math.max(dt, 1e-3); g.vy = (ny - g.y) / Math.max(dt, 1e-3);
+    g.x = nx; g.y = ny;
+  }
+  if (room && G.state === 'play' && !G.spectate && G.duelHold <= 0 && (sendT -= dt) <= 0) {
+    sendT = 1 / 12;
+    const f = G.fishes[0];
+    if (f) {
+      room.send('pos', {
+        x: Math.round(f.x), y: Math.round(f.y), face: f.face, tilt: +f.tilt.toFixed(2), cam: Math.round(G.camX),
+        score: G.score, dist: Math.round(G.runDistance), air: Math.round(G.air * 100), zone: G.zoneIdx,
+      });
+    }
+  }
+  updateHudDom(dt);
+}
+
+function endSession(msg) {
+  const inRun = online();
+  room = null;
+  ghostMap.clear();
+  G.ghosts = [];
+  clearTrolls();
+  countdown.classList.add('hidden');
+  if (inRun) { G.state = 'crashed'; toMenu(); }
+  openMessenger();
+  if (msg) status(msg);
+}
+
+export async function leaveSession() {
+  if (room) {
+    leaving = true;
+    const r = room;
+    room = null;
+    try { await r.leave(true); } catch { /* already gone */ }
+  }
+  ghostMap.clear();
+  G.ghosts = [];
+  clearTrolls();
+  countdown.classList.add('hidden');
+  if (online()) { G.state = 'crashed'; toMenu(); }
+  else showOverlay('menu');
+}
+
+export function bindSession() {
+  hooks.duelCrash = (reason) => {
+    if (room) room.send('dead', { score: G.score, dist: Math.round(G.runDistance), reason });
+  };
+  hooks.bossHit = (i) => { if (room) room.send('bossHit', { i }); };
+  buildTrollBar();
+  $('duelBtn').addEventListener('click', () => openMessenger());
+  $('msnQuick').addEventListener('click', () => connect('quick'));
+  $('msnCreate').addEventListener('click', () => connect('create'));
+  $('msnJoinForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = $('msnCode').value.trim();
+    if (code.length === CODE_LEN) connect('join', code);
+    else status(`Room codes have ${CODE_LEN} letters.`);
+  });
+  $('msnForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inp = $('msnInput');
+    if (room && inp.value.trim()) room.send('chat', { text: inp.value });
+    inp.value = '';
+  });
+  $('msnReady').addEventListener('click', () => {
+    if (!room) return;
+    const me = room.state.players.get(room.sessionId);
+    room.send('ready', { ready: room.state.phase === 'over' || !(me && me.ready) });
+  });
+  $('msnNudge').addEventListener('click', () => { if (room) room.send('nudge'); });
+  $('msnLeave').addEventListener('click', leaveSession);
+  $('msnClose').addEventListener('click', () => {
+    if (room && G.mode === 'royale' && room.state.phase === 'play') showOverlay(null);
+    else leaveSession();
+  });
+  $('msnCopy').addEventListener('click', async () => {
+    const link = `${location.origin}${location.pathname}?room=${room ? room.state.code : ''}`;
+    try { await navigator.clipboard.writeText(link); status('Invite link copied.', true); } catch { status(link, true); }
+  });
+  window.addEventListener('keydown', (e) => {
+    if (!online() || e.target instanceof HTMLInputElement) return;
+    if (e.key === 'Escape' && fileOpen()) { declineFile(); e.stopImmediatePropagation(); return; }
+    if (e.repeat) return;
+    const i = '12345'.indexOf(e.key);
+    if (i >= 0 && TROLLS[i]) { sendTroll(TROLLS[i].id); e.preventDefault(); }
+    if (e.key === 't' || e.key === 'T') { cycleTarget(); e.preventDefault(); }
+  }, { capture: true });
+}
+
+export function pendingRoomCode() {
+  const c = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+  return c.length === CODE_LEN && modeByLetter(c[0]) ? c : '';
+}

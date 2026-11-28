@@ -22,3 +22,25 @@ export const TROLLS = [
 export const trollById = (id) => TROLLS.find((t) => t.id === id);
 
 export const AVATARS = 6;
+
+export const TARGETS = [
+  { id: 'random', label: 'Random' },
+  { id: 'leader', label: 'Leader' },
+  { id: 'revenge', label: 'Revenge' },
+  { id: 'weakest', label: 'Low air' },
+];
+
+export const MODES = {
+  duel: { room: 'duel', letter: 'D', label: '1v1', min: 2, max: 2 },
+  royale: { room: 'royale', letter: 'R', label: 'Battle Royale', min: 2, max: 16 },
+  coop: { room: 'coop', letter: 'C', label: 'Co-op', min: 1, max: 8 },
+};
+export const modeByLetter = (c) => Object.keys(MODES).find((k) => MODES[k].letter === c);
+
+export const KO_WINDOW = 15000;
+export const KO_CHARGES = 2;
+export const STORM_EVERY = 45;
+export const STORM_STEP = 0.12;
+export const AUTO_START_S = 20;
+export const RESPAWN_S = 6;
+export const START_RESTORES = 2;

@@ -29,7 +29,6 @@ Aero playlist mix; every track belongs to its original composer and publisher:
 
 | File | Track |
 | --- | --- |
-| `menu.m4a` | Wii Shop Channel - Menu Banner Theme (Nintendo) |
 | `lagoon.m4a` | Aquatic Ambience - Donkey Kong Country (David Wise, Rare/Nintendo) |
 | `house.m4a` | Editing a Mii (Mii Maker) - Wii U (Nintendo) |
 | `hills.m4a` | Wii Fit Plaza (Nintendo) |

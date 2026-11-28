@@ -11,7 +11,7 @@ import { say } from './narrator.js';
 import { toast } from './toast.js';
 import { rand, pick, pickWeighted, clamp, TAU } from './util.js';
 
-const inHouse = () => ZONES[zoneAt(G.camX + V.VW / 2)].key === 'house';
+const inHouse = () => zoneAt(G.camX + V.VW / 2).key === 'house';
 
 // ---------- Scheduler ----------
 export function updateEvents(dt) {
@@ -19,7 +19,7 @@ export function updateEvents(dt) {
   if (!f || !f.launched || G.flush) return;
   G.eventT -= dt;
   if (G.eventT > 0) return;
-  G.eventT = rand(13, 24) - Math.min(7, G.runDistance / 2500);
+  G.eventT = (rand(13, 24) - Math.min(7, G.runDistance / 2500)) * (G.mod.events || 1);
   const metres = G.runDistance / 10;
   const house = inHouse();
   const pool = [['jumper', house ? 6 : 4], ['nudge', 3]];

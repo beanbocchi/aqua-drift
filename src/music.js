@@ -1,4 +1,4 @@
-const KEYS = ['menu', 'lagoon', 'house', 'hills', 'aurora', 'orbit'];
+const KEYS = ['lagoon', 'house', 'hills', 'aurora', 'orbit'];
 const viaGraph = location.protocol !== 'file:';
 
 const tracks = KEYS.map((key) => {
@@ -12,7 +12,7 @@ const tracks = KEYS.map((key) => {
 let ac = null, out, tone, muffled = false, volume = 0.32;
 let custom = null;
 
-export function musicReady(keys = ['menu', 'lagoon'], timeout = 8000) {
+export function musicReady(keys = ['lagoon'], timeout = 8000) {
   const wait = (t) => new Promise((res) => {
     if (t.el.readyState >= 4) return res();
     t.el.addEventListener('canplaythrough', res, { once: true });

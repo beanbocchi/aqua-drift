@@ -1,11 +1,11 @@
 import {
   VH, PADDLE_W, PADDLE_Y, ARROW_W, BASE_SPEED, MAX_SPEED_BONUS,
-  SCROLL_START, SCROLL_MAX, ZONE_SCROLL, AIR_GAIN,
+  AIR_GAIN,
   AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, ZONES,
 } from './config.js';
 import { G, primary, freshFx, hooks } from './state.js';
 import { V } from './view.js';
-import { buildLevel, extendLevel, offY } from './level.js';
+import { buildLevel, extendLevel, offY, zoneByIdx, shuffleZones } from './level.js';
 import { newFish, stepFish, normalizeSpeed } from './fish.js';
 import { updateCapsules } from './powers.js';
 import {
@@ -20,8 +20,12 @@ import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
 import { say } from './narrator.js';
 import { clamp, lerp, rand, TAU } from './util.js';
+import { modFor, scrollSpeed } from '../shared/run.js';
 
-export function resetRun(seed) {
+export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
+  G.seed = seed;
+  G.zoneOrder = shuffleZones(seed);
+  G.mod = modFor(seed);
   G.level = buildLevel(seed);
   G.camX = 0;
   G.scrollV = 0;
@@ -41,8 +45,12 @@ export function resetRun(seed) {
   G.eventT = rand(12, 18);
   G.zoneIdx = 0; G.runButterflies = 0; G.wt = 0;
   Object.assign(G, freshZoneState());
-  G.boss = null; G.bossOrbs = []; G.bossCleared = -1;
+  G.boss = null; G.bossOrbs = []; G.bossCleared = zone - 1;
   G.paddle.v = 0;
+  if (zone > 0) {
+    G.camX = G.runDistance = zone * ZONE_LEN;
+    G.zoneIdx = zone;
+  }
 }
 
 /** Keep the launch aim pointing upward, at least AIM_LIMIT above horizontal. */
@@ -59,7 +67,7 @@ function launch(f) {
   G.runStartX = f.x;
   G.platformLocked = true;
   sfx.launch();
-  addText(V.VW / 2, 300, ZONES[0].hint, '#e6fbff', 22, true);
+  addText(V.VW / 2, 300, zoneByIdx(0).hint, '#e6fbff', 22, true);
   unlock('first');
   say('intro', { cooldown: 1e12 });
 }
@@ -95,7 +103,7 @@ function updateAmbient(dt) {
 }
 
 function enterZone(z) {
-  const zone = ZONES[z];
+  const zone = zoneByIdx(z);
   sfx.zone();
   addText(V.VW / 2, 150, 'Now entering', '#e6fbff', 22, true);
   addText(V.VW / 2, 190, zone.name, '#ffffff', 44, true);
@@ -137,12 +145,38 @@ export function update(dt) {
   updateEffects(dt);
 }
 
+// Faster every zone; it halts at the zone's end until the boss is beaten. Co-op follows the server camera.
+function scrollCamera(dt, wdt) {
+  const stop = bossStop();
+  if (G.mode === 'coop') {
+    const n = G.net;
+    const want = Math.min(stop, n.cam + n.v * Math.min(0.5, (performance.now() - n.at) / 1000));
+    const d = want - G.camX;
+    G.camX = Math.abs(d) > 400 ? want : G.camX + d * (1 - Math.exp(-dt * 6));
+    G.scrollV = n.v;
+  } else {
+    G.scrollV = G.camX >= stop - 1 ? 0
+      : scrollSpeed(G.zoneIdx, G.camX, (G.mod.scroll || 1) * (G.storm || 1));
+    G.camX = Math.min(G.camX + G.scrollV * wdt, stop);
+  }
+  G.camX = Math.min(G.camX, Math.max(0, G.level.len - V.VW));
+  G.runDistance = G.camX;
+  const zi = Math.floor(G.camX / ZONE_LEN);
+  if (zi > G.zoneIdx) { G.zoneIdx = zi; enterZone(zi); }
+}
+
 function updatePlay(dt) {
   const L = G.level;
   let f0 = primary();
   const wdt = dt * (G.fx.slow > 0 ? 0.6 : 1);
   G.wt += wdt;
   for (const k in G.fx) G.fx[k] = Math.max(0, G.fx[k] - dt);
+  if (G.spectate) {
+    extendLevel(L, G.camX + V.VW * 4);
+    scrollCamera(dt, wdt);
+    updateBoss(wdt);
+    return;
+  }
   if (G.combo && (G.comboT -= dt) <= 0) G.combo = 0;
   updateNotResponding(dt);
   updateFlood(dt);
@@ -172,12 +206,7 @@ function updatePlay(dt) {
   if (!updateAir(wdt)) return;
   updateWind(dt);
 
-  // Faster every zone; it halts at the zone's end until the boss is beaten.
-  const stop = bossStop();
-  G.scrollV = G.camX >= stop - 1 ? 0
-    : Math.min(SCROLL_MAX, SCROLL_START + G.zoneIdx * ZONE_SCROLL + ((G.camX % ZONE_LEN) / ZONE_LEN) * 20);
-  G.camX = Math.min(G.camX + G.scrollV * wdt, stop, Math.max(0, L.len - V.VW));
-  G.runDistance = G.camX;
+  scrollCamera(dt, wdt);
   updateBoss(wdt);
 
   const base = BASE_SPEED + Math.min(MAX_SPEED_BONUS, G.camX / 60);
@@ -218,9 +247,6 @@ function updatePlay(dt) {
   }
   updateCapsules(wdt);
   updateJumpers(wdt);
-
-  const zi = Math.floor(G.camX / ZONE_LEN);
-  if (zi > G.zoneIdx) { G.zoneIdx = zi; enterZone(zi % ZONES.length); }
 }
 
 function collectPickups(dt, f0) {
