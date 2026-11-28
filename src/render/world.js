@@ -1,4 +1,4 @@
-import { Container, Sprite, Graphics, Text, Color } from 'pixi.js';
+import { Container, Sprite, Graphics, Text, Color, TilingSprite } from 'pixi.js';
 import { POWER, PILLAR_HP, VH, FISH_IMG } from '../config.js';
 import { G } from '../state.js';
 import { V, viewTop } from '../view.js';
@@ -33,6 +33,8 @@ const tintOf = (css) => {
 };
 const white = (w, h) => bakeTexture(w, h, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }, { res: 0.05 });
 
+export const causticTex = () => baked('caustic', 128, 128, (g) => art.caustic(g, 128), { res: 1 });
+
 const pillars = new Binder(obstacles, (o) => {
   const c = new Container();
   const amp = (o.mov ? o.mov.amp : 0) + 24;
@@ -45,8 +47,13 @@ const pillars = new Binder(obstacles, (o) => {
   flash.y = top;
   const cracks = new Container();
   haze.alpha = flash.alpha = 0;
-  c.addChild(body, haze, cracks, flash);
-  c.parts = { body, haze, flash, cracks, dmg: 0 };
+  const caus = new TilingSprite({ texture: causticTex(), width: Math.max(1, o.w - 10), height: Math.max(1, bot - top - 24) });
+  caus.position.set(5, top + 12);
+  caus.blendMode = 'add';
+  caus.alpha = 0.13;
+  caus.tileScale.set(0.9);
+  c.addChild(body, caus, haze, cracks, flash);
+  c.parts = { body, haze, flash, cracks, caus, dmg: 0 };
   return c;
 }, (c, o) => {
   const p = c.parts;
@@ -63,6 +70,8 @@ const pillars = new Binder(obstacles, (o) => {
     p.haze.alpha = dmg * 0.05;
   }
   p.flash.alpha = (o.flash || 0) * 0.5;
+  p.caus.tilePosition.set(-o.x * 0.3 + Math.sin(G.t * 0.7) * 18, G.t * 14);
+  p.caus.visible = !document.body.classList.contains('lite');
   c.position.set(o.x + (o.hp === 1 ? Math.sin(G.t * 60) * 1.5 : 0), o.y + offY(o));
 }, (c) => {
   const p = c.parts;

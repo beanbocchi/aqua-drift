@@ -5,7 +5,7 @@ import { V, viewTop } from '../view.js';
 import { layers } from './stage.js';
 import { baked } from './bake.js';
 import { Binder, SpritePool } from './binder.js';
-import { makeJumper, syncJumper, textBinder } from './world.js';
+import { makeJumper, syncJumper, textBinder, causticTex } from './world.js';
 import * as art from './art.js';
 
 const A = layers.ambient;
@@ -19,6 +19,7 @@ const currentStrip = new Sprite();
 const chevrons = new TilingSprite();
 const shield = new Sprite();
 const track = new Sprite();
+const trackCaus = new TilingSprite();
 const glow = new Sprite();
 const thumb = new NineSliceSprite({ texture: Texture.EMPTY, leftWidth: 6, rightWidth: 6, topHeight: 6, bottomHeight: 6 });
 const grip = new Sprite();
@@ -37,7 +38,7 @@ toolbar.addChild(toolbarBg, toolbarCount);
 const screenTexts = new Container();
 const hint = new Sprite();
 hint.anchor.set(0.5, 0);
-H.addChild(peek, currentStrip, chevrons, shield, track, glow, thumb, grip, frozen, tip, flood, toolbar, screenTexts, hint);
+H.addChild(peek, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, grip, frozen, tip, flood, toolbar, screenTexts, hint);
 const texts = textBinder(screenTexts);
 
 const floodFill = new FillGradient({
@@ -52,6 +53,12 @@ function layout() {
   laidOutFor = key;
   track.texture = baked(`track:${Math.round(V.VW)}`, V.VW, TRACK_H + 1, (g) => art.scrollTrack(g, V.VW, TRACK_H, ARROW_W), { oy: 1 });
   track.position.set(0, TRACK_Y - 1);
+  trackCaus.texture = causticTex();
+  trackCaus.setSize(V.VW - ARROW_W * 2, TRACK_H - 4);
+  trackCaus.position.set(ARROW_W, TRACK_Y + 2);
+  trackCaus.blendMode = 'add';
+  trackCaus.alpha = 0.07;
+  trackCaus.tileScale.set(0.8, 0.5);
   shield.texture = baked(`shield:${Math.round(V.VW)}`, V.VW - ARROW_W * 2 + 40, 40, (g) => art.shieldBar(g, V.VW - ARROW_W * 2), { ox: 20, oy: 20 });
   shield.position.set(ARROW_W - 20, TRACK_Y - 6 - 20);
   toolbarBg.texture = baked(`toolbar:${Math.round(V.VW)}`, V.VW, TOOLBAR_H, (g) => art.toolbar(g, V.VW, TOOLBAR_H));
@@ -68,6 +75,7 @@ function layout() {
 }
 
 function syncScrollbar() {
+  trackCaus.tilePosition.set(-(G.camX || 0) * 0.5 + G.t * 10, Math.sin(G.t * 0.6) * 10);
   const P = G.paddle;
   const theme = G.fx.tiny > 0 ? 'tiny' : G.fx.wide > 0 ? 'wide' : 'normal';
   thumb.texture = baked(`thumb:${theme}`, 24, PADDLE_H, (g) => art.thumb(g, 24, PADDLE_H, theme));

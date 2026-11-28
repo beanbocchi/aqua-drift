@@ -766,3 +766,25 @@ export function updatePopup(g, w, h, cb) {
     g.textAlign = 'left';
   }
 }
+
+/** A seamless tile of underwater caustics: bright seams between Voronoi cells. */
+export function caustic(g, n) {
+  let seed = 9;
+  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const pts = Array.from({ length: 14 }, () => [r() * n, r() * n]);
+  const d = g.createImageData(n, n), px = d.data;
+  const T = (Math.PI * 2) / n;
+  for (let y = 0; y < n; y++) for (let x0 = 0; x0 < n; x0++) {
+    const x = x0 + Math.sin(y * T * 2) * n * 0.04, yy = y + Math.sin(x0 * T * 3) * n * 0.035;
+    let f1 = 1e9, f2 = 1e9;
+    for (const [px0, py0] of pts) for (let ox = -n; ox <= n; ox += n) for (let oy = -n; oy <= n; oy += n) {
+      const dx = x - px0 - ox, dy = yy - py0 - oy, dd = dx * dx + dy * dy;
+      if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd;
+    }
+    const e = Math.sqrt(f2) - Math.sqrt(f1);
+    const v = Math.max(0, 1 - e / (n * 0.07)) ** 2.4;
+    const i = (y * n + x0) * 4;
+    px[i] = 220; px[i + 1] = 250; px[i + 2] = 255; px[i + 3] = v * 255;
+  }
+  g.putImageData(d, 0, 0);
+}
