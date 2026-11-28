@@ -2,7 +2,7 @@ import { VH, ZONE_LEN, ZONES, PADDLE_Y, AIR_GAIN } from './config.js';
 import { G, hooks } from './state.js';
 import { V } from './view.js';
 import { addScore, addAir } from './scoring.js';
-import { spawnCapsule, zoneByIdx } from './level.js';
+import { spawnCapsule, spawnAir, zoneByIdx } from './level.js';
 import { burst, addText } from './effects.js';
 import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
@@ -83,15 +83,7 @@ export function updateBoss(dt) {
   const px = G.camX + G.paddle.x;
   for (const b of G.bossOrbs) {
     b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
-    const f = G.fishes.find((f) => Math.hypot(f.x - b.x, f.y - b.y) < f.r + b.r);
-    if (f) {
-      b.dead = true;
-      addAir(-0.12);
-      addText(f.x, f.y - 50, '-Air', '#ffb8b8', 24);
-      burst(b.x, b.y, 12, ['#ffffff', '#ff8080', '#ffd0d0'], 'spark');
-      sfx.zap();
-      G.shake = Math.max(G.shake, 6);
-    } else if (b.y + b.r >= PADDLE_Y && b.x >= px - b.r && b.x <= px + G.paddle.w + b.r) {
+    if (b.y + b.r >= PADDLE_Y && b.x >= px - b.r && b.x <= px + G.paddle.w + b.r) {
       b.dead = true;
       G.nr = { phase: 'frozen', t: 0.9 };
       burst(b.x, PADDLE_Y, 14, ['#ffffff', '#ff8080'], 'spark');
@@ -99,6 +91,17 @@ export function updateBoss(dt) {
     } else if (b.y > VH + 40) b.dead = true;
   }
   G.bossOrbs = G.bossOrbs.filter((b) => !b.dead);
+}
+
+export function pingBoss(x) {
+  const o = G.boss;
+  if (!o || o.t < ENTER) return;
+  o.flash = 1;
+  addText(x, PADDLE_Y - 70, 'Ping! -1 HP', '#d9ffb0', 22);
+  sfx.close();
+  if (coop()) { hooks.bossHit(-1); return; }
+  o.hp = Math.max(0, o.hp - 1);
+  if (o.hp <= 0) defeat(o);
 }
 
 export function hitBoss(o, c) {
@@ -109,7 +112,8 @@ export function hitBoss(o, c) {
   if (coop()) hooks.bossHit(i);
   else o.hp = Math.max(0, o.hp - (crit ? 3 : 1));
   o.flash = 1;
-  addAir(crit ? AIR_GAIN.bossHit : AIR_GAIN.bossHit / 3);
+  addAir(crit ? AIR_GAIN.bossHit * 3 : AIR_GAIN.bossHit);
+  if (crit) spawnAir(c.cx, c.cy + 20);
   const pts = addScore(crit ? 300 : 100);
   addText(c.cx, c.cy + 50, crit ? `${o.B.buttons[i]}! Critical +${pts}` : `${o.B.buttons[i]} +${pts}`, crit ? '#fff2a0' : '#ffffff', crit ? 28 : 22);
   burst(c.cx, c.cy, crit ? 26 : 12, ['#ffffff', '#cfefff', '#8fd8ff'], 'shard');

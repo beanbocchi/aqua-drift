@@ -3,6 +3,7 @@
 import {
   VH, TOP_MARGIN, PILLAR_W, START_WALL_X, WALL_W, ZONE_LEN, ZONES, BOSS_ARENA,
   BRICK_COLORS, PLASTIC_COLORS, POPUPS, CAPSULE_POOL,
+  AIR_DROP,
 } from './config.js';
 import { G } from './state.js';
 import { V } from './view.js';
@@ -120,6 +121,11 @@ export function buildLevel(seed = 7932) {
 }
 
 /** Maybe drop a falling power-up capsule from a broken obstacle. */
+export function spawnAir(x, y) {
+  if (!G.level) return;
+  G.level.capsules.push({ x, y, kind: 'air', r: AIR_DROP.r, ph: Math.random() * TAU, dx: x, air: true });
+}
+
 export function spawnCapsule(x, y, chance) {
   if (!G.level || Math.random() > chance * (G.mod.capsules || 1)) return;
   G.level.capsules.push({ x, y, kind: pickWeighted(CAPSULE_POOL), r: 17, ph: Math.random() * TAU, dx: x });

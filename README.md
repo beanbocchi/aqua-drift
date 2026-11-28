@@ -24,8 +24,11 @@ Unzip it and open `index.html`; no install or server is needed.
 - **Pillars are glass.** Every bounce leaves a spider-web crack, and the fifth
   hit shatters that part of the pillar for 250 points. A pillar that pins the
   bubble against the current shatters at once, so it can never crush you.
-- **Bubble air drains.** Pearls, butterflies, gates and broken glass refill
-  it, and the drain gets faster every zone. At 0% the bubble suffocates.
+- **Bubble air drains**, faster every zone. At 0% the bubble suffocates.
+  You refill it with the scrollbar: air bubbles (O₂) fall slowly from the top
+  of the screen, from shattered pillars and from some broken bricks, and only
+  the scrollbar can catch them. They drop more often while you are low.
+  Pearls, butterflies and broken glass top it up a little as a bonus.
 - **Combos** decay after 3 seconds without breaking something (less in later
   zones). Break 4 bricks
   before you touch the scrollbar again for a trick shot.
@@ -56,8 +59,10 @@ course gets tighter as you go, and each zone has its own physics:
 At the end of each zone the scroll stops and an error dialog boss drops in.
 Bounce the bubble into its buttons from below (aim with where it lands on the
 scrollbar): every button hurts it, and the glowing one is a triple-damage
-critical, and dodge the error orbs: they
-take air from the bubble and freeze the scrollbar.
+critical. The dialog also leaks air bubbles; each one you catch with the
+scrollbar pings it for 1 damage, so you can always finish a boss even when the
+bubble refuses to hit the buttons. Air drains slower during the fight. Dodge
+the error orbs: they freeze the scrollbar.
 
 ## Capsules and trolls
 

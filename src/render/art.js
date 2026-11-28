@@ -308,6 +308,9 @@ function capsuleIcon(g, kind, r) {
   g.lineWidth = r * 0.16; g.lineCap = 'round';
   g.font = `900 ${r * 0.62}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   switch (kind) {
+    case 'air':
+      g.fillText('O₂', 0, r * 0.04);
+      break;
     case 'multi':
       for (const [dx, dy] of [[0, -0.32], [-0.32, 0.22], [0.32, 0.22]]) { circle(g, dx * r, dy * r, r * 0.2); g.fill(); }
       break;

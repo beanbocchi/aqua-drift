@@ -56,8 +56,9 @@ export class CoopRoom extends BaseRoom {
     const now = Date.now();
     if (now - e.lastHit < 250) return;
     e.lastHit = now;
-    const i = num(m && m.i, 0, 2) | 0;
-    const crit = i === b.target;
+    const ping = m && m.i === -1;
+    const i = ping ? -1 : num(m && m.i, 0, 2) | 0;
+    const crit = !ping && i === b.target;
     b.hp = Math.max(0, b.hp - (crit ? 3 : 1));
     if (crit) {
       let n = i;

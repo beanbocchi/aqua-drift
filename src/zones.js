@@ -1,5 +1,5 @@
-import { AIR_DRAIN, AIR_DRAIN_STEP } from './config.js';
-import { zoneByIdx } from './level.js';
+import { AIR_DRAIN, AIR_DRAIN_STEP, AIR_DROP } from './config.js';
+import { zoneByIdx, spawnAir } from './level.js';
 import { G, hooks } from './state.js';
 import { V } from './view.js';
 import { addText } from './effects.js';
@@ -9,10 +9,22 @@ import { lerp, rand } from './util.js';
 
 export const zoneKey = () => zoneByIdx(G.zoneIdx).key;
 
-export const freshZoneState = () => ({ air: 1, airWarn: 0, wind: 0, gust: { phase: 'calm', t: 4, dir: 1 } });
+export const freshZoneState = () => ({ air: 1, airDropT: 8, airWarn: 0, wind: 0, gust: { phase: 'calm', t: 4, dir: 1 } });
+
+function dropAir(dt) {
+  if ((G.airDropT -= dt) > 0) return;
+  const low = G.air < AIR_DROP.low;
+  G.airDropT = G.boss ? (low ? AIR_DROP.bossLow : AIR_DROP.boss) : low ? AIR_DROP.lowEvery : AIR_DROP.every;
+  if (G.boss) { spawnAir(G.boss.x + G.boss.w * (0.2 + Math.random() * 0.6), G.boss.y + G.boss.h); return; }
+  const px = G.paddle.x + G.paddle.w / 2;
+  const spread = V.VW * 0.32;
+  const sx = Math.max(90, Math.min(V.VW - 90, px + (Math.random() < 0.5 ? -1 : 1) * (spread * 0.4 + Math.random() * spread)));
+  spawnAir(G.camX + sx, 70);
+}
 
 export function updateAir(dt) {
-  G.air -= AIR_DRAIN * (1 + G.zoneIdx * AIR_DRAIN_STEP) * (G.mod.drain || 1) * dt;
+  dropAir(dt);
+  G.air -= AIR_DRAIN * (1 + G.zoneIdx * AIR_DRAIN_STEP) * (G.mod.drain || 1) * (G.boss ? AIR_DROP.bossDrain : 1) * dt;
   if (G.air < 0.25 && (G.airWarn -= dt) <= 0) {
     G.airWarn = 1.1;
     sfx.airLow();

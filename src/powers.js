@@ -1,5 +1,7 @@
 // Falling capsules and the power-ups (and troll power-downs) they grant.
-import { POWER, PADDLE_Y, VH, MAX_FISH } from './config.js';
+import { POWER, PADDLE_Y, VH, MAX_FISH, AIR_DROP } from './config.js';
+import { addAir } from './scoring.js';
+import { pingBoss } from './boss.js';
 import { G, primary } from './state.js';
 import { V } from './view.js';
 import { offY } from './level.js';
@@ -63,11 +65,19 @@ export function updateCapsules(dt) {
   const L = G.level;
   const px = G.camX + G.paddle.x;
   for (const c of L.capsules) {
-    c.y += 125 * dt;
+    if (c.air) { c.y += AIR_DROP.fall * dt; c.x += G.scrollV * dt; } else c.y += 125 * dt;
     c.dx = c.x + Math.sin(G.t * 3 + c.ph) * 6;
     let got = c.y + c.r >= PADDLE_Y && c.y - c.r < PADDLE_Y + 20 && c.dx > px - c.r && c.dx < px + G.paddle.w + c.r;
-    if (!got) for (const f of G.fishes) if (Math.hypot(f.x - c.dx, f.y - c.y) < f.r + c.r) { got = true; break; }
-    if (got) { c.dead = true; applyPower(c.kind, c.dx, c.y); }
+    if (!got && !c.air) for (const f of G.fishes) if (Math.hypot(f.x - c.dx, f.y - c.y) < f.r + c.r) { got = true; break; }
+    if (got && c.air) {
+      c.dead = true;
+      addAir(AIR_DROP.value);
+      addText(c.dx, PADDLE_Y - 40, '+Air', '#bff4ff', 24);
+      burst(c.dx, PADDLE_Y, 16, ['#ffffff', '#bff4ff', '#5fd8ff'], 'bubble');
+      sfx.pearl();
+      G.paddle.glow = 1;
+      pingBoss(c.dx);
+    } else if (got) { c.dead = true; applyPower(c.kind, c.dx, c.y); }
     else if (c.y > VH + 40 || c.x < G.camX - 400) c.dead = true;
   }
   L.capsules = L.capsules.filter((c) => !c.dead);

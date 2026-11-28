@@ -14,7 +14,8 @@ export const MAX_FISH = 5;
 export { SCROLL_START, SCROLL_MAX, ZONE_SCROLL, ZONE_LEN } from '../shared/run.js';
 export const AIR_DRAIN = 1 / 32;       // bubble air lost per second in the first zone
 export const AIR_DRAIN_STEP = 0.16;    // drain grows this much per zone
-export const AIR_GAIN = { pearl: 0.15, butterfly: 0.4, gate: 0.05, brick: 0.035, popup: 0.08, pillar: 0.1, bossHit: 0.12 };
+export const AIR_GAIN = { pearl: 0.05, butterfly: 0.15, gate: 0.02, brick: 0.012, popup: 0.03, pillar: 0.04, bossHit: 0.02 };
+export const AIR_DROP = { value: 0.22, fall: 90, r: 20, low: 0.6, lowEvery: 5.5, every: 11, boss: 3.2, bossLow: 2.2, bossDrain: 0.6, brick: 0.16 };
 export const BOSS_ARENA = 1500;        // empty water before each zone's end, for the boss
 export const COMBO_TIME = 3;           // seconds a combo survives without breaking something
 export const AIM_LIMIT = 0.3;          // radians the launch aim must stay above horizontal
@@ -33,7 +34,7 @@ export const BRICK_COLORS = ['#25c4f5', '#8fe04a', '#3f8cff', '#22d6b4', '#ffb43
 export const PLASTIC_COLORS = ['#ff3355', '#2f7bff', '#ff5fae', '#1fbf5a', '#ff3355'];
 
 export const ZONES = [
-  { key: 'lagoon', name: 'Aqua Lagoon', hint: 'Grab pearls to keep your bubble full of air',
+  { key: 'lagoon', name: 'Aqua Lagoon', hint: 'Catch falling air bubbles with the scrollbar',
     boss: { title: 'aqua_lagoon.exe', lines: ['Aqua Lagoon has stopped working.', 'Windows is checking for a solution…'], buttons: ['Close', 'Wait', 'Debug'] } },
   { key: 'house', name: 'Frutiger Aero Household', hint: 'The drain pulls your bubble down',
     boss: { title: 'Critical Bubble Update', lines: ['Your fish must restart to finish', 'installing 247 important updates.'], buttons: ['Restart', 'Later', 'Never'] } },
@@ -56,6 +57,7 @@ export const POWER = {
   shake:   { label: 'Aero Shake', msg: 'AERO SHAKE!', color: '#3d8cff', dur: 0 },
   tiny:    { label: 'FREE mp3 Player!!', msg: 'lol scammed', color: '#ff3b3b', dur: 9, troll: true },
   reverse: { label: 'cute_fish.exe', msg: 'Controls reversed lol', color: '#ff7a1a', dur: 4, troll: true },
+  air:     { label: 'Air bubble', msg: '+Air', color: '#5fd8ff', dur: 0 },
   toolbar: { label: 'Fish Toolbar', msg: 'Fish Toolbar installed', color: '#ff7a1a', dur: 12, troll: true },
 };
 export const CAPSULE_POOL = [
@@ -138,7 +140,7 @@ export const LINES = {
   trick: ['wow, a beautiful frutiger aero trick shot.'],
   boss: ['wow, look at this beautiful frutiger aero error message.', 'man, error dialogs. my childhood.'],
   bossdown: ['task failed successfully. frutiger aero is so awesome man'],
-  air: ['oh no, the beautiful frutiger aero bubble is running out of air.'],
+  air: ['oh no, the beautiful frutiger aero bubble is running out of air. catch an air bubble with the scrollbar!'],
   pillar: ['wow, look at this beautiful frutiger aero glass. it broke.', 'the wonderful glass covering the ground,'],
 };
 
