@@ -242,9 +242,23 @@ function zoneBanner(zone) {
   zoneBanner.t = setTimeout(() => el.classList.add('hidden'), 3700);
 }
 
+const CLICKABLE = 'button:not(:disabled), a[href], .dicon, input[type=checkbox], select';
+function bindUiSounds() {
+  let over = null, at = 0;
+  document.addEventListener('pointerdown', (e) => { if (e.target.closest?.(CLICKABLE)) sfx.click(); }, true);
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const el = e.target.closest?.(CLICKABLE);
+    if (el === over) return;
+    over = el;
+    if (el && performance.now() - at > 70) { at = performance.now(); sfx.hover(); }
+  }, true);
+}
+
 export function bindUi(h) {
   hooks.zone = zoneBanner;
   bindSettings();
+  bindUiSounds();
   ui.playBtn.addEventListener('click', h.start);
   $('achBtn').addEventListener('click', () => openAchievements(true));
   $('achClose').addEventListener('click', () => openAchievements(false));

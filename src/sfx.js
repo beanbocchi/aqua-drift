@@ -208,6 +208,8 @@ export const sfx = {
     bloop(0, rnd(200, 240), rnd(400, 460), { vol: 0.16, dur: 0.07, pan: dir * 0.3, wet: 0.2 });
     bloop(0.045, rnd(280, 320), rnd(560, 620), { vol: 0.1, dur: 0.06, pan: dir * 0.3, wet: 0.2 });
   }),
+  click: wrap(() => { wash(0, { dur: 0.025, vol: 0.09, type: 'bandpass', f0: 3200, q: 2.5, wet: 0.05 }); bloop(0.004, 1900, 1400, { vol: 0.03, dur: 0.03, wet: 0.05 }); }),
+  hover: wrap(() => bloop(0, 2600, 3100, { vol: 0.012, dur: 0.035, wet: 0.2 })),
   ding: wrap(() => { bell(0, mtof(83), { vol: 0.08, dur: 0.6, idx: 0.8 }); bell(0.09, mtof(88), { vol: 0.07, dur: 0.8, idx: 0.8 }); }),
   error: wrap(() => [81, 78, 74].forEach((m, i) => bell(i * 0.13, mtof(m), { vol: 0.08, dur: 0.9, idx: 0.7, ech: 0.2 }))),
   power: wrap(() => {
