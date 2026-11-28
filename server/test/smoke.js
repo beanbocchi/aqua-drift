@@ -47,9 +47,9 @@ const DEATH_MS = DEV ? 6000 : 40000;
 
 const a = new Client(url), b = new Client(url);
 const code = 'T' + Math.random().toString(36).slice(2, 6).toUpperCase();
-const ra = await a.create('duel', { code, name: 'Alice', avatar: 2 });
-await assert.rejects(b.join('duel', { code: 'NOPE1' }));
-const rb = await b.join('duel', { code, name: 'Bob', avatar: 2 });
+const ra = await a.create('royale', { code, name: 'Alice', avatar: 2 });
+await assert.rejects(b.join('royale', { code: 'NOPE1' }));
+const rb = await b.join('royale', { code, name: 'Bob', avatar: 2 });
 await until(() => ra.state.players.size === 2 && rb.state.players.size === 2);
 assert.notEqual(me(ra).avatar, ra.state.players.get(rb.sessionId).avatar);
 const A = bot(ra), B = bot(rb);
@@ -97,20 +97,20 @@ await until(() => ra.state.phase === 'over' && ra.state.reason === 'forfeit');
 A.stop();
 
 const c = new Client(url), d = new Client(url);
-const q1 = await c.joinOrCreate('duel', { code: '', name: 'Q1' });
-const q2 = await d.joinOrCreate('duel', { code: '', name: 'Q2' });
+const q1 = await c.joinOrCreate('royale', { code: '', name: 'Q1' });
+const q2 = await d.joinOrCreate('royale', { code: '', name: 'Q2' });
 assert.equal(q1.roomId, q2.roomId);
 assert.notEqual(q1.roomId, ra.roomId);
 
 const e = new Client(url), f = new Client(url);
-const [r1, r2] = await Promise.all([e.create('duel', { code: '', name: 'R1' }), f.create('duel', { code: '', name: 'R2' })]);
+const [r1, r2] = await Promise.all([e.create('royale', { code: '', name: 'R1' }), f.create('royale', { code: '', name: 'R2' })]);
 assert.notEqual(r1.roomId, r2.roomId);
 const moved = new Promise((res) => { for (const r of [r1, r2]) r.onMessage('moveTo', (m) => res([r, m.roomId])); });
 const [mover, target] = await moved;
 assert.notEqual(target, mover.roomId);
 
 await Promise.all([ra.leave(), q1.leave(), q2.leave(), r1.leave(), r2.leave()]);
-console.log('duel ok');
+console.log('royale 1v1 ok');
 
 const rcode = 'R' + code.slice(1);
 const [x, y, z] = [new Client(url), new Client(url), new Client(url)];
@@ -166,6 +166,39 @@ for (const k of Object.values(bots)) k.stop();
 await Promise.all([rx.leave(), ry.leave(), rz.leave()]);
 }
 console.log('royale ok');
+
+const fcode = 'W' + code.slice(1);
+const fc = [new Client(url), new Client(url), new Client(url)];
+const fr = [await fc[0].create('fvw', { code: fcode, name: 'F1' })];
+fr.push(await fc[1].join('fvw', { code: fcode, name: 'F2' }), await fc[2].join('fvw', { code: fcode, name: 'F3' }));
+await until(() => fr[0].state.players.size === 3);
+assert.equal(fr[0].state.mode, 'fvw');
+const fb = fr.map(bot);
+let roles = null;
+fr[0].onMessage('countdown', (m) => { roles = m.roles; });
+for (const r of fr) r.send('ready', { ready: true });
+await until(() => roles && fr[0].state.phase === 'play', 7000);
+const wins = fr.filter((r) => roles[r.sessionId] === 'win');
+const fish = fr.filter((r) => roles[r.sessionId] === 'fish');
+assert.equal(wins.length, 1);
+assert.equal(fish.length, 2);
+assert.ok(fr[0].state.left > 100);
+const W = wins[0];
+assert.equal(me(W).alive, false);
+await until(() => me(W).energy >= 3);
+await wait(1600);
+W.send('virus', { kind: 'popup', to: fish[0].sessionId, x: 900, y: 300 });
+const fbot = fb[fr.indexOf(fish[0])];
+await until(() => fbot.evs.some((ev) => ev.k === 'virus' && ev.d.kind === 'popup' && typeof ev.d.x === 'number'));
+fish[0].send('virus', { kind: 'popup', to: fish[1].sessionId });
+await wait(300);
+for (const r of fish) fb[fr.indexOf(r)].kill();
+await until(() => fr[0].state.phase === 'over', DEATH_MS);
+assert.equal(fr[0].state.winner, 'win');
+assert.equal(me(W).wins, 1);
+for (const k of fb) k.stop();
+await Promise.all(fr.map((r) => r.leave()));
+console.log('fvw ok');
 
 const ccode = 'C' + code.slice(1);
 const [u, v] = [new Client(url), new Client(url)];

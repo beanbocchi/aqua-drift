@@ -255,7 +255,7 @@ function updateDeadCam(dt) {
 
 // Faster every zone; it halts at the zone's end until the boss is beaten. Co-op follows the server camera.
 function scrollCamera(dt, wdt) {
-  const watching = G.spectate && G.mode === 'royale';
+  const watching = G.spectate && (G.mode === 'royale' || G.mode === 'fvw');
   const stop = watching ? Infinity : bossStop();
   if (watching) {
     const n = G.net;

@@ -25,6 +25,7 @@ export const Player = schema({
   targeting: t.string().default('random'),
   respawn: t.float32().default(0),
   energy: t.uint8().default(0),
+  role: t.string().default(''),
 }, 'Player');
 
 export const Boss = schema({
@@ -37,7 +38,7 @@ export const Boss = schema({
 }, 'Boss');
 
 export const RunState = schema({
-  mode: t.string().default('duel'),
+  mode: t.string().default('royale'),
   phase: t.string().default('lobby'),
   code: t.string().default(''),
   seed: t.uint32().default(0),
@@ -51,6 +52,7 @@ export const RunState = schema({
   zone: t.uint8().default(0),
   cleared: t.int16().default(-1),
   restores: t.uint8().default(0),
+  left: t.uint16().default(0),
   boss: Boss,
   players: t.map(Player),
 }, 'RunState');

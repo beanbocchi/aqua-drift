@@ -114,7 +114,9 @@ const popups = new Binder(obstacles, (o) => {
   const c = new Container();
   const cb = popupClose(o, 0);
   const rel = { x: cb.x - o.x, y: cb.y, w: cb.w, h: cb.h };
-  const body = sprite(o.scan
+  const body = sprite(o.upd
+    ? baked(`upd:${o.w}:${o.h}`, o.w + 40, o.h + 46, (g) => art.updatePopup(g, o.w, o.h, rel), { ox: 20, oy: 18 })
+    : o.scan
     ? baked(`scan:${o.w}:${o.h}`, o.w + 40, o.h + 46, (g) => art.scanPopup(g, o.w, o.h, SCAN_BTN, rel), { ox: 20, oy: 18 })
     : baked(`popup:${o.v}:${o.w}:${o.h}`, o.w + 40, o.h + 46, (g) => art.popup(g, o, rel), { ox: 20, oy: 18 }));
   body.position.set(-20, -18);

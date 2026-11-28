@@ -96,18 +96,6 @@
 body.online #pauseBtn { display: none; }
 #duelHud { position: absolute; inset: 0; pointer-events: none; }
 #duelHud.hidden { display: none; }
-.opp {
-  top: 14px; left: 50%; transform: translateX(-50%);
-  display: flex; gap: 10px; align-items: center;
-  width: min(300px, 44vw);
-  padding: 8px 12px;
-}
-.opp-info { flex: 1; min-width: 0; display: grid; gap: 3px; }
-.opp-row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: #06375e; text-shadow: 0 0 6px #fff, 0 0 2px #fff; white-space: nowrap; }
-.opp-row b { overflow: hidden; text-overflow: ellipsis; }
-.opp-row.small { font-size: 12px; opacity: 0.95; }
-.opp .bar { height: 8px; }
-.opp.dead { filter: grayscale(0.8); }
 .trolls {
   left: 50%; bottom: calc(var(--sb) + 10px); transform: translateX(-50%);
   display: flex; gap: 6px; align-items: center;
@@ -197,10 +185,9 @@ body.online #pauseBtn { display: none; }
 .msn-result .ranks { margin: 6px 0 0; padding-left: 22px; font-size: 13px; }
 .msn-result .ranks li.me { font-weight: 700; color: #1e3287; }
 
-#duelHud:not([data-mode="duel"]) .opp,
-#duelHud[data-mode="duel"] .roster,
 #duelHud[data-mode="coop"] .trolls,
 #duelHud[data-mode="sea"] .trolls,
+#duelHud[data-mode="fvw"] #trollBar,
 #duelHud:not([data-mode="royale"]) .troll.target,
 #duelHud[data-virus="1"] #trollBar,
 #duelHud:not([data-virus="1"]) #virusBar { display: none; }
@@ -229,7 +216,6 @@ body.online #pauseBtn { display: none; }
   display: grid; gap: 4px; justify-items: center;
   width: min(420px, 60vw);
 }
-#duelHud[data-mode="duel"] .feed { display: none; }
 .feed-line {
   padding: 3px 12px; border-radius: 99px;
   font-size: 13px; font-weight: 700; color: #fff;
@@ -257,9 +243,15 @@ body.online #pauseBtn { display: none; }
   .msn-mode span { display: none; }
   .roster { top: 200px; transform: none; width: 150px; font-size: 12px; }
   .feed { top: 190px; }
-  .opp { top: auto; bottom: calc(var(--sb) + 74px); width: min(280px, 80vw); }
   .troll { min-width: 50px; padding: 4px 5px; }
   .troll kbd { display: none; }
 }
 
 #duelHud[data-mode="sea"] .roster { top: 96px; transform: none; }
+
+#virusBar .troll.armed { outline: 2px solid #ffe36b; box-shadow: 0 0 14px #ffe36b; }
+body.placing #game { cursor: crosshair; }
+body[data-role="win"] #hud .stats,
+body[data-role="win"] #hud .meters,
+body[data-role="win"] #abilityBtn,
+body[data-role="win"] #swimBtn { display: none; }

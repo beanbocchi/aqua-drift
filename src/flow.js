@@ -75,7 +75,7 @@ export function restoreRun() {
   sfx.power();
 }
 
-const NET_TITLES = { duel: 'Duel!', royale: 'Battle Royale!', coop: 'Co-op!', sea: 'Open sea' };
+const NET_TITLES = { royale: 'Battle Royale!', fvw: 'Fish vs Windows!', coop: 'Co-op!', sea: 'Open sea' };
 
 export function startNetRun(mode, seed, ms, zone = 0, breed = 'electra') {
   hush();

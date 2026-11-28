@@ -13,7 +13,7 @@ import { addDownloadPage, addScanPopup, addMonkey } from './web2.js';
 export function offY(o) { return o.mov ? Math.sin(G.wt * o.mov.spd + o.mov.ph) * o.mov.amp : 0; }
 
 /** The red close button on a pop-up window's title bar. */
-export const popupClose = (o, oy) => (o.scan ? { x: o.x + o.w - 17, y: oy + 6, w: 12, h: 10 } : { x: o.x + o.w - 40, y: oy + 4, w: 32, h: 18 });
+export const popupClose = (o, oy) => (o.scan || o.upd ? { x: o.x + o.w - 17, y: oy + 6, w: 12, h: 10 } : { x: o.x + o.w - 40, y: oy + 4, w: 32, h: 18 });
 
 export const zoneByIdx = (i) => ZONES[G.zoneOrder[((i % ZONES.length) + ZONES.length) % ZONES.length]];
 export const zoneAt = (x) => zoneByIdx(Math.floor(Math.max(0, x) / ZONE_LEN));

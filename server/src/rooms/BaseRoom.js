@@ -13,7 +13,7 @@ export const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f]/g, '')
 export const DEV = process.env.AQUA_DEV === '1';
 
 export class BaseRoom extends Room {
-  mode = 'duel';
+  mode = 'royale';
   trolls = true;
   state = new RunState();
   extra = new Map();
@@ -310,11 +310,12 @@ export class BaseRoom extends Room {
     this.lock();
     const breeds = {};
     for (const [id, p] of s.players) breeds[id] = p.breed;
-    this.broadcast('countdown', { ms: COUNTDOWN_MS, seed: s.seed, zone, breeds });
+    this.broadcast('countdown', { ms: COUNTDOWN_MS, seed: s.seed, zone, breeds, ...this.countdownExtra() });
     this.countdown = this.clock.setTimeout(() => { this.countdown = null; s.phase = 'play'; }, COUNTDOWN_MS);
   }
 
   onStart() {}
+  countdownExtra() { return {}; }
 
   abortCountdown() {
     if (this.countdown) { this.countdown.clear(); this.countdown = null; }

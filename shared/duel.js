@@ -25,9 +25,10 @@ export const TROLLS = [
 export const trollById = (id) => TROLLS.find((t) => t.id === id);
 
 export const VIRUS = [
-  { id: 'popup', cost: 1, label: 'Pop-up ad', desc: 'Drops a pop-up window in their way' },
+  { id: 'popup', cost: 1, label: 'Pop-up ad', desc: 'Drops a pop-up window where you click', pos: true },
   { id: 'capsule', cost: 2, label: 'Fake capsule', desc: 'Drops a FREE mp3 Player capsule they must dodge' },
   { id: 'notresp', cost: 3, label: 'Not Responding', desc: 'Their scrollbar freezes for a moment' },
+  { id: 'update', cost: 4, label: 'Windows Update', desc: 'A huge update window lands where you click', pos: true },
   { id: 'flood', cost: 4, label: 'Flood', desc: 'Water rises over their screen' },
 ];
 export const virusById = (id) => VIRUS.find((v) => v.id === id);
@@ -46,8 +47,8 @@ export const TARGETS = [
 ];
 
 export const MODES = {
-  duel: { room: 'duel', letter: 'D', label: '1v1', min: 2, max: 2 },
   royale: { room: 'royale', letter: 'R', label: 'Battle Royale', min: 2, max: 16 },
+  fvw: { room: 'fvw', letter: 'W', label: 'Fish vs Windows', min: 2, max: 8 },
   coop: { room: 'coop', letter: 'C', label: 'Co-op', min: 1, max: 8 },
   sea: { room: 'sea', letter: 'S', label: 'Open sea', min: 1, max: 12, ambient: true },
 };
@@ -60,3 +61,10 @@ export const STORM_STEP = 0.12;
 export const AUTO_START_S = 20;
 export const RESPAWN_S = 6;
 export const START_RESTORES = 2;
+
+export const FVW_ROUND_S = 150;
+export const FVW_RAM_MAX = 10;
+export const FVW_RAM_START = 3;
+export const FVW_RAM_EVERY = 1.3;
+export const FVW_GUARD = 1500;
+export const fvwWindows = (n) => Math.max(1, Math.ceil(n / 3));

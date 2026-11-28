@@ -719,3 +719,37 @@ export function soapFilm(g, cx, cy, r) {
   circle(g, cx, cy, r); g.fill();
   g.globalCompositeOperation = 'source-over';
 }
+
+/** The update nobody asked for: a big blue dialog with a tiny close box. */
+export function updatePopup(g, w, h, cb) {
+  g.save();
+  g.shadowColor = 'rgba(0,30,80,0.45)'; g.shadowBlur = 20; g.shadowOffsetY = 6;
+  rrect(g, 0, 0, w, h, 8); g.fillStyle = 'rgba(120,180,235,0.95)'; g.fill();
+  g.restore();
+  g.fillStyle = linear(g, 0, 0, 0, 28, [[0, 'rgba(255,255,255,0.85)'], [1, 'rgba(140,195,240,0.5)']]);
+  rrect(g, 0, 0, w, 28, 8); g.fill();
+  rrect(g, 0, 0, w, h, 8); g.strokeStyle = 'rgba(10,40,90,0.7)'; g.lineWidth = 1; g.stroke();
+  g.font = `600 11.5px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#0a2236';
+  g.fillText('Windows Update', 30, 14);
+  g.fillStyle = linear(g, 0, 6, 0, 22, [[0, '#ffd75a'], [1, '#e08a00']]);
+  g.beginPath(); g.moveTo(17, 5); g.lineTo(25, 8); g.lineTo(24, 16); g.lineTo(17, 22); g.lineTo(10, 16); g.lineTo(9, 8); g.closePath(); g.fill();
+  rrect(g, cb.x, cb.y, cb.w, cb.h, 2); g.fillStyle = '#d9534f'; g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(cb.x + 3, cb.y + 2.5); g.lineTo(cb.x + cb.w - 3, cb.y + cb.h - 2.5); g.moveTo(cb.x + cb.w - 3, cb.y + 2.5); g.lineTo(cb.x + 3, cb.y + cb.h - 2.5); g.stroke();
+  g.fillStyle = '#f4f8fc'; g.fillRect(5, 30, w - 10, h - 35);
+  g.fillStyle = '#1a3f7a'; g.font = `600 13px ${FONT}`;
+  g.fillText('Installing update 3 of 37…', 18, 50, w - 36);
+  g.fillStyle = '#44607e'; g.font = `400 10px ${FONT}`;
+  g.fillText('Do not turn off your fish. This will take a while.', 18, 68, w - 36);
+  rrect(g, 18, 82, w - 36, 12, 3); g.fillStyle = '#dde6ee'; g.fill(); g.strokeStyle = '#9fb3c6'; g.stroke();
+  rrect(g, 19, 83, (w - 38) * 0.08, 10, 3); g.fillStyle = linear(g, 0, 83, 0, 93, [[0, '#8fe07a'], [1, '#2f9e12']]); g.fill();
+  for (const [i, label] of [[0, 'Restart now'], [1, 'Remind me in 10 minutes']]) {
+    const bw = i ? 140 : 84, bx = i ? w - 18 - bw : w - 18 - 140 - 8 - 84, by = h - 34;
+    rrect(g, bx, by, bw, 22, 3);
+    g.fillStyle = linear(g, 0, by, 0, by + 22, [[0, '#fbfbfb'], [1, '#dcdcdc']]); g.fill();
+    g.strokeStyle = '#8a8a8a'; g.stroke();
+    g.fillStyle = '#222'; g.font = `400 10px ${FONT}`; g.textAlign = 'center';
+    g.fillText(label, bx + bw / 2, by + 11, bw - 6);
+    g.textAlign = 'left';
+  }
+}

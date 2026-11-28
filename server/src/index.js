@@ -1,8 +1,8 @@
 import express from 'express';
 import { defineServer, defineRoom } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
-import { DuelRoom } from './rooms/DuelRoom.js';
 import { RoyaleRoom } from './rooms/RoyaleRoom.js';
+import { FvwRoom } from './rooms/FvwRoom.js';
 import { CoopRoom } from './rooms/CoopRoom.js';
 import { SeaRoom } from './rooms/SeaRoom.js';
 import { ChatRoom } from './rooms/ChatRoom.js';
@@ -15,8 +15,8 @@ const server = defineServer({
   transport: new WebSocketTransport({ pingInterval: 5000, pingMaxRetries: 3 }),
   greet: false,
   rooms: {
-    duel: defineRoom(DuelRoom).filterBy(['code']),
     royale: defineRoom(RoyaleRoom).filterBy(['code']),
+    fvw: defineRoom(FvwRoom).filterBy(['code']),
     coop: defineRoom(CoopRoom).filterBy(['code']),
     sea: defineRoom(SeaRoom),
     chat: defineRoom(ChatRoom),

@@ -3,9 +3,13 @@ import {
   MAX_CHARGES, KO_WINDOW, KO_CHARGES, STORM_EVERY, STORM_STEP,
   virusById, VIRUS_MAX, VIRUS_EVERY, VIRUS_GUARD, VIRUS_COOLDOWN,
 } from '../../../shared/duel.js';
+const VH = 720;
 
 export class RoyaleRoom extends BaseRoom {
   mode = 'royale';
+  virusGuard = VIRUS_GUARD;
+
+  canInfect(p) { return !p.alive; }
 
   onTick(dt) {
     const s = this.state;
@@ -51,18 +55,20 @@ export class RoyaleRoom extends BaseRoom {
     const s = this.state, id = client.sessionId;
     const p = s.players.get(id), e = this.extra.get(id);
     const V = virusById(m && m.kind);
-    if (s.phase !== 'play' || !p || p.alive || !V) return;
+    if (s.phase !== 'play' || !p || !this.canInfect(p) || !V) return;
     const to = m && typeof m.to === 'string' ? m.to : '';
     const victim = s.players.get(to);
     if (!victim || !victim.alive || to === id) { client.send('virusDenied', { kind: V.id, why: 'gone' }); return; }
     const now = Date.now(), ve = this.extra.get(to);
-    if (now - (ve.lastVirus || 0) < VIRUS_GUARD) { client.send('virusDenied', { kind: V.id, why: 'guard', to: victim.name }); return; }
+    if (now - (ve.lastVirus || 0) < this.virusGuard) { client.send('virusDenied', { kind: V.id, why: 'guard', to: victim.name }); return; }
     if (p.energy < V.cost || now - (e.lastVirusSent || 0) < VIRUS_COOLDOWN) { client.send('virusDenied', { kind: V.id }); return; }
     p.energy -= V.cost;
     e.lastVirusSent = now;
     ve.lastVirus = now;
     ve.attacker = { id, t: now };
-    this.event(to, 'virus', { kind: V.id, from: p.name });
+    const d = { kind: V.id, from: p.name };
+    if (V.pos && Number.isFinite(m.x) && Number.isFinite(m.y)) { d.x = Math.round(m.x); d.y = Math.round(Math.min(VH - 300, Math.max(70, m.y))); }
+    this.event(to, 'virus', d);
     client.send('virusSent', { kind: V.id, to: victim.name });
   }
 }

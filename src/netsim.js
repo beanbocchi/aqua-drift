@@ -33,14 +33,18 @@ function troll(kind) {
   else if (kind === 'scam') G.fx.tiny = Math.max(G.fx.tiny, 7);
 }
 
-function virus(kind) {
+function virus(kind, d) {
   if (!alive()) return;
   const ahead = G.camX + V.VW * (0.7 + sr() * 0.12);
-  if (kind === 'popup') {
-    const f = G.fishes[0], w = 178, h = 104;
-    const y = f.y < VH / 2 ? VH * 0.55 - h / 2 : 140;
-    G.level.obs.push({ type: 'popup', x: ahead - w / 2, y, w, h, hp: 3, maxHp: 3, v: (sr() * POPUPS.length) | 0, mov: null, flash: 1, seed: sr() * 1000 });
-    burst(ahead, y + h / 2, 18, ['#ffffff', '#c6ff9a', '#7ad34a'], 'spark');
+  if (kind === 'popup' || kind === 'update') {
+    const f = G.fishes[0], upd = kind === 'update';
+    const w = upd ? 270 : 178, h = upd ? 150 : 104;
+    const placed = Number.isFinite(d.x) && Number.isFinite(d.y);
+    const cx = placed ? Math.min(G.camX + V.VW - w / 2 - 20, Math.max(G.camX + w / 2 + 60, d.x)) : ahead;
+    const y = placed ? d.y - h / 2 : f.y < VH / 2 ? VH * 0.55 - h / 2 : 140;
+    const hp = upd ? 6 : 3;
+    G.level.obs.push({ type: 'popup', upd, x: cx - w / 2, y, w, h, hp, maxHp: hp, v: (sr() * POPUPS.length) | 0, mov: null, flash: 1, seed: sr() * 1000 });
+    burst(cx, y + h / 2, 18, upd ? ['#ffffff', '#9fd8ff', '#3b8be8'] : ['#ffffff', '#c6ff9a', '#7ad34a'], 'spark');
     sfx.error();
   } else if (kind === 'capsule') {
     const x = G.camX + G.paddle.x + G.paddle.w / 2 + (sr() - 0.5) * 240;
@@ -77,7 +81,7 @@ function jumpToBoss() {
 
 export function applyNetEvent(k, d) {
   if (k === 'troll') troll(d.kind);
-  else if (k === 'virus') virus(d.kind);
+  else if (k === 'virus') virus(d.kind, d);
   else if (k === 'storm') G.storm = d.s;
   else if (k === 'bossDown') netBossDown(d.z);
   else if (k === 'respawn') respawn();
