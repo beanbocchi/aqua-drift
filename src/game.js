@@ -1,6 +1,6 @@
 import {
   VH, PADDLE_W, PADDLE_Y, ARROW_W, BASE_SPEED, MAX_SPEED_BONUS,
-  SCROLL_START, SCROLL_MAX, ZONE_SCROLL, AIR_GAIN, STROKE_TURN, STROKE_CD, STROKE_BURST,
+  SCROLL_START, SCROLL_MAX, ZONE_SCROLL, AIR_GAIN,
   AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, ZONES,
 } from './config.js';
 import { G, primary, freshFx, hooks } from './state.js';
@@ -21,8 +21,8 @@ import { unlock } from './achievements.js';
 import { say } from './narrator.js';
 import { clamp, lerp, rand, TAU } from './util.js';
 
-export function resetRun() {
-  G.level = buildLevel();
+export function resetRun(seed) {
+  G.level = buildLevel(seed);
   G.camX = 0;
   G.scrollV = 0;
   G.fx = freshFx();
@@ -33,7 +33,6 @@ export function resetRun() {
   G.runDistance = 0; G.runStartX = 0;
   G.score = 0; G.combo = 0; G.comboT = 0; G.airHits = 0; G.runBest0 = G.best;
   G.aim = -1.25;
-  G.strokeCd = 0;
   G.fishes = [newFish()];
   G.particles = []; G.texts = [];
   G.nr = { phase: '', t: 0 };
@@ -65,32 +64,9 @@ function launch(f) {
   say('intro', { cooldown: 1e12 });
 }
 
-/**
- * The action button (click / Space / Swim button). Before launch it throws
- * along the aim line; afterwards every fish swims toward the cursor.
- */
 export function stroke() {
   const f0 = primary();
-  if (!f0 || G.state !== 'play' || G.flush) return;
-  if (!f0.launched) { launch(f0); return; }
-  if (G.strokeCd > 0) return;
-  G.strokeCd = STROKE_CD;
-  const keyboardOnly = !G.pointer.seen;
-  for (const f of G.fishes) {
-    const cur = Math.atan2(f.vy, f.vx);
-    // With no mouse, a stroke swims up and forward.
-    const want = keyboardOnly ? -0.75 : Math.atan2(G.pointer.y - f.y, G.pointer.x - (f.x - G.camX));
-    let d = want - cur;
-    while (d > Math.PI) d -= TAU;
-    while (d < -Math.PI) d += TAU;
-    const a = cur + clamp(d, -STROKE_TURN, STROKE_TURN);
-    f.vx = Math.cos(a) * f.speed;
-    f.vy = Math.sin(a) * f.speed;
-    f.burst = STROKE_BURST;
-    f.sq = 0.6;
-    burst(f.x - Math.cos(a) * f.r, f.y - Math.sin(a) * f.r, 6, ['#ffffff', '#bdeaff'], 'bubble');
-  }
-  sfx.swim(f0.vx < 0 ? -1 : 1);
+  if (f0 && G.state === 'play' && !G.flush && !f0.launched && G.duelHold <= 0) launch(f0);
 }
 
 // ---------- Ambient (runs in every state) ----------
@@ -139,7 +115,7 @@ function updatePaddle(dt) {
   let want = 0;
   if (G.state === 'play' && !G.platformLocked && !frozen) {
     const dir = (G.keys.has('arrowright') || G.keys.has('d') ? 1 : 0) - (G.keys.has('arrowleft') || G.keys.has('a') ? 1 : 0);
-    if (dir) want = dir * PADDLE_KEY_SPEED;
+    if (dir) want = dir * PADDLE_KEY_SPEED * (G.fx.reverse > 0 ? -1 : 1);
     else if (G.pointer.drag) want = clamp((G.pointer.x - P.w / 2 - P.x) * 25, -PADDLE_KEY_SPEED * 1.5, PADDLE_KEY_SPEED * 1.5);
     want += G.wind * 150;
   }
@@ -167,7 +143,6 @@ function updatePlay(dt) {
   const wdt = dt * (G.fx.slow > 0 ? 0.6 : 1);
   G.wt += wdt;
   for (const k in G.fx) G.fx[k] = Math.max(0, G.fx[k] - dt);
-  G.strokeCd = Math.max(0, G.strokeCd - dt);
   if (G.combo && (G.comboT -= dt) <= 0) G.combo = 0;
   updateNotResponding(dt);
   updateFlood(dt);
@@ -185,6 +160,7 @@ function updatePlay(dt) {
     const turn = (G.keys.has('arrowright') || G.keys.has('d') ? 1 : 0) - (G.keys.has('arrowleft') || G.keys.has('a') ? 1 : 0);
     if (turn) G.aim = clampAim(G.aim + turn * 1.8 * dt);
     G.pointer.moved = false;
+    if (G.duelHold > 0 && (G.duelHold -= dt) <= 0) launch(f0);
     return;
   }
   G.pointer.moved = false;
@@ -204,12 +180,10 @@ function updatePlay(dt) {
   G.runDistance = G.camX;
   updateBoss(wdt);
 
-  // Bubble speed ramps with distance; flood water slows it; strokes burst it.
   const base = BASE_SPEED + Math.min(MAX_SPEED_BONUS, G.camX / 60);
   const water = floodSurface();
   for (const f of G.fishes) {
-    f.burst = Math.max(0, (f.burst || 0) - dt);
-    f.speed = base * (f.y > water ? 0.82 : 1) * (1 + f.burst * 1.5);
+    f.speed = base * (f.y > water ? 0.82 : 1);
     zoneForce(f, wdt);
     normalizeSpeed(f);
     const steps = Math.ceil((f.speed * wdt) / 7);

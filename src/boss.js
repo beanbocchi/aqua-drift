@@ -18,7 +18,7 @@ export const BTN_Y = BOSS_H - BTN_H - 14;
 export const bossStop = () => (G.bossCleared < G.zoneIdx ? (G.zoneIdx + 1) * ZONE_LEN - V.VW - 60 : Infinity);
 
 function spawn() {
-  const z = G.zoneIdx, hp = Math.min(12, 5 + z);
+  const z = G.zoneIdx, hp = Math.min(18, 8 + z * 2);
   const B = ZONES[z % ZONES.length].boss;
   const o = {
     type: 'boss', kind: z % ZONES.length, B, x: G.camX + V.VW / 2 - BOSS_W / 2, y: -BOSS_H, w: BOSS_W, h: BOSS_H,
@@ -76,20 +76,23 @@ export function updateBoss(dt) {
 
 export function hitBoss(o, c) {
   if (o.t < ENTER) return;
-  const i = o.target, bx = o.x + btnX(i);
-  if (c.cy >= c.oy + o.h - 2 && c.cx >= bx - 12 && c.cx <= bx + BTN_W + 12) {
-    o.hp--; o.flash = 1;
-    addAir(AIR_GAIN.bossHit);
-    const pts = addScore(200);
-    addText(c.cx, c.cy + 50, `${o.B.buttons[i]}! +${pts}`, '#ffffff', 26);
-    burst(c.cx, c.cy, 20, ['#ffffff', '#cfefff', '#8fd8ff'], 'shard');
-    sfx.close();
-    G.shake = Math.max(G.shake, 8);
+  const i = [0, 1, 2].find((k) => c.cx >= o.x + btnX(k) - 8 && c.cx <= o.x + btnX(k) + BTN_W + 8);
+  if (c.cy < c.oy + o.h - 2 || i === undefined) { sfx.ding(); return; }
+  const crit = i === o.target;
+  o.hp = Math.max(0, o.hp - (crit ? 3 : 1));
+  o.flash = 1;
+  addAir(crit ? AIR_GAIN.bossHit : AIR_GAIN.bossHit / 3);
+  const pts = addScore(crit ? 300 : 100);
+  addText(c.cx, c.cy + 50, crit ? `${o.B.buttons[i]}! Critical +${pts}` : `${o.B.buttons[i]} +${pts}`, crit ? '#fff2a0' : '#ffffff', crit ? 28 : 22);
+  burst(c.cx, c.cy, crit ? 26 : 12, ['#ffffff', '#cfefff', '#8fd8ff'], 'shard');
+  sfx.close();
+  G.shake = Math.max(G.shake, crit ? 9 : 5);
+  if (crit) {
     let n = i;
     while (n === i) n = (Math.random() * 3) | 0;
     o.target = n;
-    if (o.hp <= 0) defeat(o);
-  } else sfx.ding();
+  }
+  if (o.hp <= 0) defeat(o);
 }
 
 function defeat(o) {

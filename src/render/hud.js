@@ -128,7 +128,7 @@ function syncHint(playing) {
   hint.visible = playing && G.state === 'play' && f0 && !f0.launched;
   if (!hint.visible) return;
   const txt = matchMedia('(pointer: coarse)').matches
-    ? 'Drag to aim · tap Swim to launch'
+    ? 'Drag to aim · tap Launch'
     : 'Aim with the mouse (or A / D) · click or Space to launch';
   const tw = art.measure(txt, `700 17px ${art.FONT}`) + 34;
   hint.texture = baked(`hint:${txt}`, tw, 38, (g) => art.hintPill(g, txt, tw));

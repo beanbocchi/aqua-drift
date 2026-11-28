@@ -1,6 +1,6 @@
 // Screen flow: menu → run → crash dialog → restart / menu, plus pause and sound toggles.
 import { CRASH_TITLES, CRASH_MSGS } from './config.js';
-import { G } from './state.js';
+import { G, hooks } from './state.js';
 import { V } from './view.js';
 import { resetRun } from './game.js';
 import { addText } from './effects.js';
@@ -13,9 +13,9 @@ import {
 } from './ui.js';
 import { pick, store } from './util.js';
 
-function begin(text) {
+function begin(text, seed) {
   initAudio();
-  resetRun();
+  resetRun(seed);
   resetHud();
   G.state = 'play';
   showOverlay(null);
@@ -23,10 +23,28 @@ function begin(text) {
   addText(V.VW / 2, 250, text, '#ffffff', 44, true);
 }
 
-export function startGame() { if (G.state === 'menu') { hush(); begin('Endless Run'); sfx.launch(); } }
+export function startGame() { if (G.state === 'menu') { hush(); G.mode = 'solo'; G.duelHold = 0; begin('Endless Run'); sfx.launch(); } }
 export function restartRun() { if (G.state === 'crashed') begin('fish.exe restarted'); }
 
+export function startDuelRun(seed, ms) {
+  hush();
+  G.mode = 'duel';
+  begin('Duel!', seed);
+  G.duelHold = ms / 1000;
+}
+
+export function stopDuelRun() {
+  if (G.state === 'play' || G.state === 'paused') G.state = 'crashed';
+}
+
 export function crash(reason) {
+  if (G.mode === 'duel') {
+    G.state = 'crashed';
+    sfx.fall();
+    G.shake = 14;
+    hooks.duelCrash(reason || 'crash');
+    return;
+  }
   G.state = 'crashed';
   stats.crashes++;
   saveStats();
@@ -53,6 +71,8 @@ export function crash(reason) {
 export function toMenu() {
   if (G.state === 'menu' || G.state === 'boot') return;
   G.state = 'menu';
+  G.mode = 'solo';
+  G.ghost = null;
   G.level = null;
   G.fishes = [];
   G.fx.toolbar = 0;
@@ -61,6 +81,7 @@ export function toMenu() {
 }
 
 export function togglePause() {
+  if (G.mode === 'duel') return;
   if (G.state === 'play') {
     G.state = 'paused';
     freshPauseLine();

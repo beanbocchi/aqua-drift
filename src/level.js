@@ -96,11 +96,11 @@ export function extendLevel(level, untilX) {
   level.len = level.nextX + Math.max(V.VW * 3, 2600);
 }
 
-export function buildLevel() {
+export function buildLevel(seed = 7932) {
   const level = {
     obs: [], pearls: [], butterflies: [], gates: [], toilets: [],
     capsules: [], jumpers: [],
-    rng: rng32(7932), nextX: 980, gateIndex: 0, pickupIndex: 0,
+    rng: rng32(seed), nextX: 980, gateIndex: 0, pickupIndex: 0,
     len: 0,
   };
   level.obs.push({ type: 'pillar', x: START_WALL_X, y: -1200, w: WALL_W, h: VH + 2400, mov: null, cap: null, fixed: true });

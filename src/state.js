@@ -2,10 +2,13 @@
 import { PADDLE_W } from './config.js';
 import { store } from './util.js';
 
-export const freshFx = () => ({ wide: 0, slow: 0, shield: 0, magnet: 0, pierce: 0, tiny: 0, toolbar: 0 });
+export const freshFx = () => ({ wide: 0, slow: 0, shield: 0, magnet: 0, pierce: 0, tiny: 0, toolbar: 0, reverse: 0 });
 
 export const G = {
   state: 'boot',              // boot | menu | play | paused | crashed
+  mode: 'solo',               // solo | duel
+  duelHold: 0,                // duel countdown before the auto-launch
+  ghost: null,                // the duel opponent's fish
   t: 0,                       // real time
   wt: 0,                      // world time (slowed by Aero Peek)
   score: 0,
@@ -24,8 +27,6 @@ export const G = {
   ambientBubbles: [],
   decor: [],                  // menu-only jumping dolphins
   shake: 0,
-  hold: false,                // catch button (mouse / Space / touch button) is down
-  grab: { armed: false, t: 0, aim: -1.2, x: 0, hits: 0 }, // Catch & Throw state
   fx: freshFx(),
   nr: { phase: '', t: 0 },    // "Not Responding" troll: '' | warn | frozen
   flush: null,                // toilet warp animation
@@ -47,4 +48,4 @@ export const G = {
 export const primary = () => G.fishes[0] || null;
 
 /** Late-bound callbacks so game logic never imports the flow/UI layer. */
-export const hooks = { crash() {} };
+export const hooks = { crash() {}, duelCrash() {} };

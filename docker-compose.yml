@@ -1,0 +1,9 @@
+services:
+  aqua-drift:
+    build: .
+    image: aqua-drift:latest
+    restart: unless-stopped
+    ports:
+      - "6767:6767"
+    environment:
+      PORT: "6767"

@@ -25,12 +25,74 @@
   <div id="chips"></div>
   <button id="pauseBtn" class="glass icon-btn" aria-label="Pause game" title="Pause (P)">Pause</button>
   <button id="muteBtn" class="glass icon-btn" aria-label="Toggle sound" title="Sound (M)">Sound</button>
-  <button id="swimBtn" class="glass swim-btn" aria-label="Swim">Swim</button>
+  <button id="swimBtn" class="glass swim-btn" aria-label="Launch">Launch</button>
+  <div id="duelHud" class="hidden">
+    <div class="glass panel opp">
+      <div class="dp" id="oppDp"></div>
+      <div class="opp-info">
+        <div class="opp-row"><b id="oppName"></b><span id="oppGap"></span></div>
+        <div class="opp-row small"><span id="oppScore"></span><span id="oppStatus"></span></div>
+        <div class="bar"><div id="oppAir" class="fill air"></div></div>
+      </div>
+    </div>
+    <div class="glass panel trolls" id="trollBar"></div>
+  </div>
+  <div id="countdown" class="hidden"></div>
 </div>
 
 <div id="narrator" aria-live="polite">
   <div class="buddy" aria-hidden="true"><i class="head"></i><i class="body"></i></div>
   <p class="caption"></p>
+</div>
+
+<div id="wink" class="hidden" aria-hidden="true"><div class="wink-face"><i class="eye l"></i><i class="eye r"></i><i class="mouth"></i></div></div>
+
+<div id="fileDlg" class="win hidden" role="alertdialog" aria-labelledby="fileTitle">
+  <div class="win-title"><span id="fileTitle">File Transfer</span></div>
+  <div class="win-body">
+    <p id="fileMsg"></p>
+    <div class="file-bar"><i></i></div>
+    <div class="win-actions"><button class="win-btn" id="fileAccept">Accept</button><button class="win-btn primary" id="fileDecline">Decline (Esc)</button></div>
+  </div>
+</div>
+
+<div id="msn" class="overlay hidden">
+  <div class="win msn" role="dialog" aria-labelledby="msnTitle">
+    <div class="win-title"><span id="msnTitle" class="msn-brand"><i class="msn-logo"></i>Aqua Messenger</span><button class="win-x" id="msnClose" aria-label="Close">✕</button></div>
+    <div class="win-body">
+      <section data-view="signin">
+        <div class="msn-me">
+          <div class="dp big" id="msnMyDp"></div>
+          <div class="msn-fields">
+            <label for="msnName">Display name</label>
+            <input id="msnName" maxlength="16" autocomplete="nickname" placeholder="xX_FishLord_Xx">
+            <div class="msn-dps" id="msnDps" role="radiogroup" aria-label="Display picture"></div>
+          </div>
+        </div>
+        <div class="msn-actions">
+          <button class="win-btn primary" id="msnQuick">Quick match</button>
+          <button class="win-btn" id="msnCreate">Create private room</button>
+          <form class="msn-join" id="msnJoinForm"><input id="msnCode" maxlength="5" placeholder="CODE" autocomplete="off" aria-label="Room code"><button class="win-btn">Join</button></form>
+        </div>
+      </section>
+      <section data-view="room">
+        <div class="msn-room">
+          <span>Room <b id="msnCodeLabel"></b></span>
+          <button class="win-btn tiny" id="msnCopy">Copy invite link</button>
+        </div>
+        <div class="msn-result" id="msnResult"></div>
+        <div class="msn-contacts" id="msnContacts"></div>
+        <div class="msn-log" id="msnLog" aria-live="polite"></div>
+        <form class="msn-send" id="msnForm"><input id="msnInput" maxlength="160" placeholder="Type a message…" autocomplete="off" aria-label="Message"><button class="win-btn">Send</button></form>
+        <div class="win-actions">
+          <button class="win-btn" id="msnNudge">Nudge</button>
+          <button class="win-btn" id="msnLeave">Sign out</button>
+          <button class="win-btn primary" id="msnReady">Ready</button>
+        </div>
+      </section>
+      <p class="msn-status" id="msnStatus"></p>
+    </div>
+  </div>
 </div>
 
 <div id="menu" class="overlay hidden">
@@ -41,15 +103,16 @@
     <p class="tag" id="tagline">Now with 200% more gloss</p>
     <div class="menu-actions">
       <button class="aero-btn" id="playBtn"><span>Play</span></button>
+      <button class="glass pill-btn" id="duelBtn">Multiplayer 1v1</button>
       <button class="glass pill-btn" id="achBtn">Achievements <b id="achCount">0/0</b></button>
       <label class="glass pill-btn" title="Play an audio or video file from your computer instead of the built-in theme">My music<input type="file" id="musicFile" accept="audio/*,video/mp4,video/webm" hidden></label>
     </div>
     <div class="howto">
       <div><b>A D / ← →</b> move the scrollbar · don't let the bubble fall through</div>
-      <div><b>Click / Space</b> to <b>swim</b> toward the cursor, any time. Break things back-to-back for a <b>combo</b></div>
+      <div><b>Click / Space</b> to <b>launch</b>, then keep the bubble up with the scrollbar. Grab <b>pearls</b> for air and break things back-to-back for a <b>combo</b></div>
       <div>Catch falling <b>capsules</b> with the scrollbar. Avoid the ones that say <b class="bad">FREE!!</b></div>
       <div>Hit a pop-up's red <b>X</b> to close it instantly · touch the <b>golden toilet</b> to warp</div>
-      <div><b>P</b> pause · <b>M</b> sound</div>
+      <div><b>P</b> pause · <b>M</b> sound · in 1v1, <b>1–5</b> troll your opponent</div>
     </div>
     <p class="best">Best: <span id="bestMenu">0</span></p>
     <p class="thanks">Special thanks to Đậu Văn Đăng Khoa for supporting me with his toilet</p>

@@ -249,7 +249,7 @@ export function syncJumper(v, j) {
 }
 const jumpers = new Binder(pickups, makeJumper, syncJumper);
 
-const fishes = new Binder(fishLayer, (f) => {
+function makeFish(f) {
   const c = new Container();
   const body = new Container();
   const flip = new Container();
@@ -264,7 +264,9 @@ const fishes = new Binder(fishLayer, (f) => {
   c.addChild(body, bubble, ring);
   c.parts = { body, flip, tilt, img, bubble, ring };
   return c;
-}, (c, f) => {
+}
+
+function syncFish(c, f) {
   const p = c.parts;
   c.position.set(f.x, f.y);
   c.scale.set(f.scale);
@@ -281,8 +283,25 @@ const fishes = new Binder(fishLayer, (f) => {
   }
   const sq = f.sq * 0.12;
   p.bubble.scale.set(1 + sq, 1 - sq);
-  p.ring.visible = G.fx.pierce > 0;
+  p.ring.visible = G.fx.pierce > 0 && !f.name;
   p.ring.alpha = 0.5 + 0.4 * Math.sin(G.t * 12);
+}
+
+const fishes = new Binder(fishLayer, makeFish, syncFish);
+
+const ghosts = new Binder(fishLayer, (f) => {
+  const c = makeFish(f);
+  const tag = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '700', fontSize: 15, fill: '#ffffff', stroke: { color: '#0a4a7a', width: 3 } } });
+  tag.anchor.set(0.5, 1);
+  tag.position.set(0, -f.r - 8);
+  tag.resolution = V.DPR * V.S;
+  c.addChild(tag);
+  c.parts.tag = tag;
+  return c;
+}, (c, f) => {
+  syncFish(c, f);
+  if (c.parts.tag.text !== f.name) c.parts.tag.text = f.name;
+  c.alpha = f.alive ? 0.5 : 0.2;
 });
 
 const tex = {
@@ -357,7 +376,7 @@ function syncAim() {
   beads.end();
 }
 
-const binders = [pillars, bricks, popups, bosses, toilets, pearls, butterflies, capsules, jumpers, fishes, worldTexts];
+const binders = [ghosts, pillars, bricks, popups, bosses, toilets, pearls, butterflies, capsules, jumpers, fishes, worldTexts];
 
 export function syncWorld() {
   const lv = G.level;
@@ -378,6 +397,7 @@ export function syncWorld() {
     for (const b of lv.butterflies) if (!b.taken && b.x > x0 && b.x < x1) butterflies.bind(b);
     for (const c of lv.capsules) capsules.bind(c);
     for (const j of lv.jumpers) jumpers.bind(j);
+    if (G.ghost) ghosts.bind(G.ghost);
     for (const f of G.fishes) fishes.bind(f);
     for (const tx of G.texts) if (!tx.screen) worldTexts.bind(tx);
   }

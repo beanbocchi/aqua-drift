@@ -13,14 +13,14 @@ import { toast } from './toast.js';
 
 const $ = (id) => document.getElementById(id);
 export const ui = {
-  hud: $('hud'), menu: $('menu'), pause: $('pause'), crash: $('crash'), ach: $('achWin'), boot: $('boot'),
+  hud: $('hud'), menu: $('menu'), msn: $('msn'), pause: $('pause'), crash: $('crash'), ach: $('achWin'), boot: $('boot'),
   score: $('score'), combo: $('combo'), zoneLabel: $('zoneLabel'), stageLabel: $('stageLabel'), progress: $('progress'),
   air: $('air'), airBar: $('airBar'), airLabel: $('airLabel'),
   chips: $('chips'), bestMenu: $('bestMenu'), achCount: $('achCount'), tagline: $('tagline'), pauseLine: $('pauseLine'),
   mute: $('muteBtn'), pauseBtn: $('pauseBtn'),
   playBtn: $('playBtn'), solutionBtn: $('solutionBtn'), restartBtn: $('restartBtn'),
 };
-const OVERLAYS = ['menu', 'pause', 'crash', 'boot'];
+const OVERLAYS = ['menu', 'pause', 'crash', 'boot', 'msn'];
 
 export function show(el, on) { el.classList.toggle('hidden', !on); }
 
@@ -55,6 +55,7 @@ export function updateHud() {
   const zone = ZONES[zoneAt(G.camX)].name;
   const key = `${G.score}|${metres}|${Math.round(prog * 200)}|${mult}|${zone}`;
   ui.hud.classList.toggle('tb', G.fx.toolbar > 0);
+  ui.hud.classList.toggle('launched', !!(G.fishes[0] && G.fishes[0].launched));
   updateChips();
   const air = Math.round(G.air * 100);
   if (air !== lastAir) {

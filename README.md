@@ -18,10 +18,6 @@ Unzip it and open `index.html`; no install or server is needed.
 - **The screen scrolls on its own.** The current pushes the run forward and
   gets faster in every zone. The screen is the play box: its left edge is the
   current and bounces the bubble forward, and its right edge is a wall.
-- **Swim.** Click (or press Space) to make the fish swim toward the cursor.
-  Each stroke turns it part of the way and gives it a short burst of speed,
-  with a short cooldown between strokes. This keeps the bubble steerable at all
-  times, and you never have to wait for a bounce.
 - **The scrollbar thumb is the paddle.** Where the bubble lands on it sets the
   rebound angle. If the bubble falls past it, Windows "stops working" and the
   run restarts.
@@ -38,9 +34,8 @@ Unzip it and open `index.html`; no install or server is needed.
 
 | Action | Input |
 | --- | --- |
-| Aim and launch | Mouse (or A / D) to aim, then click, Space, W, ↑ or Enter |
-| Swim toward the cursor | Click, Space, W, ↑ or Enter (Swim button on touch) |
-| Move the scrollbar thumb | A / D or ← → (drag on touch). The mouse only steers the fish. |
+| Aim and launch | Mouse (or A / D) to aim, then click, Space, W, ↑ or Enter (Launch button on touch) |
+| Move the scrollbar thumb | A / D or ← → (drag on touch) |
 | Pause | P, Esc, or the Pause button |
 | Sound | M or the Sound button |
 
@@ -59,7 +54,9 @@ course gets tighter as you go, and each zone has its own physics:
 | Glossy Orbit | No friction: the scrollbar slides |
 
 At the end of each zone the scroll stops and an error dialog boss drops in.
-Hit its glowing button from below to damage it, and dodge the error orbs: they
+Bounce the bubble into its buttons from below (aim with where it lands on the
+scrollbar): every button hurts it, and the glowing one is a triple-damage
+critical, and dodge the error orbs: they
 take air from the bubble and freeze the scrollbar.
 
 ## Capsules and trolls
@@ -88,6 +85,44 @@ Each zone has its own track from a Frutiger Aero mix (cut and preloaded from
 synthesised live with the Web Audio API (glass FM bells, water bloops, splashes).
 **My music** on the menu plays any audio or video file from your computer
 instead. The file stays local and is never uploaded.
+
+## Multiplayer 1v1
+
+**Multiplayer 1v1** on the menu opens Aqua Messenger. Pick a display name and
+picture, then use Quick match, create a private room and share its 5-letter
+code or invite link, or join with a code. Chat, nudge, and press Ready.
+
+Both players race the same course (same seed). The other fish swims beside
+you as a ghost, and the first bubble to crash or run out of air loses. Your
+score earns troll charges (one per 400 points, up to 5) to spend on keys 1–5:
+
+| Key | Troll | Cost | Effect on your opponent |
+| --- | --- | --- | --- |
+| 1 | Nudge | 1 | Shakes their screen and shoves their scrollbar |
+| 2 | Wink | 2 | A giant winking smiley covers their screen |
+| 3 | Send file | 2 | A file transfer pops up in their way; accepting reverses their controls |
+| 4 | Busy | 3 | Their scrollbar stops responding |
+| 5 | mp3 Player | 3 | Their scrollbar shrinks |
+
+The server is [Colyseus](https://colyseus.io) 0.18 (`server/`). It is
+authoritative over rooms, the countdown, charges, trolls and results; each
+client simulates its own run and reports position and score. A dropped player
+has 20 seconds to reconnect before the round is forfeited.
+
+### Hosting
+
+```sh
+docker compose up -d --build
+```
+
+This builds the game and serves it together with the multiplayer server on
+port 6767 (http://localhost:6767). The GitHub Pages build is https and cannot
+open a plain `ws://` connection, so its Multiplayer button links to the
+self-hosted server (`PUBLIC_SERVER` in `shared/duel.js`).
+
+For development, run the server with `npm start` in `server/` (port 6767) and
+the game with `npm run dev`; the dev page connects to `localhost:6767`. Add
+`?server=<url>` to point the game at any other server.
 
 ## Develop
 

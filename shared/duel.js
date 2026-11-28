@@ -1,0 +1,23 @@
+export const DEFAULT_PORT = 6767;
+export const PUBLIC_SERVER = 'http://khoakomlem-internal.ddns.net:6767';
+export const MAX_CHARGES = 5;
+export const START_CHARGES = 1;
+export const CHARGE_EVERY = 400;
+export const TROLL_COOLDOWN = 1500;
+export const COUNTDOWN_MS = 3500;
+export const RECONNECT_S = 20;
+export const NAME_MAX = 16;
+export const CHAT_MAX = 160;
+export const CODE_LEN = 5;
+export const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export const TROLLS = [
+  { id: 'nudge', cost: 1, label: 'Nudge', desc: 'Shake their screen and scrollbar' },
+  { id: 'wink', cost: 2, label: 'Wink', desc: 'A giant wink covers their screen' },
+  { id: 'file', cost: 2, label: 'Send file', desc: 'A file transfer pops up in their way' },
+  { id: 'busy', cost: 3, label: 'Busy', desc: 'Their scrollbar stops responding' },
+  { id: 'scam', cost: 3, label: 'mp3 Player', desc: 'Their scrollbar shrinks' },
+];
+export const trollById = (id) => TROLLS.find((t) => t.id === id);
+
+export const AVATARS = 6;

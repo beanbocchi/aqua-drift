@@ -1,0 +1,20 @@
+import express from 'express';
+import { defineServer, defineRoom } from '@colyseus/core';
+import { WebSocketTransport } from '@colyseus/ws-transport';
+import { DuelRoom } from './DuelRoom.js';
+import { DEFAULT_PORT } from '../../shared/duel.js';
+
+const port = Number(process.env.PORT) || DEFAULT_PORT;
+const web = process.env.WEB_DIR;
+
+const server = defineServer({
+  transport: new WebSocketTransport({ pingInterval: 5000, pingMaxRetries: 3 }),
+  greet: false,
+  rooms: { duel: defineRoom(DuelRoom).filterBy(['code']) },
+  express: (app) => {
+    app.get('/healthz', (_req, res) => res.send('ok'));
+    if (web) app.use(express.static(web, { maxAge: '10m' }));
+  },
+});
+
+server.listen(port).then(() => console.log(`aqua-drift server on :${port}${web ? ` serving ${web}` : ''}`));

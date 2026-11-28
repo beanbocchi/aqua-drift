@@ -18,9 +18,6 @@ export const AIR_DRAIN = 1 / 32;       // bubble air lost per second in the firs
 export const AIR_DRAIN_STEP = 0.16;    // drain grows this much per zone
 export const AIR_GAIN = { pearl: 0.15, butterfly: 0.4, gate: 0.05, brick: 0.035, popup: 0.08, pillar: 0.1, bossHit: 0.12 };
 export const BOSS_ARENA = 1500;        // empty water before each zone's end, for the boss
-export const STROKE_TURN = 0.7;        // max radians one swim stroke turns the bubble toward the cursor
-export const STROKE_CD = 0.35;         // seconds between swim strokes
-export const STROKE_BURST = 0.3;       // seconds of extra speed after a stroke
 export const COMBO_TIME = 3;           // seconds a combo survives without breaking something
 export const AIM_LIMIT = 0.3;          // radians the launch aim must stay above horizontal
 export const PADDLE_KEY_SPEED = 950;   // A/D or arrow keys move the thumb this fast (px/s)
@@ -59,6 +56,7 @@ export const POWER = {
   pierce:  { label: 'Hyper Gloss', msg: 'HYPER GLOSS', color: '#ff5fc8', dur: 7 },
   shake:   { label: 'Aero Shake', msg: 'AERO SHAKE!', color: '#3d8cff', dur: 0 },
   tiny:    { label: 'FREE mp3 Player!!', msg: 'lol scammed', color: '#ff3b3b', dur: 9, troll: true },
+  reverse: { label: 'cute_fish.exe', msg: 'Controls reversed lol', color: '#ff7a1a', dur: 4, troll: true },
   toolbar: { label: 'Fish Toolbar', msg: 'Fish Toolbar installed', color: '#ff7a1a', dur: 12, troll: true },
 };
 export const CAPSULE_POOL = [

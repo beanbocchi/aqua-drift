@@ -104,6 +104,7 @@
 #pauseBtn { right: 88px; }
 
 .swim-btn { display: none; }
+#hud.launched .swim-btn { visibility: hidden; }
 @media (pointer: coarse) {
   .swim-btn {
     display: block;

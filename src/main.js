@@ -15,6 +15,7 @@ import {
 } from './flow.js';
 import { clamp } from './util.js';
 import { ZONES } from './config.js';
+import { bindDuel, updateDuel, openMessenger, pendingRoomCode } from './net/duel.js';
 
 hooks.crash = crash;
 
@@ -37,6 +38,7 @@ const handlers = {
 };
 bindInput(handlers);
 bindUi(handlers);
+bindDuel();
 setSoundButtons(isMuted());
 refreshMenu();
 
@@ -47,6 +49,8 @@ const ready = Promise.all([loadAssets(), musicReady(), initRenderer(canvas).then
 showOverlay('boot');
 skipBoot = runBoot(ready, () => {
   G.state = 'menu';
+  const code = pendingRoomCode();
+  if (code) { openMessenger(code); return; }
   showOverlay('menu');
   say('menu');
 });
@@ -63,6 +67,7 @@ function frame(now) {
   if (G.state !== 'paused') update(dt);
   updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack());
   if (G.state === 'play') updateHud();
+  updateDuel(dt);
   if (rendererReady) draw();
   requestAnimationFrame(frame);
 }
