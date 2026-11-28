@@ -758,14 +758,20 @@ function bindSea() {
 const marks = $('edgeMarks');
 const markEls = new Map();
 /** Chips at the screen edge for swimmers who are ahead of or behind your view. */
+let rosterBottom = 0, rosterAt = 0, chatTop = '';
+const setStyle = (m, k, v) => { if (m.style[k] !== v) m.style[k] = v; };
 function updateEdgeMarks() {
   const show = G.mode === 'sea' && (G.state === 'play' || G.state === 'crashed');
   const seen = new Set();
   if (show) {
-    const r = $('roster');
-    const rosterBottom = r && r.offsetParent ? r.getBoundingClientRect().bottom : 0;
-    const chat = $('chat');
-    if (rosterBottom && innerWidth > 600) chat.style.top = (rosterBottom + 10) + 'px';
+    const now = performance.now();
+    if (now - rosterAt > 250) {
+      rosterAt = now;
+      const r = $('roster');
+      rosterBottom = r && r.offsetParent ? r.getBoundingClientRect().bottom : 0;
+      const top = rosterBottom && innerWidth > 600 ? (rosterBottom + 10) + 'px' : '';
+      if (top && top !== chatTop) { chatTop = top; $('chat').style.top = top; }
+    }
     for (const [id, g] of ghostMap) {
       if (!g.alive || !G.ghosts.includes(g)) continue;
       const sx = g.x - G.camX;
@@ -774,14 +780,16 @@ function updateEdgeMarks() {
       seen.add(id);
       let m = markEls.get(id);
       if (!m) { m = el('div', 'edge-mark'); m.append(el('span'), el('i')); marks.appendChild(m); markEls.set(id, m); }
-      m.className = 'edge-mark ' + side;
+      const cls = 'edge-mark ' + side;
+      if (m.className !== cls) m.className = cls;
       const gap = Math.round(Math.abs(side === 'l' ? sx : sx - V.VW) / 10);
-      m.firstChild.textContent = side === 'l' ? `← ${g.name}` : g.name;
-      m.lastChild.textContent = side === 'l' ? `${gap} m` : `${gap} m →`;
-      m.style.left = (side === 'l' ? V.OX + 8 : V.OX + V.VW * V.S - 8) + 'px';
+      const name = side === 'l' ? `← ${g.name}` : g.name, dist = side === 'l' ? `${gap} m` : `${gap} m →`;
+      if (m.firstChild.textContent !== name) m.firstChild.textContent = name;
+      if (m.lastChild.textContent !== dist) m.lastChild.textContent = dist;
+      setStyle(m, 'left', (side === 'l' ? V.OX + 8 : V.OX + V.VW * V.S - 8) + 'px');
       let top = V.OY + Math.max(90, Math.min(560, g.y)) * V.S;
       if (side === 'l') top = Math.max(top, rosterBottom + 18);
-      m.style.top = top + 'px';
+      setStyle(m, 'top', Math.round(top) + 'px');
     }
   }
   for (const [id, m] of markEls) if (!seen.has(id)) { m.remove(); markEls.delete(id); }
