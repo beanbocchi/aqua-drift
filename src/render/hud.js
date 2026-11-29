@@ -47,6 +47,10 @@ const toolbarBg = new Sprite();
 const toolbarCount = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '600', fontSize: 12, fill: '#b13c3c' } });
 toolbarCount.anchor.set(1, 0.5);
 toolbar.addChild(toolbarBg, toolbarCount);
+const rainbow = new Sprite();
+rainbow.anchor.set(0.5, 1);
+A.addChild(rainbow);
+let rainbowT = 0, wasRain = false, rainbowAt = -1;
 const rainBox = new Container();
 const mist = new Sprite(Texture.WHITE);
 rainBox.addChild(mist);
@@ -281,6 +285,23 @@ function syncRain(playing) {
     }
   } else rainT = -1;
   rain.end();
+  const raining = playing && G.state === 'play' && !G.spectate && G.rain > 0;
+  if (wasRain && !raining && playing && G.state === 'play' && !G.spectate && !lite) { rainbowT = 6; rainbowAt = G.t; }
+  wasRain = raining;
+  if (!playing || G.state === 'crashed') rainbowT = 0;
+  const age = G.t - rainbowAt;
+  rainbow.visible = rainbowT > 0 && age >= 0 && age < rainbowT;
+  if (rainbow.visible) {
+    rainbow.texture = baked('rainbow', 512, 260, (g) => {
+      const cols = ['255,90,90', '255,170,70', '255,240,90', '110,240,120', '90,200,255', '120,110,255', '210,110,255'];
+      g.lineWidth = 7;
+      g.filter = 'blur(2px)';
+      cols.forEach((c, i) => { g.strokeStyle = `rgba(${c},0.7)`; g.beginPath(); g.arc(256, 258, 236 - i * 7, Math.PI, 0); g.stroke(); });
+    }, { res: 1 });
+    rainbow.position.set(V.VW * 0.66, VH * 0.72);
+    rainbow.scale.set(Math.max(0.8, V.VW / 1150));
+    rainbow.alpha = Math.min(1, age / 1.2, (rainbowT - age) / 1.5) * 0.4;
+  }
 }
 
 export function syncHud() {
@@ -313,6 +334,8 @@ export function resetHud() {
   texts.reset();
   rain.reset();
   drops.length = streaks.length = 0;
+  rainbowT = 0;
+  wasRain = false;
   rainT = -1;
   toolbarSecs = -1;
 }

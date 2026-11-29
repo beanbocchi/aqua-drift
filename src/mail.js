@@ -1,11 +1,20 @@
 // Windows Mail on the desktop: chain letters and spam that quietly point at hidden features.
 import { sfx } from './audio.js';
 import { store } from './util.js';
-import { unlock } from './achievements.js';
+import { unlock, achieved, onUnlock } from './achievements.js';
+import { toast } from './toast.js';
+import { G } from './state.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'aquaDrift.mailRead';
-const MAIL = [
+const LATER = [
+  { id: 'boss', need: 'boss', from: 'IT Department', subj: 'RE: Error dialog incident report',
+    body: 'Hi,\n\nOur logs show an error dialog was End Tasked by a fish. Again.\n\nEvery zone ends with one. Click its buttons until it gives up.\n\nRegards,\nIT' },
+  { id: 'flush', need: 'flush', from: 'Plumber Joe', subj: 'Invoice #0042 (toilet warp)', body: 'Labour: 1 fish, flushed.\nParts: none.\nTotal: 0 pearls.\n\nThanks for using the express route.' },
+  { id: 'defrag', need: 'm1000', from: 'Disk Defragmenter', subj: 'Your swim is 100% defragmented', body: 'A thousand metres in one go.\n\nYour Golden Hour bubble color is waiting in Personalize.' },
+  { id: 'crash10', need: 'crash10', from: 'Aqua Support', subj: 'Have you tried turning it off and on again?', body: 'We see you have restarted your fish ten times.\n\nThat is the correct fix. Keep going.' },
+];
+const BASE = [
   { id: 'shake', from: 'xX_d0lphin_Xx', subj: 'FW: FW: FW: RE: shake ur window!!!', date: '11/28/2007',
     body: 'omg did u know if u grab a window by the title bar and SHAKE it everything else goes away??\n\nworks on the menu too. send this to 10 fish or ur bubble pops at midnight\n\n>> sent from my aqua phone' },
   { id: 'clock', from: 'Windows Calendar', subj: 'Reminder: swim today', date: '11/28/2007',
@@ -24,12 +33,20 @@ const MAIL = [
     body: 'dude the open sea is the SAME course for everyone all day. new one at midnight (GMT+7)\n\nbet u cant beat my score today. high scores window, today tab. go.' },
 ];
 
+const day = (t) => { const d = new Date(t); return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/2007`; };
+const inbox = () => [
+  ...LATER.filter((m) => achieved[m.need]).sort((a, b) => achieved[b.need] - achieved[a.need]).map((m) => ({ ...m, date: day(achieved[m.need]) })),
+  ...BASE,
+];
+let MAIL = inbox();
+let pending = null;
 let read = new Set();
 let cur = '';
 
 function save() { store.set(KEY, [...read]); }
 
 function badge() {
+  MAIL = inbox();
   const n = MAIL.filter((m) => !read.has(m.id)).length;
   const b = document.querySelector('.dicon[data-d=mail] .dbadge');
   b.textContent = n;
@@ -38,6 +55,7 @@ function badge() {
 }
 
 function render() {
+  MAIL = inbox();
   const list = $('mailList');
   list.innerHTML = '';
   for (const m of MAIL) {
@@ -69,7 +87,7 @@ function show(id) {
   if (!read.has(id)) {
     read.add(id);
     save();
-    if (read.size >= MAIL.length) unlock('inbox');
+    if (MAIL.every((m) => read.has(m.id))) unlock('inbox');
   }
   sfx.click();
   render();
@@ -87,8 +105,15 @@ export const mailOpen = () => !$('mailWin').classList.contains('hidden');
 
 export function bindMail() {
   const saved = store.get(KEY, []);
-  read = new Set(Array.isArray(saved) ? saved.filter((id) => MAIL.some((m) => m.id === id)) : []);
+  read = new Set(Array.isArray(saved) ? saved.filter((id) => [...LATER, ...BASE].some((m) => m.id === id)) : []);
   badge();
+  onUnlock((a) => { const m = LATER.find((x) => x.need === a.id); if (m) { pending = m; badge(); } });
+  setInterval(() => {
+    if (!pending || G.state !== 'menu') return;
+    toast('Windows Mail', `1 new message from ${pending.from}`, 'info', 4.5, '📬');
+    sfx.ding();
+    pending = null;
+  }, 1000);
   $('mailClose').addEventListener('click', () => openMail(false));
   $('mailList').addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) show(li.dataset.id); });
   $('mailList').addEventListener('keydown', (e) => {
