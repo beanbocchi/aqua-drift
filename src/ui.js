@@ -259,19 +259,37 @@ const CLICKABLE = 'button:not(:disabled):not(#swimBtn):not(#abilityBtn), a[href]
 // Every dialog can be dragged by its title bar, and stays on screen.
 function bindWindowDrag() {
   let d = null;
-  document.addEventListener('pointerdown', (e) => {
+  // Only top-level dialogs inside an overlay can move or snap.
+  const winOf = (e) => {
     const bar = e.target.closest('.win-title');
-    if (!bar || e.button || e.target.closest('button')) return;
+    if (!bar || e.target.closest('button')) return null;
     const win = bar.closest('.win');
-    if (!win || win.closest('.flip-win, #flipStack') || win.classList.contains('max')) return;
+    if (!win || !win.closest('.overlay') || win.parentElement.closest('.win') || win.closest('.flip-win, #flipStack')) return null;
+    return { bar, win };
+  };
+  const grab = (win, x, y) => {
     const [tx = 0, ty = 0] = (win.style.translate || '0px 0px').split(' ').map(parseFloat);
-    const r = win.getBoundingClientRect();
-    d = { win, x0: e.clientX - tx, y0: e.clientY - ty, r, tx, ty };
-    bar.setPointerCapture(e.pointerId);
+    return { win, x0: x - tx, y0: y - ty, r: win.getBoundingClientRect(), tx, ty };
+  };
+  document.addEventListener('pointerdown', (e) => {
+    const w = e.button ? null : winOf(e);
+    if (!w) return;
+    d = w.win.classList.contains('max') ? { win: w.win, pending: true, sx: e.clientX, sy: e.clientY } : grab(w.win, e.clientX, e.clientY);
+    w.bar.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
   document.addEventListener('pointermove', (e) => {
     if (!d) return;
+    if (d.pending) {
+      // Dragging a maximized window restores it under the pointer, like Windows.
+      if (Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) < 8) return;
+      const win = d.win;
+      win.classList.remove('max');
+      win.style.translate = '';
+      const r = win.getBoundingClientRect();
+      win.style.translate = `${e.clientX - (r.left + r.width / 2)}px ${e.clientY - r.top - 14}px`;
+      d = grab(win, e.clientX, e.clientY);
+    }
     const { r } = d;
     const tx = Math.max(d.tx - r.left - r.width + 80, Math.min(d.tx + innerWidth - r.right + r.width - 80, e.clientX - d.x0));
     const ty = Math.max(d.ty - r.top, Math.min(d.ty + innerHeight - r.top - 40, e.clientY - d.y0));
@@ -284,18 +302,23 @@ function bindWindowDrag() {
     sfx.gust();
   };
   const end = (e) => {
-    if (d && e.type === 'pointerup' && e.clientY <= 6) { maximize(d.win, true); unlock('snap'); }
+    if (d && !d.pending && e.type === 'pointerup' && e.clientY <= 6) { maximize(d.win, true); unlock('snap'); }
     document.body.classList.remove('snaphint');
     d = null;
   };
   document.addEventListener('pointerup', end);
   document.addEventListener('pointercancel', end);
   document.addEventListener('dblclick', (e) => {
-    const bar = e.target.closest('.win-title');
-    if (!bar || e.target.closest('button')) return;
-    const win = bar.closest('.win');
-    if (win && !win.closest('.flip-win, #flipStack')) maximize(win, !win.classList.contains('max'));
+    const w = winOf(e);
+    if (w) maximize(w.win, !w.win.classList.contains('max'));
   });
+  // A dialog that closes forgets it was maximized.
+  new MutationObserver((list) => {
+    for (const m of list) {
+      const o = m.target;
+      if (o.classList.contains('overlay') && o.classList.contains('hidden')) for (const w of o.querySelectorAll('.win.max')) { w.classList.remove('max'); w.style.translate = ''; }
+    }
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 }
 
 function bindUiSounds() {

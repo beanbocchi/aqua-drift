@@ -171,6 +171,7 @@ export function bindPersonalize() {
     setSetting('skin', b.dataset.k);
     sendSkin(b.dataset.k);
     renderSkins();
+    $('skinRow').querySelector(`[data-k="${b.dataset.k}"]`)?.focus();
     sfx.pearl();
   });
   $('glassRow').addEventListener('click', (e) => {
@@ -179,6 +180,7 @@ export function bindPersonalize() {
     setSetting('glass', b.dataset.k);
     applyGlass();
     renderGlass();
+    $('glassRow').querySelector(`[data-k="${b.dataset.k}"]`)?.focus();
     sfx.click();
   });
   $('setPersonalize').addEventListener('click', () => { $('setWin').classList.add('hidden'); openPersonalize(true); });

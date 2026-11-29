@@ -16,7 +16,7 @@ const inHouse = () => zoneAt(G.camX + V.VW / 2).key === 'house';
 
 // ---------- Scheduler ----------
 export function updateEvents(dt) {
-  if (G.basic > 0 && (G.basic -= dt) <= 0) { toast('Aero is back', 'The color scheme has been restored to Aqua Aero.', 'balloon', 4, '✨'); unlock('basic'); }
+  if (G.basic > 0 && (G.basic -= dt) <= 0) { toast('Aero is back', 'The color scheme has been restored to Aqua Aero.', 'balloon', 4, '✨'); if (!G.replay) unlock('basic'); }
   const f = primary();
   if (!f || !f.launched || G.flush) return;
   G.eventT -= dt;

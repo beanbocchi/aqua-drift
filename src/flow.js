@@ -30,6 +30,7 @@ import { helpOpen, openHelp } from './help.js';
 import { cascade } from './cascade.js';
 
 function begin(text, seed, zone = 0) {
+  if (stickyOpen()) openSticky(false);
   initAudio();
   setMusicPaused(false);
   resetRun(seed, zone);

@@ -1,4 +1,4 @@
-// Press Shift five times outside a run and the Sticky Keys prompt shows up, like it always did mid-game.
+// Press Shift five times in the menu and the Sticky Keys prompt shows up, like it always did mid-game.
 import { G } from './state.js';
 import { sfx } from './audio.js';
 import { toast } from './toast.js';
@@ -15,8 +15,18 @@ export function openSticky(on) {
 export const stickyOpen = () => !$('stickyWin').classList.contains('hidden');
 
 export function bindSticky(modalOpen) {
+  // Only bare Shift taps in the menu count; any other key or click in between starts over.
+  let clean = false;
+  const reset = () => { taps = []; clean = false; };
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Shift' || e.repeat || e.target.closest?.('input, textarea') || G.state === 'play' || stickyOpen() || modalOpen()) return;
+    if (e.key !== 'Shift') { reset(); return; }
+    if (!e.repeat) clean = true;
+  });
+  window.addEventListener('pointerdown', reset, true);
+  window.addEventListener('keyup', (e) => {
+    if (e.key !== 'Shift' || !clean) return;
+    clean = false;
+    if (e.target.closest?.('input, textarea') || G.state !== 'menu' || stickyOpen() || modalOpen()) { taps = []; return; }
     const now = performance.now();
     taps = taps.filter((t) => now - t < 2500);
     taps.push(now);
