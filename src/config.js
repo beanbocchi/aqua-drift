@@ -81,7 +81,7 @@ export const POPUPS = [
 /** Shown once to returning players after an update. */
 export const UPDATE = {
   v: '2026-11-29d',
-  notes: 'New: sound schemes in Personalize, a Disk Cleanup event, a 3-2-1 countdown when you resume, F1 help, Ribbons screensaver and your own pictures as the menu wallpaper.',
+  notes: 'New: one shared open-sea course per day, sound schemes in Personalize, a working Photo Gallery menu, a Disk Cleanup event, a 3-2-1 countdown when you resume, F1 help, Ribbons screensaver and your own pictures as the menu wallpaper.',
 };
 
 /** Bubble colors, unlocked by achievements. film: how strong the soap-film shimmer is. */

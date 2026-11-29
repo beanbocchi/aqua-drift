@@ -251,6 +251,7 @@ body.nogadgets #sidebar { display: none; }
 .hs-table td:nth-child(2) { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hs-table td:nth-child(3), .hs-table td:nth-child(4), .hs-table th:nth-child(3), .hs-table th:nth-child(4) { text-align: right; }
 .hs-empty { text-align: center !important; color: #4a6278; padding: 18px 6px !important; font-style: italic; }
+.hs-note { font-size: 11px; padding: 8px 6px !important; }
 .hs-mine { margin-top: 10px !important; color: #1e3287; font-weight: 600; }
 
 /* Recycle Bin explorer */

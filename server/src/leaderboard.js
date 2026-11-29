@@ -4,7 +4,7 @@ import { join } from 'node:path';
 const DIR = process.env.DATA_DIR || '';
 const FILE = DIR ? join(DIR, 'leaderboard.json') : '';
 const KEEP = 10;
-const dayOf = (t) => new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
+export const dayOf = (t) => new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
 
 let board = { day: dayOf(Date.now()), today: [], all: [] };
 try {

@@ -2,7 +2,14 @@ import { BaseRoom } from './BaseRoom.js';
 import { BREEDS } from '../../../shared/run.js';
 import { EV_DELAY, TICK_MS } from '../../../shared/netcode.js';
 import { createWorld, worldInfo } from '../../sim/sim.mjs';
-import { submit } from '../leaderboard.js';
+import { submit, dayOf } from '../leaderboard.js';
+
+/** Everyone swims the same course all day, so today's board is a fair race. */
+function daySeed(day) {
+  let h = 2166136261;
+  for (const ch of `aqua-${day}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return (h >>> 0) & 0x7fffffff;
+}
 
 const DEAD_KICK_MS = 15 * 60 * 1000;
 
@@ -21,7 +28,7 @@ export class SeaRoom extends BaseRoom {
     this.setMetadata({});
     this.state.code = '';
     this.state.phase = 'play';
-    this.state.seed = (Math.random() * 0x7fffffff) | 0;
+    this.state.seed = daySeed(dayOf(Date.now()));
     this.t0 = Date.now();
   }
 
@@ -30,9 +37,11 @@ export class SeaRoom extends BaseRoom {
   swim(id, resume) {
     const p = this.state.players.get(id), e = this.extra.get(id);
     if (!p || !e || p.alive) return;
+    const now = Date.now();
+    const seed = daySeed(dayOf(now));
+    if (seed !== this.state.seed) { this.state.seed = seed; for (const x of this.extra.values()) x.cp = null; }
     const cp = resume && e.cp ? e.cp : null;
     const zone = cp ? cp.zone : 0;
-    const now = Date.now();
     const w = createWorld(this.state.seed, 'sea', zone, 0, p.breed);
     if (cp) w.s.score = cp.score;
     e.cp = null;

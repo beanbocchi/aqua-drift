@@ -48,6 +48,12 @@ function render() {
       tr.title = FISH[r.breed] ? FISH[r.breed].name : '';
     });
   }
+  if (tab === 'today' && board && !board.error) {
+    const td = tb.insertRow().insertCell();
+    td.colSpan = 4;
+    td.className = 'hs-empty hs-note';
+    td.textContent = 'Everyone swims the same course today. A new one arrives at midnight (GMT+7).';
+  }
   $('hsMine').textContent = `Your best: ${fmt(G.best)} pts · ${fmt((G.bestCam || 0) / 10)} m`;
 }
 
