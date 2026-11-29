@@ -12,6 +12,9 @@ const LATER = [
     body: 'Hi,\n\nOur logs show an error dialog was End Tasked by a fish. Again.\n\nEvery zone ends with one. Click its buttons until it gives up.\n\nRegards,\nIT' },
   { id: 'flush', need: 'flush', from: 'Plumber Joe', subj: 'Invoice #0042 (toilet warp)', body: 'Labour: 1 fish, flushed.\nParts: none.\nTotal: 0 pearls.\n\nThanks for using the express route.' },
   { id: 'defrag', need: 'm1000', from: 'Disk Defragmenter', subj: 'Your swim is 100% defragmented', body: 'A thousand metres in one go.\n\nYour Golden Hour bubble color is waiting in Personalize.' },
+  { id: 'orbs', need: 'orbs', from: 'Aqua Orb Society', subj: 'Welcome, collector', body: 'All five orbs in one run. Very few fish see that.\n\nThe Aqua Orb bubble color is now yours in Personalize. Wear it with pride.' },
+  { id: 'konami', need: 'konami', from: 'xX_d0lphin_Xx', subj: 'RE: RE: how did u do that', body: 'up up down down left right left right B A\n\nall the bubbles popped at once?? ur a hacker. teach me\n\n>> sent from my aqua phone' },
+  { id: 'rainy', need: 'rain', from: 'Aqua Weather', subj: 'Shower has passed', body: 'Thank you for swimming through the whole shower.\n\nYour Raindrop bubble color is ready in Personalize. Expect more showers past 100 m.' },
   { id: 'crash10', need: 'crash10', from: 'Aqua Support', subj: 'Have you tried turning it off and on again?', body: 'We see you have restarted your fish ten times.\n\nThat is the correct fix. Keep going.' },
 ];
 const BASE = [
