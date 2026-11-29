@@ -11,6 +11,9 @@ Version 2026-11-29d
   * Disk Cleanup sweeps bricks and pop-ups off the screen
   * A 3-2-1 countdown when you resume
   * Shake a window to clear the desktop
+  * Click the clock for a calendar that marks the days you swam
+  * A Slide Show gadget with your pictures on tall screens
+  * This file. Hello!
 
 Version 2026-11-29c
   * Window colors in Personalize
