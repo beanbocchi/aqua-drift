@@ -34,6 +34,15 @@ Version 2026-11-30a
   * Co-op scores are per player again; a boss kill pays everyone
   * Fish vs Windows: the Windows team sees the pop-ups it drops
   * The playfield is taller and wider
+  * Leave a multiplayer round any time: Esc or the pause button asks
+    first, and the round goes on for everyone else
+  * Two players with the same name get a number, and anyone without a
+    name gets a fish name instead of "Guest"
+  * Play starts without the hitch, and coming back skips the long boot
+  * Messenger says when it can't reach the server
+  * Dialogs keep the keyboard inside them and hand it back when closed;
+    "Skip to game" is the first Tab in the menu; Watch moved to N
+  * Phones: Messenger and Personalize keep their buttons on screen
 
 Version 2026-11-29h
   * Five new fish: Parrotfish (Frenzy), Wrasse (Zap), Tang (Buddy),

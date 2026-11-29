@@ -61,7 +61,36 @@ async function load(srv, sc) {
   return { players: sc.rooms * sc.per, cpuPct };
 }
 
-const RUN = { coop, drones, load };
+/** One abusive client floods a message; spamOut is how much of it the server passed on to someone else. */
+async function spam(srv, sc) {
+  let out = 0, flood, all;
+  if (sc.spam === 'view') {
+    const rooms = await seat(srv, 2, [{}], 'S');
+    const ds = rooms.map((r) => drone(r));
+    await startRound(rooms, sc.mode);
+    const w = await join(srv.url, rooms[0].state.code, { name: 'W' });
+    for (const k of ['world', 'tworld']) w.onMessage(k, () => out++);
+    flood = () => w.send('view', { id: rooms[0].sessionId });
+    all = { stop: () => ds.forEach((d) => d.stop()), rooms: [...rooms, w] };
+  } else {
+    const peer = await join(srv.url, '', { name: 'Peer', kind: 'sea' }), bad = await join(srv.url, '', { name: 'Spam', kind: 'sea' });
+    peer.onMessage('ko', () => out++);
+    flood = () => { bad.send('die'); bad.send('swim', {}); };
+    all = { stop: () => {}, rooms: [peer, bad] };
+  }
+  await wait(500);
+  out = 0;
+  const c0 = srv.cpu(), t0 = Date.now();
+  const iv = setInterval(() => { for (let i = 0; i < 20; i++) flood(); }, 5);
+  await wait(sc.secs * 1000);
+  clearInterval(iv);
+  const cpuPct = Math.round((srv.cpu() - c0) / (Date.now() - t0) * 100);
+  all.stop();
+  all.rooms.forEach((r) => r.leave());
+  return { cpuPct, spamOut: out };
+}
+
+const RUN = { coop, drones, load, spam };
 // Each expect key: the row field it limits; every limit is a maximum.
 const checks = (row, exp) => Object.entries(exp).filter(([k, v]) => !(row[k] <= v)).map(([k, v]) => `${k} ${row[k]} > ${v}`);
 

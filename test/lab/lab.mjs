@@ -88,9 +88,11 @@ export function link({ lag = 0, jitter = 0, spike = 0, spikeEvery = 0 } = {}) {
 const direct = { pass: (fn) => fn() };
 
 /** Join (or create) a match room through simulated links. Messages in both directions go through them. */
-export async function join(url, code, { name = 'Bot', breed = 'electra', create = false, up = direct, down = direct, tab = '' } = {}) {
+/** A match room by code, or the open sea (kind 'sea', code ignored). */
+export async function join(url, code, { name = 'Bot', breed = 'electra', create = false, up = direct, down = direct, tab = '', kind = 'match' } = {}) {
   const c = new Client(url);
-  const room = await (create ? c.create('match', { code, name, breed, tab }) : c.join('match', { code, name, breed, tab }));
+  const opts = { code, name, breed, tab };
+  const room = await (kind === 'sea' ? c.joinOrCreate('sea', opts) : create ? c.create('match', opts) : c.join('match', opts));
   const send = room.send.bind(room);
   room.send = (t, m) => up.pass(() => { try { send(t, m); } catch { /* closed */ } });
   const on = room.onMessage.bind(room);

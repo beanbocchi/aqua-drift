@@ -77,6 +77,26 @@ function applyGlass() {
   root.setProperty('--wc2', mix(g[2], 0, 0.78));
   root.setProperty('--wc3', mix(g[2], 0.22, 0.82));
 }
+/** A radio row is one Tab stop: the chosen swatch takes Tab, arrows move the choice. */
+function roving(row) {
+  const items = [...row.querySelectorAll('[role=radio]')];
+  const cur = items.find((b) => b.getAttribute('aria-checked') === 'true') || items.find((b) => !b.disabled);
+  for (const b of items) b.tabIndex = b === cur ? 0 : -1;
+}
+const ARROWS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+function arrowKeys(row) {
+  row.addEventListener('keydown', (e) => {
+    const d = ARROWS[e.key];
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const items = [...row.querySelectorAll('[role=radio]:not(:disabled)')];
+    const i = items.indexOf(document.activeElement);
+    if (i < 0 || items.length < 2) return;
+    items[(i + d + items.length) % items.length].click();
+  });
+}
+
 function renderGlass() {
   const row = $('glassRow');
   row.innerHTML = '';
@@ -93,6 +113,7 @@ function renderGlass() {
     row.appendChild(b);
   }
   $('glassName').textContent = '· ' + (GLASS.find((x) => x[0] === settings.glass) || GLASS[0])[1];
+  roving(row);
 }
 
 function renderSounds() {
@@ -108,6 +129,7 @@ function renderSounds() {
     b.textContent = `♪ ${sc.name}`;
     row.appendChild(b);
   }
+  roving(row);
 }
 
 const skinOk = (s) => !s.ach || achieved[s.ach];
@@ -132,6 +154,7 @@ function renderSkins() {
     row.appendChild(b);
   }
   $('skinName').textContent = '· ' + (SKINS.find((s) => s.id === settings.skin) || SKINS[0]).name;
+  roving(row);
 }
 
 function openPersonalize(on) {
@@ -184,6 +207,7 @@ export function bindPersonalize() {
     for (const w of $('wallGrid').children) { w.classList.toggle('sel', w === b); w.setAttribute('aria-pressed', String(w === b)); }
     sfx.ding();
   });
+  for (const id of ['skinRow', 'glassRow', 'soundRow']) arrowKeys($(id));
   $('skinRow').addEventListener('click', (e) => {
     const b = e.target.closest('.skin-sw');
     if (!b || b.disabled || b.dataset.k === settings.skin) return;
