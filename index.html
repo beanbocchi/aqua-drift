@@ -508,6 +508,7 @@
     <div class="ie-bar"><span class="ie-nav"><i>◀</i><i>▶</i></span><span class="ie-addr"><b>🌐</b><span id="ieAddr"></span></span><span class="ie-go">↻ ✕</span></div>
     <div class="ie-toolbar"><span class="ie-tb-logo">AquaSearch</span><span class="ie-tb-box">Search the web…</span><span>★ Smileys</span><span>☀ Weather</span><span>♫ Free Music</span></div>
     <div class="win-body ie-page">
+      <div id="ieErr">
       <h2><i>ℹ️</i>Internet Explorer cannot display the webpage</h2>
       <h4>Most likely causes:</h4>
       <ul>
@@ -518,7 +519,18 @@
       </ul>
       <h4>What you can try:</h4>
       <p><button type="button" class="win-btn" id="ieDiagBtn">Diagnose Connection Problems</button></p>
-      <div class="ie-diag hidden" id="ieDiag"><b>Windows Network Diagnostics</b><span id="ieDiagText"></span></div>
+      <div class="ie-diag hidden" id="ieDiag"><b>Windows Network Diagnostics</b><span id="ieDiagText"></span><button type="button" class="win-btn hidden" id="ieRetry">Try again</button></div>
+      </div>
+      <div id="ieSite" class="ie-site hidden">
+        <div class="site-head"><b>~*~ Aqua Drift Fan Club ~*~</b><span class="site-beta">BETA</span></div>
+        <div class="site-ticker"><span>★ Welcome to my page!! ★ Updated 11/29/2007 ★ Sign my guestbook!! ★ No hotlinking plz ★</span></div>
+        <div class="site-cols">
+          <div class="site-box"><h5>My best swim</h5><p class="site-big" id="ieBest"></p><p>Can u beat it?? Post ur score in High Scores!!</p></div>
+          <div class="site-box"><h5>Secret tips</h5><ul><li>Shake a window to clear the desktop</li><li>Rainbow bricks hide 7 pearls</li><li>Each zone hides an Aqua Orb</li><li>Rain = more air. Stay out there!</li></ul></div>
+        </div>
+        <p class="site-count">You are visitor #<b id="ieCount"></b></p>
+        <p class="site-foot">Best viewed in Internet Explorer 7 at 1024×768 · © 2007 fishlover2007 · Made with Notepad</p>
+      </div>
     </div>
     <div class="ie-status"><span>Done</span><span>🌐 Internet | Protected Mode: On</span></div>
   </div>
