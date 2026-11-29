@@ -427,8 +427,15 @@ function makeFish(f) {
   const film = () => { const s = sprite(baked(`film:${f.r}`, d, d, (g) => art.soapFilm(g, d / 2, d / 2, f.r + 1)), 0.5, 0.5); s.blendMode = 'screen'; return s; };
   const iri = film(), iri2 = film();
   const air = new Graphics();
-  c.addChild(body, bubble, iri, iri2, ring, air);
-  c.parts = { body, flip, tilt, img, bubble, ring, iri, iri2, air };
+  const say = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '600', fontSize: 15, fill: '#0b4f7a', wordWrap: true, wordWrapWidth: 240, align: 'center' } });
+  say.anchor.set(0.5, 1);
+  say.resolution = V.DPR * V.S;
+  const sayBg = new Graphics();
+  const emo = new Text({ text: '', style: { fontSize: 34 } });
+  emo.anchor.set(0.5);
+  emo.resolution = V.DPR * V.S;
+  c.addChild(body, bubble, iri, iri2, ring, air, sayBg, say, emo);
+  c.parts = { body, flip, tilt, img, bubble, ring, iri, iri2, air, say, sayBg, emo };
   return c;
 }
 
@@ -460,6 +467,34 @@ function syncFish(c, f) {
   p.ring.visible = G.fx.pierce > 0 && !f.name;
   p.ring.alpha = 0.5 + 0.4 * Math.sin(G.t * 12);
   syncAirArc(p.air, f);
+  syncTalk(p, f, f.name ? f : f === G.fishes[0] ? G.talk : null);
+}
+
+/** Chat bubbles and emotes over a fish: yours from G.talk, everyone else's from their ghost. */
+function syncTalk(p, f, src) {
+  const now = performance.now();
+  const talking = !!(src && src.say && src.sayUntil > now);
+  const text = talking ? src.say : '';
+  if (p.say.text !== text) {
+    p.say.text = text;
+    p.sayBg.clear();
+    if (text) {
+      const w = p.say.width + 18, h = p.say.height + 10, y = -f.r - 30;
+      p.say.position.set(0, y - 5);
+      p.sayBg.roundRect(-w / 2, y - h, w, h, 10).fill({ color: 0xffffff, alpha: 0.92 }).stroke({ width: 1.5, color: 0x7fd0ff })
+        .poly([-6, y, 6, y, 0, y + 7]).fill({ color: 0xffffff, alpha: 0.92 });
+    }
+  }
+  p.say.alpha = p.sayBg.alpha = talking ? Math.min(1, (src.sayUntil - now) / 500) : 0;
+  const age = src && src.emo ? (now - src.emoAt) / 1000 : 9;
+  const on = age < 2.5;
+  p.emo.visible = on;
+  if (!on) return;
+  if (p.emo.text !== src.emo) p.emo.text = src.emo;
+  const pop = age < 0.25 ? 1.25 * (age / 0.25) : 1 + 0.25 * Math.max(0, 1 - (age - 0.25) / 0.2);
+  p.emo.scale.set(pop / (f.scale || 1));
+  p.emo.position.set(f.r * 0.95, -f.r - 14 - age * 10);
+  p.emo.alpha = Math.min(1, (2.5 - age) / 0.5);
 }
 
 /** Low air also shows as a draining arc around your own bubble, where your eyes already are. */
@@ -483,14 +518,8 @@ const ghosts = new Binder(fishLayer, (f) => {
   tag.anchor.set(0.5, 1);
   tag.position.set(0, -f.r - 8);
   tag.resolution = V.DPR * V.S;
-  const say = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '600', fontSize: 15, fill: '#0b4f7a', wordWrap: true, wordWrapWidth: 240, align: 'center' } });
-  say.anchor.set(0.5, 1);
-  say.resolution = V.DPR * V.S;
-  const sayBg = new Graphics();
-  c.addChild(tag, sayBg, say);
+  c.addChildAt(tag, c.children.indexOf(c.parts.sayBg));
   c.parts.tag = tag;
-  c.parts.say = say;
-  c.parts.sayBg = sayBg;
   return c;
 }, (c, f) => {
   syncFish(c, f);
@@ -499,20 +528,6 @@ const ghosts = new Binder(fishLayer, (f) => {
   p.body.alpha = p.bubble.alpha = 0.5;
   p.iri.alpha *= 0.5; p.iri2.alpha *= 0.5;
   p.tag.alpha = 0.85;
-  const talking = f.say && f.sayUntil > performance.now();
-  const text = talking ? f.say : '';
-  if (p.say.text !== text) {
-    p.say.text = text;
-    p.sayBg.clear();
-    if (text) {
-      const w = p.say.width + 18, h = p.say.height + 10, y = -f.r - 30;
-      p.say.position.set(0, y - 5);
-      p.sayBg.roundRect(-w / 2, y - h, w, h, 10).fill({ color: 0xffffff, alpha: 0.92 }).stroke({ width: 1.5, color: 0x7fd0ff })
-        .poly([-6, y, 6, y, 0, y + 7]).fill({ color: 0xffffff, alpha: 0.92 });
-    }
-  }
-  const left = talking ? (f.sayUntil - performance.now()) / 1000 : 0;
-  p.say.alpha = p.sayBg.alpha = Math.min(1, left * 2);
 });
 
 const tex = {

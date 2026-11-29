@@ -12,6 +12,8 @@ export const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ?
 export const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, max);
 export const DEV = process.env.AQUA_DEV === '1';
 
+const EMOTES = 6, NUDGE = 5, NUDGE_RANGE = 1400;
+
 export class BaseRoom extends Room {
   mode = 'royale';
   trolls = true;
@@ -33,6 +35,7 @@ export class BaseRoom extends Room {
     fish: (c, m) => this.setBreed(c, m && m.breed),
     skin: (c, m) => { const p = this.state.players.get(c.sessionId); if (p && SKINS.includes(m && m.skin)) p.skin = m.skin; },
     virus: (c, m) => this.virus(c, m),
+    emote: (c, m) => this.emote(c.sessionId, m && m.k),
     ...(DEV && { skip: (c, m) => this.skip(c.sessionId, m || {}) }),
   };
 
@@ -346,6 +349,21 @@ export class BaseRoom extends Room {
     if (!p || !msg || Date.now() - e.lastChat < 400) return;
     e.lastChat = Date.now();
     this.broadcast('chat', { from: client.sessionId, name: p.name, text: msg });
+  }
+
+  /** Emotes float over your fish for everyone; the last one nudges swimmers near you. */
+  emote(id, k) {
+    const p = this.state.players.get(id), e = this.extra.get(id);
+    if (!p || !e || !Number.isInteger(k) || k < 0 || k >= EMOTES) return;
+    const now = Date.now();
+    if (now - (e.emoteAt || 0) < 600 || (k === NUDGE && now - (e.nudgeAt || 0) < 5000)) return;
+    e.emoteAt = now;
+    this.broadcast('emote', { id, k }, { except: this.clientOf(id) });
+    if (k !== NUDGE) return;
+    e.nudgeAt = now;
+    for (const [qid, q] of this.state.players) {
+      if (qid !== id && q.connected && Math.abs(q.cam - p.cam) < NUDGE_RANGE) this.clientOf(qid)?.send('nudgedBy', { from: p.name });
+    }
   }
 
   lobbyNudge(client) {

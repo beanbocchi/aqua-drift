@@ -1,7 +1,7 @@
 import { BaseRoom } from './BaseRoom.js';
 import { BREEDS } from '../../../shared/run.js';
 import { EV_DELAY, TICK_MS } from '../../../shared/netcode.js';
-import { createWorld, worldInfo } from '../../sim/sim.mjs';
+import { createWorld, worldInfo, worldGone } from '../../sim/sim.mjs';
 import { submit, dayOf } from '../leaderboard.js';
 
 /** Everyone swims the same course all day, so today's board is a fair race. */
@@ -12,12 +12,14 @@ function daySeed(day) {
 }
 
 const DEAD_KICK_MS = 15 * 60 * 1000;
+const REGROW_MS = 60 * 1000;
 
 /** The open sea behind the Play button: always running, drop in any time, every life starts its own run on the room's course. */
 export class SeaRoom extends BaseRoom {
   mode = 'sea';
   trolls = false;
   shareRange = 2600;
+  broken = new Map();
   messages = {
     ...this.messages,
     swim: (c, m) => this.swim(c.sessionId, !!(m && m.resume)),
@@ -43,8 +45,11 @@ export class SeaRoom extends BaseRoom {
     if (seed !== this.state.seed) this.state.seed = seed;
     const cp = resume && e.cp && e.cp.seed === seed ? e.cp : null;
     const zone = cp ? cp.zone : 0;
+    if (seed !== this.brokenSeed) { this.broken.clear(); this.brokenSeed = seed; }
     const w = createWorld(this.state.seed, 'sea', zone, 0, p.breed);
     w.onBrick = (oid, hp, cam, cy) => this.bricks.push([id, oid, hp, cam, cy]);
+    const gone = [...this.broken.keys()];
+    worldGone(w, gone);
     if (cp) w.s.score = cp.score;
     e.cp = null;
     Object.assign(e, {
@@ -52,7 +57,7 @@ export class SeaRoom extends BaseRoom {
       seed, t0: now, tOff: Math.round((now - this.t0) / TICK_MS), lastIn: now + 5000, deadAt: 0,
     });
     Object.assign(p, { alive: true, x: 0, y: 0, cam: zone ? w.s.camX : 0, score: w.s.score, dist: w.s.runDistance, air: 100, zone, place: 0, tick: 0, t0: e.tOff });
-    this.clientOf(id)?.send('spawn', { seed: this.state.seed, zone, score: w.s.score, t0: e.tOff, breed: p.breed });
+    this.clientOf(id)?.send('spawn', { seed: this.state.seed, zone, score: w.s.score, t0: e.tOff, breed: p.breed, gone });
   }
 
   die(id) {
@@ -79,12 +84,30 @@ export class SeaRoom extends BaseRoom {
     this.broadcast('ko', { victim: p.name, id, reason, dist: p.dist, score: p.score, rank });
   }
 
+  /** One sea, one course: a break reaches every swimmer on today's course and grows back after a minute. Cracks stay local to nearby swimmers. */
+  shareBrick(id, oid, hp, cam, cy) {
+    if (hp > 0) { super.shareBrick(id, oid, hp, cam, cy); return; }
+    const seed = this.extra.get(id)?.seed;
+    if (seed === this.brokenSeed) this.broken.set(oid, Date.now());
+    for (const [qid, e] of this.extra) if (qid !== id && e.w && e.seed === seed) this.event(qid, 'brick', { id: oid, hp: 0 });
+  }
+
+  regrow() {
+    const now = Date.now();
+    for (const [oid, at] of this.broken) {
+      if (now - at < REGROW_MS) continue;
+      this.broken.delete(oid);
+      for (const [qid, e] of this.extra) if (e.w && e.seed === this.brokenSeed) this.event(qid, 'brickBack', { id: oid });
+    }
+  }
+
   checkEnd() {}
   finish() {}
   toLobby() {}
 
   everySecond() {
     super.everySecond();
+    this.regrow();
     const now = Date.now();
     for (const [id, p] of this.state.players) {
       const e = this.extra.get(id);

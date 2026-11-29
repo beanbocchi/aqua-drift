@@ -104,6 +104,30 @@ export function remoteBrick(id, hp, cy) {
   if (o.plastic) sfx.plastic(); else sfx.shatter(pillar ? 4 : 1);
 }
 
+/** Open sea: pieces someone else broke before this world existed or got there. */
+export function applyGone(ids) {
+  const L = G.level;
+  if (!L || !Array.isArray(ids)) return;
+  for (const id of ids) {
+    if (!Number.isInteger(id)) continue;
+    const o = L.obs.find((b) => b.id === id);
+    if (o) { o.dead = true; o.hp = 0; } else if (id > (L.nid || 0)) (L.gone || (L.gone = [])).push(id);
+  }
+}
+
+/** Open sea: a broken piece grows back, unless it is on this player's screen right now. */
+export function regrowPiece(id) {
+  const L = G.level;
+  if (!L || !Number.isInteger(id)) return;
+  if (L.gone) L.gone = L.gone.filter((g) => g !== id);
+  const o = L.obs.find((b) => b.id === id);
+  if (!o || !o.dead || (o.x + o.w > G.camX - 60 && o.x < G.camX + V.VW + 60)) return;
+  o.dead = false;
+  o.flash = 0;
+  o.cracks = [];
+  if (o.type === 'pillar') o.hp = null; else o.hp = o.maxHp || 1;
+}
+
 /** how: 'hit' | 'close' (hit the pop-up's X) | 'shake' | 'pierce' */
 export function destroyObs(o, oy, how = 'hit') {
   o.dead = true;

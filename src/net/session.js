@@ -10,10 +10,11 @@ import { G, hooks } from '../state.js';
 import { V } from '../view.js';
 import { startNetRun, stopNetRun, toMenu, myBreed } from '../flow.js';
 import { remoteBossHit } from '../boss.js';
+import { applyGone } from '../scoring.js';
 import { simStep } from '../game.js';
 import { queueEvent, applyNetEvent, applyMirror, summary, restoreWorld } from '../netsim.js';
 import { showOverlay } from '../ui.js';
-import { addText } from '../effects.js';
+import { addText, nudgeScreen } from '../effects.js';
 import { showDeadBar } from '../deadbar.js';
 import { toast } from '../toast.js';
 import { trollUi, virusUi, lobbyNudge, syncFile, clearTrolls, fileOpen, declineFile } from './trolls.js';
@@ -222,6 +223,13 @@ function bindRoom() {
   room.onMessage('nudged', (m) => lobbyNudge(m.from));
   room.onMessage('ev', onEvent);
   room.onMessage('mirror', (m) => { if (myRole === 'win' && m) applyMirror(m.k, m.d); });
+  room.onMessage('emote', onEmote);
+  room.onMessage('nudgedBy', (m) => {
+    if (!m || (G.state !== 'play' && G.state !== 'crashed')) return;
+    nudgeScreen();
+    sfx.nudge();
+    addText(V.VW / 2, 200, `${m.from} nudged you!`, '#fff2a0', 24, true);
+  });
   room.onMessage('uacPing', (m) => {
     if (!m || G.state !== 'play') return;
     addText(V.VW / 2, 360, `${m.by} clicked Allow! Hit the UAC dialog now`, '#fff2a0', 26, true);
@@ -761,12 +769,36 @@ async function playSea() {
 }
 
 function onSay(m) {
-  for (const g of ghostMap.values()) if (g.name === m.name) { g.say = m.text; g.sayUntil = performance.now() + 5000; }
+  const until = performance.now() + 5000;
+  if (m.name === seaName()) Object.assign(G.talk, { say: m.text, sayUntil: until });
+  for (const g of ghostMap.values()) if (g.name === m.name) { g.say = m.text; g.sayUntil = until; }
 }
 
-function onSpawn({ seed, zone, score, t0, breed }) {
+export const EMOTES = ['😊', '😂', '😮', '❤️', '👋', '📳'];
+const NUDGE = 5;
+let emoteAt = 0, nudgeAt = 0;
+const canEmote = () => !!room && (G.mode === 'sea' || G.mode === 'coop') && (G.state === 'play' || G.state === 'crashed');
+
+export function sendEmote(k) {
+  const now = performance.now();
+  if (!canEmote() || !EMOTES[k] || now - emoteAt < 650 || (k === NUDGE && now - nudgeAt < 5000)) { sfx.wall(); return; }
+  emoteAt = now;
+  if (k === NUDGE) { nudgeAt = now; sfx.nudge(); }
+  Object.assign(G.talk, { emo: EMOTES[k], emoAt: now });
+  room.send('emote', { k });
+}
+
+function onEmote(m) {
+  const g = m && ghostMap.get(m.id);
+  if (!g || !EMOTES[m.k]) return;
+  g.emo = EMOTES[m.k];
+  g.emoAt = performance.now();
+}
+
+function onSpawn({ seed, zone, score, t0, breed, gone }) {
   myT0 = t0 | 0;
   startNetRun('sea', seed, 0, zone || 0, breed || myBreed());
+  applyGone(gone);
   if (score) G.score = score;
   startWorlds();
   lastPhase = 'play';
@@ -1024,6 +1056,18 @@ function syncWindows() {
   G.cursors = list;
 }
 
+/** Open sea: a few seconds after you crash, the camera drifts over to someone still swimming. A/D or a drag takes over. */
+function autoWatch(dt) {
+  const d = G.dead;
+  if (G.mode !== 'sea' || G.state !== 'crashed' || !d || d.touched || d.watch) return;
+  if ((d.autoT = (d.autoT ?? 1.6) - dt) > 0) return;
+  d.autoT = 1.2;
+  const list = seaWatchList();
+  if (!list.length) return;
+  d.watch = list[(Math.random() * list.length) | 0];
+  showDeadBar();
+}
+
 let pingMs = 0, pingAt = 0;
 function pollPing() {
   const now = performance.now();
@@ -1054,6 +1098,7 @@ export function updateSession(dt) {
   syncWindows();
   syncFile();
   pollPing();
+  autoWatch(dt);
   if (G.mode === 'coop' && G.boss && room && room.state.boss.active && room.state.boss.zone === G.boss.lvl) {
     const b = room.state.boss, me = room.state.players.get(room.sessionId);
     Object.assign(G.boss, { hp: b.hp, maxHp: b.maxHp, target: me ? me.bt : b.target });
@@ -1140,6 +1185,22 @@ export function bindSession() {
     const link = `${location.origin}${location.pathname}?room=${room ? room.state.code : ''}`;
     try { await navigator.clipboard.writeText(link); status('Invite link copied.', true); } catch { status(link, true); }
   });
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.target instanceof HTMLInputElement || !canEmote()) return;
+    const k = '123456'.indexOf(e.key);
+    if (k >= 0) { sendEmote(k); e.preventDefault(); e.stopImmediatePropagation(); }
+  }, { capture: true });
+  for (const [k, emo] of EMOTES.entries()) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'emote';
+    b.textContent = emo;
+    b.title = (k === NUDGE ? 'Nudge swimmers near you' : 'Emote') + ` (${k + 1})`;
+    b.tabIndex = -1;
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
+    b.addEventListener('click', () => sendEmote(k));
+    $('emoteBar').appendChild(b);
+  }
   window.addEventListener('keydown', (e) => {
     if (!online() || G.mode === 'sea' || e.target instanceof HTMLInputElement) return;
     if (e.key === 'Escape' && fileOpen()) { declineFile(); e.stopImmediatePropagation(); return; }

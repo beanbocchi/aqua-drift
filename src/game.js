@@ -240,7 +240,7 @@ function updateDeadCam(dt) {
   if (!L) return;
   const k = G.keys;
   const dir = (k.has('arrowright') || k.has('d') ? 1 : 0) - (k.has('arrowleft') || k.has('a') ? 1 : 0) || G.padDir || 0;
-  if (dir || G.pointer.drag) d.watch = null;
+  if (dir || G.pointer.drag) { d.watch = null; d.touched = true; }
   const target = d.watch ? hooks.watchCam(d.watch) : null;
   if (d.watch && target == null) d.watch = null;
   if (target != null) {

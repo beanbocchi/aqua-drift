@@ -2,6 +2,7 @@
 import { G, SIM_KEYS, hooks, freshWorld } from '../state.js';
 import { resetRun, simStep } from '../game.js';
 import { queueEvent, netCrash, summary, snapshotWorld } from '../netsim.js';
+import { applyGone } from '../scoring.js';
 import { SIM_DT } from '../../shared/run.js';
 
 let cur = null;
@@ -51,6 +52,12 @@ export function stepWorld(w, inputs) {
 export function worldEvent(w, ev) {
   enter(w);
   queueEvent(ev);
+  leave(w);
+}
+
+export function worldGone(w, ids) {
+  enter(w);
+  applyGone(ids);
   leave(w);
 }
 
