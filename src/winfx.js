@@ -7,6 +7,8 @@ function ghost(win) {
   const g = win.cloneNode(true);
   g.removeAttribute('id');
   g.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+  g.querySelectorAll('[name]').forEach((n) => n.removeAttribute('name'));
+  g.inert = true;
   g.setAttribute('aria-hidden', 'true');
   g.classList.add('win-ghost');
   Object.assign(g.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });

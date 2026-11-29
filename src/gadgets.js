@@ -212,6 +212,7 @@ export function bindDesktop(h) {
   box.addEventListener('keydown', (e) => { const b = e.target.closest('.dicon'); if (b && e.key === 'Enter') { e.stopPropagation(); open[b.dataset.d](); } });
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#desktop')) select(null); });
   document.addEventListener('keydown', (e) => {
+    if (document.querySelector('.overlay:not(.hidden):not(#menu)')) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && G.state === 'menu' && box.offsetParent && !e.target.closest('input, textarea, select, .win')) {
       e.preventDefault();
       box.querySelectorAll('.dicon').forEach((b) => b.classList.add('sel'));
