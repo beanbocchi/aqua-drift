@@ -349,3 +349,7 @@ body.nogadgets #sidebar { display: none; }
 .win.max .pic-body { height: auto; }
 body.snaphint::before { content: ''; position: fixed; inset: 8px; z-index: 41; pointer-events: none; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.8); background: rgba(170, 220, 255, 0.22); box-shadow: inset 0 0 40px rgba(120, 200, 255, 0.55), 0 0 24px rgba(120, 200, 255, 0.4); animation: snapin 0.18s ease-out; }
 @keyframes snapin { from { inset: 40%; opacity: 0; } }
+.hs-table.mine td { padding: 5px 6px; }
+.hs-table.mine tbody tr:nth-child(1) td:first-child { color: #4a6278; font-weight: 400; }
+.hs-table.mine td:first-child { color: #4a6278; max-width: none; }
+.hs-table.mine td:last-child { font-weight: 600; text-align: right; max-width: none; }

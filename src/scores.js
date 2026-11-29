@@ -1,18 +1,39 @@
 // High Scores dialog in the style of the Windows 7 games statistics window.
 import { G } from './state.js';
 import { serverUrl } from './net/session.js';
-import { FISH } from './config.js';
+import { FISH, ACHIEVEMENTS } from './config.js';
+import { stats, unlockedCount } from './achievements.js';
 
 const $ = (id) => document.getElementById(id);
 let board = null, tab = 'today';
 const fmt = (n) => Math.floor(n).toLocaleString('en-US');
+
+function renderMine(tb) {
+  const rows = [
+    ['Games played', fmt(stats.runs)],
+    ['Crashes', fmt(stats.crashes)],
+    ['Bricks broken', fmt(stats.bricks)],
+    ['Pop-ups closed', fmt(stats.popups)],
+    ['Best score', fmt(G.best)],
+    ['Longest swim', `${fmt((G.bestCam || 0) / 10)} m`],
+    ['Achievements', `${unlockedCount()} of ${ACHIEVEMENTS.length}`],
+  ];
+  for (const [k, v] of rows) {
+    const tr = tb.insertRow();
+    const a = tr.insertCell(); a.colSpan = 3; a.textContent = k;
+    tr.insertCell().textContent = v;
+  }
+}
 
 function render() {
   const list = board ? (tab === 'today' ? board.today : board.all) : null;
   const tb = $('hsRows');
   tb.innerHTML = '';
   for (const t of document.querySelectorAll('.hs-tab')) t.setAttribute('aria-selected', String(t.dataset.t === tab));
-  if (!list || !list.length) {
+  $('hsHead').classList.toggle('hidden', tab === 'me');
+  $('hsWin').querySelector('.hs-table').classList.toggle('mine', tab === 'me');
+  if (tab === 'me') renderMine(tb);
+  else if (!list || !list.length) {
     const tr = tb.insertRow(), td = tr.insertCell();
     td.colSpan = 4;
     td.className = 'hs-empty';
