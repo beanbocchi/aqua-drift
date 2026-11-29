@@ -37,10 +37,11 @@
 .combo.pop { animation: pop 0.3s cubic-bezier(.2, .9, .3, 1.5); }
 @keyframes pop { from { transform: scale(1.5); } to { transform: none; } }
 
-.meters { top: 14px; right: 180px; width: min(300px, 40vw); display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; padding: 8px 14px 8px 8px; }
-.meter-col { display: grid; gap: 6px; min-width: 0; }
+.meters { top: 14px; right: 180px; width: min(300px, 40vw); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 8px 14px 8px 8px; }
+.meter-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .meter-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.meter-head .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meter-head .label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meter-head .dist { flex: none; }
 .dist { white-space: nowrap; font-weight: 800; font-size: 14px; color: #fff; text-shadow: 0 1px 0 rgba(0, 70, 130, 0.6); font-variant-numeric: tabular-nums; }
 
 .bar {
