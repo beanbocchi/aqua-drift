@@ -254,6 +254,32 @@ function zoneBanner(zone) {
 }
 
 const CLICKABLE = 'button:not(:disabled):not(#swimBtn):not(#abilityBtn), a[href], .dicon, input[type=checkbox], select';
+// Every dialog can be dragged by its title bar, and stays on screen.
+function bindWindowDrag() {
+  let d = null;
+  document.addEventListener('pointerdown', (e) => {
+    const bar = e.target.closest('.win-title');
+    if (!bar || e.button || e.target.closest('button')) return;
+    const win = bar.closest('.win');
+    if (!win || win.closest('.flip-win, #flipStack')) return;
+    const [tx = 0, ty = 0] = (win.style.translate || '0px 0px').split(' ').map(parseFloat);
+    const r = win.getBoundingClientRect();
+    d = { win, x0: e.clientX - tx, y0: e.clientY - ty, r, tx, ty };
+    bar.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!d) return;
+    const { r } = d;
+    const tx = Math.max(d.tx - r.left - r.width + 80, Math.min(d.tx + innerWidth - r.right + r.width - 80, e.clientX - d.x0));
+    const ty = Math.max(d.ty - r.top, Math.min(d.ty + innerHeight - r.top - 40, e.clientY - d.y0));
+    d.win.style.translate = `${tx}px ${ty}px`;
+  });
+  const end = () => { d = null; };
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+}
+
 function bindUiSounds() {
   let over = null, at = 0;
   document.addEventListener('pointerdown', (e) => { if (e.target.closest?.(CLICKABLE)) sfx.click(); }, true);
@@ -270,6 +296,7 @@ export function bindUi(h) {
   hooks.zone = zoneBanner;
   bindSettings();
   bindUiSounds();
+  bindWindowDrag();
   ui.playBtn.addEventListener('click', h.start);
   $('achBtn').addEventListener('click', () => openAchievements(true));
   $('achClose').addEventListener('click', () => openAchievements(false));
