@@ -506,8 +506,10 @@ function syncRibbons(list) {
     if (!t) trails.set(f, (t = []));
     if (!f.launched || (t[0] && Math.hypot(f.x - t[0].x, f.y - t[0].y) > 260)) t.length = 0;
     if (!f.launched) continue;
-    t.unshift({ x: f.x, y: f.y });
-    if (t.length > TRAIL) t.pop();
+    if (!t[0] || Math.hypot(f.x - t[0].x, f.y - t[0].y) > 0.5) {
+      t.unshift({ x: f.x, y: f.y });
+      if (t.length > TRAIL) t.pop();
+    } else if (G.state === 'play') t.pop();
     const n = t.length;
     if (n < 3) continue;
     const side = t.map((p, i) => {
@@ -518,6 +520,7 @@ function syncRibbons(list) {
     });
     for (let i = 0; i < n - 1; i++) {
       const p = t[i], q = t[i + 1], sp = side[i], sq = side[i + 1], k = 1 - i / n;
+      if (Math.abs(p.x - q.x) + Math.abs(p.y - q.y) < 0.5) continue;
       ribbon.poly([p.x + sp[0], p.y + sp[1], q.x + sq[0], q.y + sq[1], q.x - sq[0], q.y - sq[1], p.x - sp[0], p.y - sp[1]])
         .fill({ color: 0x7fe6ff, alpha: a * 0.22 * k });
       ribbon.moveTo(p.x + sp[0] * 0.45, p.y + sp[1] * 0.45).lineTo(q.x + sq[0] * 0.45, q.y + sq[1] * 0.45)

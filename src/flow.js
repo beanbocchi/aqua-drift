@@ -218,15 +218,36 @@ export function toMenu() {
   showOverlay('menu');
 }
 
+let countdown = 0;
+const cdEl = document.getElementById('countdown');
+function stopCountdown() {
+  clearTimeout(countdown);
+  countdown = 0;
+  cdEl.classList.add('hidden');
+  cdEl.innerHTML = '';
+}
+function tickResume(n) {
+  if (G.state !== 'paused') { stopCountdown(); return; }
+  if (document.hidden || !document.hasFocus()) { stopCountdown(); showOverlay('pause'); return; }
+  if (n === 0) { stopCountdown(); G.state = 'play'; sfx.go(); return; }
+  cdEl.innerHTML = `<span>${n}</span>`;
+  cdEl.classList.remove('hidden');
+  sfx.tick(n);
+  countdown = setTimeout(() => tickResume(n - 1), 520);
+}
+
 export function togglePause() {
   if (G.mode !== 'solo') return;
   if (G.state === 'play') {
     G.state = 'paused';
     freshPauseLine();
     showOverlay('pause');
+  } else if (G.state === 'paused' && countdown) {
+    stopCountdown();
+    showOverlay('pause');
   } else if (G.state === 'paused') {
-    G.state = 'play';
     showOverlay(null);
+    tickResume(3);
   }
 }
 

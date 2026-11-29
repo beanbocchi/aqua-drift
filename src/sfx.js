@@ -250,6 +250,8 @@ export const sfx = {
     pad(0.42, [mtof(62), mtof(66), mtof(69), mtof(74)], { vol: 0.05, a: 0.08, dur: 1.4 });
     bell(0.5, mtof(86), { vol: 0.05, dur: 1.4, idx: 0.5, ech: 0.4 });
   }),
+  tick: wrap((n = 3) => bell(0, note(4 + (3 - n) * 2), { vol: 0.07, dur: 0.35, idx: 0.5, ech: 0.15 })),
+  go: wrap(() => { bell(0, note(10), { vol: 0.08, dur: 0.7, idx: 0.6, ech: 0.3 }); sparkle(0.05, 4); }),
   plink: wrap((k = 0, pan = 0) => bell(0, note(3 + (k % 7)), { vol: 0.03, dur: 0.35, idx: 0.6, pan, ech: 0.1 })),
   sticky: wrap(() => { bell(0, mtof(81), { vol: 0.06, dur: 0.18, idx: 0.3, ech: 0 }); bell(0.09, mtof(88), { vol: 0.06, dur: 0.3, idx: 0.3, ech: 0 }); }),
   usbIn: wrap(() => { bell(0, mtof(76), { vol: 0.07, dur: 0.35, idx: 0.4, ech: 0 }); bell(0.12, mtof(83), { vol: 0.08, dur: 0.6, idx: 0.4, ech: 0.15 }); }),
