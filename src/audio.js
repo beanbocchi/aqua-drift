@@ -1,11 +1,26 @@
 import { musicReady, initMusic, updateMusic, setMusicVolume, setMuffled, playCustomFile, setTension } from './music.js';
-import { initSfx, setSfxVolume, sfx as raw, ambience } from './sfx.js';
+import { initSfx, setSfxVolume, sfx as raw, ambience, setPanBias } from './sfx.js';
 import { store } from './util.js';
 import { settings, onSetting } from './settings.js';
 import { G } from './state.js';
+import { V } from './view.js';
 
 const quiet = () => {};
-export const sfx = new Proxy(raw, { get: (t, k) => (G.replay ? quiet : t[k]) });
+// Impacts pan toward where the bubble is on screen.
+const PLACED = new Set(['paddle', 'wall', 'crack', 'clink', 'shatter', 'plastic', 'pearl', 'butterfly', 'plop', 'pop', 'dolphin', 'close', 'splash']);
+const placed = {};
+function follow() {
+  const f = G.fishes[0];
+  if (!f || G.state !== 'play') return 0;
+  return Math.max(-1, Math.min(1, ((f.x - G.camX) / V.VW) * 2 - 1)) * 0.55;
+}
+export const sfx = new Proxy(raw, {
+  get: (t, k) => {
+    if (G.replay) return quiet;
+    if (!PLACED.has(k)) return t[k];
+    return (placed[k] ||= (...a) => { setPanBias(follow()); try { t[k](...a); } finally { setPanBias(0); } });
+  },
+});
 export { musicReady };
 
 const SFX_VOLUME = 0.6;

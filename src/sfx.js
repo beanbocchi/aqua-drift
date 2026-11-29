@@ -2,7 +2,8 @@
 // water bloops, filtered-noise splashes and soft pads, all in D major
 // pentatonic so they sit in key with the theme, through a shared reverb.
 
-let ac = null, out, dry, rev, echo, noiseBuf;
+let ac = null, out, dry, rev, echo, noiseBuf, bias = 0;
+export const setPanBias = (p) => { bias = p; };
 
 const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
 // D major pentatonic from D5 upward.
@@ -48,7 +49,7 @@ export function setSfxVolume(v) { if (out) out.gain.setTargetAtTime(v, ac.curren
 
 /** Connect a voice to the dry bus plus reverb and echo sends. */
 function send(node, { pan = 0, wet = 0.35, ech = 0 } = {}) {
-  const p = ac.createStereoPanner(); p.pan.value = pan;
+  const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan + bias));
   node.connect(p);
   p.connect(dry);
   if (wet) { const g = ac.createGain(); g.gain.value = wet; p.connect(g).connect(rev); }
