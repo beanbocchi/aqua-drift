@@ -13,6 +13,7 @@ import { adwareBurst } from './web2.js';
 import { rand, pick, pickWeighted, clamp, TAU } from './util.js';
 
 export const WINUPD = 5;
+export const RAIN = 11;
 const inHouse = () => zoneAt(G.camX + V.VW / 2).key === 'house';
 
 // ---------- Scheduler ----------
@@ -20,6 +21,7 @@ export function updateEvents(dt) {
   if (G.basic > 0 && (G.basic -= dt) <= 0) { toast('Aero is back', 'The color scheme has been restored to Aqua Aero.', 'balloon', 4, '✨'); if (!G.replay) unlock('basic'); }
   if (G.cleanup) sweepCleanup(dt);
   if (G.winupd > 0) G.winupd = Math.max(0, G.winupd - dt);
+  if (G.rain > 0 && (G.rain -= dt) <= 0) { G.rain = 0; if (!G.replay) unlock('rain'); }
   const f = primary();
   if (!f || !f.launched || G.flush) return;
   G.eventT -= dt;
@@ -35,6 +37,7 @@ export function updateEvents(dt) {
   if (metres > 150 && G.basic <= 0) pool.push(['basic', 1.2]);
   if (metres > 250 && !G.cleanup) pool.push(['cleanup', 1]);
   if (metres > 300 && G.winupd <= 0) pool.push(['winupd', 1]);
+  if (metres > 100 && G.rain <= 0) pool.push(['rain', 1.3]);
   if (!triggerEvent(sweighted(pool))) G.eventT = 1.5;
 }
 
@@ -80,6 +83,12 @@ export function triggerEvent(kind) {
       G.winupd = WINUPD;
       sfx.ding();
       say('winupd', { cooldown: 30000 });
+      return true;
+    case 'rain':
+      G.rain = RAIN;
+      toast('Spring shower', 'Fresh rain on the glass. Your bubble air lasts twice as long.', 'balloon', 4, '🌦️');
+      sfx.gust();
+      say('rain', { cooldown: 30000 });
       return true;
     case 'cleanup':
       G.cleanup = { p: 0, n: 0 };

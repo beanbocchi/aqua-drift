@@ -58,6 +58,7 @@ export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
   G.basic = 0;
   G.cleanup = null;
   G.winupd = 0;
+  G.rain = 0;
   G.eventT = srand(12, 18);
   G.zoneIdx = 0; G.runButterflies = 0; G.wt = 0;
   Object.assign(G, freshZoneState());

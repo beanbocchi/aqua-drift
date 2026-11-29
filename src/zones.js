@@ -24,7 +24,7 @@ function dropAir(dt) {
 
 export function updateAir(dt) {
   dropAir(dt);
-  G.air -= AIR_DRAIN * (1 + G.zoneIdx * AIR_DRAIN_STEP) * (G.mod.drain || 1) * breed().drain * (G.boss ? AIR_DROP.bossDrain : 1) * dt;
+  G.air -= AIR_DRAIN * (1 + G.zoneIdx * AIR_DRAIN_STEP) * (G.mod.drain || 1) * breed().drain * (G.boss ? AIR_DROP.bossDrain : 1) * (G.rain > 0 ? 0.5 : 1) * dt;
   if (G.air < 0.25 && (G.airWarn -= dt) <= 0) {
     G.airWarn = 1.1;
     sfx.airLow();

@@ -41,6 +41,7 @@ export const freshWorld = () => ({
   basic: 0,                   // Windows Basic troll: seconds left
   cleanup: null,              // Disk Cleanup sweep: { p, n }
   winupd: 0,                  // "Configuring updates" troll: seconds left
+  rain: 0,                    // spring shower: seconds left, air drains slower
   flood: { t: 0, h: 0 },      // flood troll: time left, current height
   eventT: 15,
   zoneIdx: 0,

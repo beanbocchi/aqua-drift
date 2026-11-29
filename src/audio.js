@@ -1,5 +1,5 @@
 import { musicReady, initMusic, updateMusic, setMusicVolume, setMuffled, playCustomFile, setTension } from './music.js';
-import { initSfx, setSfxVolume, sfx as raw, ambience, setPanBias } from './sfx.js';
+import { initSfx, setSfxVolume, sfx as raw, ambience, rainPatter, setPanBias } from './sfx.js';
 import { store } from './util.js';
 import { settings, onSetting } from './settings.js';
 import { G } from './state.js';
@@ -67,5 +67,5 @@ export function updateAudio(muffle, track, amb, tension = 0) {
   setMuffled(muffle);
   setTension(tension);
   updateMusic(track);
-  if (amb && !muffle && !muted) ambience(amb);
+  if (amb && !muffle && !muted) { ambience(amb); if (G.rain > 0 && G.state === 'play') rainPatter(); }
 }

@@ -1,6 +1,7 @@
 import { Container, Sprite, Graphics, NineSliceSprite, TilingSprite, Text, Texture, FillGradient } from 'pixi.js';
 import { VH, PADDLE_Y, PADDLE_H, TRACK_Y, TRACK_H, ARROW_W, TOOLBAR_H } from '../config.js';
 import { G } from '../state.js';
+import { RAIN as RAIN_T } from '../events.js';
 import { V, viewTop } from '../view.js';
 import { layers } from './stage.js';
 import { baked } from './bake.js';
@@ -46,10 +47,17 @@ const toolbarBg = new Sprite();
 const toolbarCount = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '600', fontSize: 12, fill: '#b13c3c' } });
 toolbarCount.anchor.set(1, 0.5);
 toolbar.addChild(toolbarBg, toolbarCount);
+const rainBox = new Container();
+const mist = new Sprite(Texture.WHITE);
+rainBox.addChild(mist);
+const rain = new SpritePool(rainBox);
+const streaks = [];
+const drops = [];
+let rainT = -1;
 const screenTexts = new Container();
 const hint = new Sprite();
 hint.anchor.set(0.5, 0);
-H.addChild(peek, sweep, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, hot, grip, frozen, tip, flood, toolbar, screenTexts, hint);
+H.addChild(peek, sweep, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, hot, grip, frozen, tip, flood, toolbar, rainBox, screenTexts, hint);
 const texts = textBinder(screenTexts);
 
 const floodFill = new FillGradient({
@@ -223,6 +231,55 @@ function syncSnow(menu) {
   snow.end();
 }
 
+function syncRain(playing) {
+  rain.begin();
+  const on = playing && G.state === 'play' && G.rain > 0 && !document.body.classList.contains('lite');
+  const fade = on ? Math.min(1, (RAIN_T - G.rain) * 2, G.rain) : 0;
+  mist.visible = fade > 0;
+  if (mist.visible) { mist.tint = 0xd8eeff; mist.position.set(0, viewTop()); mist.width = V.VW; mist.height = VH - viewTop(); mist.alpha = 0.1 * fade; }
+  if (on || drops.length || streaks.length) {
+    const dt = rainT < 0 ? 0 : Math.max(0, Math.min(0.05, G.t - rainT));
+    rainT = G.t;
+    if (on && drops.length < 80 && Math.random() < dt * 40) drops.push({ x: Math.random() * V.VW, y: viewTop() + Math.random() * (VH - viewTop()), r: 4 + Math.random() * 8, vy: 0, life: 0, max: 3 + Math.random() * 4, run: Math.random() < 0.3 });
+    const tex = baked('raindrop', 24, 24, (g) => {
+      const b = g.createRadialGradient(12, 10, 2, 12, 12, 10);
+      b.addColorStop(0, 'rgba(220,245,255,0.05)'); b.addColorStop(0.7, 'rgba(120,180,215,0.38)'); b.addColorStop(1, 'rgba(10,45,80,0.85)');
+      g.fillStyle = b; g.beginPath(); g.arc(12, 12, 10, 0, 6.2832); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(12, 18, 6, 2.2, 0, 0, 6.2832); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.ellipse(8.5, 7.5, 2.6, 1.6, -0.6, 0, 6.2832); g.fill();
+    }, { ox: 12, oy: 12 });
+    const stex = baked('rainstreak', 4, 48, (g) => {
+      const gr = g.createLinearGradient(0, 0, 0, 48);
+      gr.addColorStop(0, 'rgba(230,248,255,0)'); gr.addColorStop(1, 'rgba(230,248,255,0.8)');
+      g.fillStyle = gr; g.fillRect(1, 0, 2, 48);
+    }, { ox: 2, oy: 24 });
+    if (on) for (let n = Math.random() < dt * 90 ? 2 : 0; n-- > 0;) streaks.push({ x: Math.random() * (V.VW + 200), y: viewTop() - 40, v: 900 + Math.random() * 500 });
+    for (let i = streaks.length - 1; i >= 0; i--) {
+      const st = streaks[i];
+      st.y += st.v * dt; st.x -= st.v * 0.25 * dt;
+      if (st.y > VH + 40) { streaks.splice(i, 1); continue; }
+      const s = rain.next(stex);
+      s.position.set(st.x, st.y); s.rotation = 0.245; s.scale.set(0.8, 1.6); s.alpha = 0.55;
+    }
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const d = drops[i];
+      d.life += dt * (on ? 1 : 2.5);
+      if (d.run && d.life > 0.6) {
+        d.vy = Math.min(260, d.vy + 420 * dt);
+        d.y += d.vy * dt;
+        d.x += Math.sin(d.y * 0.05) * 6 * dt;
+        if (drops.length < 90 && Math.random() < dt * 12) drops.push({ x: d.x, y: d.y - d.r, r: d.r * 0.45, vy: 0, life: 0, max: 1.6, run: false });
+      }
+      if (d.life > d.max || d.y > VH + 10) { drops.splice(i, 1); continue; }
+      const s = rain.next(tex);
+      s.position.set(d.x, d.y);
+      s.scale.set((d.r / 10) * (d.vy > 40 ? 0.85 : 1), (d.r / 10) * (d.vy > 40 ? 1.25 : 1));
+      s.alpha = Math.min(1, d.life * 4, (d.max - d.life) * 1.5) * 0.85;
+    }
+  } else rainT = -1;
+  rain.end();
+}
+
 export function syncHud() {
   layout();
   const menu = !G.level || G.state === 'menu' || G.state === 'boot';
@@ -237,6 +294,7 @@ export function syncHud() {
   shield.visible = playing && G.fx.shield > 0 && !(G.fx.shield < 3 && Math.sin(G.t * 18) < 0);
   if (playing) syncFlood(); else flood.clear();
   syncSweep(playing);
+  syncRain(playing);
   toolbar.visible = false;
   if (playing) syncToolbar();
   texts.begin();
@@ -250,5 +308,8 @@ export function resetHud() {
   ambientBubbles.reset();
   decor.reset();
   texts.reset();
+  rain.reset();
+  drops.length = streaks.length = 0;
+  rainT = -1;
   toolbarSecs = -1;
 }
