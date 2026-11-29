@@ -72,9 +72,18 @@ function flap(f) {
   burst(f.x, f.y + f.r * 0.6, 22, ['#ffffff', '#fff6d8', '#cdefff'], 'bubble');
 }
 
-/** Wrasse's Zap: a straight bolt along the swim direction. Glass on the way shatters; a pillar or a boss stops it. */
+const ZAP_CONE = 0.26;
+/** Where Zap would fire: straight ahead, or bent onto the nearest glass in a narrow cone ahead. [dx, dy, target or null]. */
+export function zapAim(f = primary()) {
+  const sp = Math.hypot(f.vx, f.vy) || 1, p = G.level && prey(f, breed().zapLen || 760, ZAP_CONE);
+  if (!p) return [f.vx / sp, f.vy / sp, null];
+  const d = Math.hypot(p[1] - f.x, p[2] - f.y) || 1;
+  return [(p[1] - f.x) / d, (p[2] - f.y) / d, p[0]];
+}
+
+/** Wrasse's Zap: a straight bolt, aimed by zapAim. Glass on the way shatters and sparks on; a pillar or a boss stops it. */
 function zap(f, len) {
-  const sp = Math.hypot(f.vx, f.vy) || 1, dx = f.vx / sp, dy = f.vy / sp, W = 26;
+  const [dx, dy] = zapAim(f), W = 26;
   const live = G.level.obs.filter((o) => !o.dead && !(o.type === 'popup' && o.kid === 'uac'));
   const hit = new Set();
   let end = len;
@@ -87,7 +96,7 @@ function zap(f, len) {
       hit.add(o);
       const cx = Math.max(o.x, Math.min(x, o.x + o.w)), cy = Math.max(oy, Math.min(y, oy + o.h));
       burst(cx, cy, 10, ['#ffffff', '#bff4ff', '#4ab8ff'], 'spark');
-      if (o.type === 'brick' || o.type === 'popup') { destroyObs(o, oy, 'pierce'); continue; }
+      if (o.type === 'brick' || o.type === 'popup') { destroyObs(o, oy, 'zap'); continue; }
       if (o.type === 'boss') blast(o, cx, cy, 'Zap!');
       else if (o.type === 'pillar' && !o.fixed) crackPillar(o, cx, cy, oy, 2);
       end = t;

@@ -3,7 +3,7 @@ import { COMBO_TIME, PILLAR_HP, AIR_GAIN, AIR_DROP, RAINBOW, PADDLE_Y } from './
 import { G, sr, breed, hooks, isMe, eachSlot } from './state.js';
 import { V } from './view.js';
 import { spawnCapsule, spawnAir, offY } from './level.js';
-import { burst, addText, glassBurst, hitStop } from './effects.js';
+import { burst, addText, glassBurst, hitStop, bolt } from './effects.js';
 import { sfx } from './audio.js';
 import { unlock, stats, mine } from './achievements.js';
 import { say } from './narrator.js';
@@ -135,22 +135,29 @@ export function regrowPiece(id) {
   if (o.type === 'pillar') o.hp = null; else o.hp = o.maxHp || 1;
 }
 
-/** how: 'hit' | 'close' (hit the pop-up's X) | 'shake' | 'pierce' */
-/** Wrasse's Live Wire: a broken brick sparks into the nearest brick and cracks it. */
-function liveWire(x, y) {
-  let best = null, bd = breed().wire;
+/** A brick Zap broke arcs further than one broken by a bump. */
+const ZAP_WIRE = 145;
+
+/** Wrasse's Live Wire: a broken brick arcs into the `n` nearest bricks within `r` and cracks them. */
+function liveWire(x, y, n, r) {
+  const near = [];
   for (const o of G.level.obs) {
     if (o.dead || o.type !== 'brick' || o.kid === 'uac') continue;
     const oy = o.y + offY(o), d = Math.hypot(o.x + o.w / 2 - x, oy + o.h / 2 - y);
-    if (d < bd) { bd = d; best = [o, oy]; }
+    if (d < r) near.push([d, o, oy]);
   }
-  if (!best) return;
-  const [o, oy] = best, tx = o.x + o.w / 2, ty = oy + o.h / 2;
-  for (let i = 1; i <= 4; i++) burst(x + (tx - x) * i / 4, y + (ty - y) * i / 4, 2, ['#ffffff', '#9fe6ff', '#4ab8ff'], 'spark');
-  o.hp -= 1; o.flash = 1;
-  if (o.hp <= 0) destroyObs(o, oy, 'wire');
-  else if (o.id) hooks.brick(o.id, o.hp);
+  near.sort((a, b) => a[0] - b[0]);
+  for (const [, o, oy] of near.slice(0, n)) {
+    const tx = o.x + o.w / 2, ty = oy + o.h / 2;
+    bolt(x, y, tx, ty, 0.5);
+    burst(tx, ty, 4, ['#ffffff', '#9fe6ff', '#4ab8ff'], 'spark');
+    o.hp -= 1; o.flash = 1;
+    if (o.hp <= 0) destroyObs(o, oy, 'wire');
+    else if (o.id) hooks.brick(o.id, o.hp);
+  }
 }
+
+/** how: 'hit' | 'close' (hit the pop-up's X) | 'shake' | 'pierce' | 'zap' | 'wire' */
 
 export function destroyObs(o, oy, how = 'hit') {
   o.dead = true;
@@ -175,7 +182,7 @@ export function destroyObs(o, oy, how = 'hit') {
     if (stats.bricks >= 100) unlock('glass100');
     spawnCapsule(cx, cy, 0.12);
     G.shake = Math.max(G.shake, 4);
-    if (breed().wire && how !== 'wire') liveWire(cx, cy);
+    if (breed().wire && how !== 'wire') liveWire(cx, cy, how === 'zap' ? 2 : 1, how === 'zap' ? ZAP_WIRE : breed().wire);
   } else if (o.type === 'popup') {
     const closed = how === 'close';
     addAir(AIR_GAIN.popup);

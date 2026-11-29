@@ -2,7 +2,7 @@ import { Container, Sprite, Graphics, Text, Color, TilingSprite, Texture } from 
 import { POWER, PILLAR_HP, VH, PADDLE_Y, FISH_IMG, SKINS, ZONES, ZONE_LEN, SLOT_COLORS } from '../config.js';
 import { settings } from '../settings.js';
 import { G, breed, shared, enterSlot } from '../state.js';
-import { dashPower, striking, strikeTarget, chainWindow, abilityReady, CHAIN_CONE, CHAIN_WIN } from '../ability.js';
+import { dashPower, striking, strikeTarget, zapAim, chainWindow, abilityReady, CHAIN_CONE, CHAIN_WIN } from '../ability.js';
 import { burst, bolts } from '../effects.js';
 import { V, viewTop } from '../view.js';
 import { offY, popupClose, zoneByIdx } from '../level.js';
@@ -726,12 +726,27 @@ const tex = {
   ring: () => baked('ripple', 68, 68, (g) => { g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2.5; g.beginPath(); g.arc(34, 34, 31, 0, Math.PI * 2); g.stroke(); g.strokeStyle = 'rgba(160,230,255,0.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(34, 34, 27, 0, Math.PI * 2); g.stroke(); }),
 };
 
+/** Wrasse: a faint dotted line where Zap would fire, ending on the glass it bends to. */
+function syncZapAim(f) {
+  const [dx, dy, o] = zapAim(f);
+  let end = 230;
+  if (o) {
+    const oy = o.y + offY(o);
+    end = Math.hypot(o.x + o.w / 2 - f.x, oy + o.h / 2 - f.y);
+    lockG.roundRect(o.x - 4, oy - 4, o.w + 8, o.h + 8, 6).stroke({ width: 2.4, color: 0xffffff, alpha: 0.7 + 0.25 * Math.sin(G.t * 9) });
+  }
+  for (let s = f.r + 10 + (G.t * 120) % 22; s < end - 6; s += 22) lockG.circle(f.x + dx * s, f.y + dy * s, 2.6);
+  lockG.fill({ color: 0xffffff, alpha: o ? 0.75 : 0.35 });
+}
+
 let lockO = null, lockAt = 0;
 /** Barracuda: lock-on brackets on what Strike would hit now; a fin-wide arc while a chain is ready. */
 function syncLock(playing) {
   lockG.clear();
   const f = G.fishes[0];
-  if (!playing || G.state !== 'play' || G.spectate || G.watching || G.flush || !f || f.name || !f.launched || breed().ab !== 'strike' || !abilityReady()) { lockO = null; return; }
+  if (!playing || G.state !== 'play' || G.spectate || G.watching || G.flush || !f || f.name || !f.launched || !abilityReady()) { lockO = null; return; }
+  if (breed().ab === 'zap') syncZapAim(f);
+  if (breed().ab !== 'strike') { lockO = null; return; }
   const cw = chainWindow() / CHAIN_WIN, p = strikeTarget(f);
   if (cw > 0) {
     const h = Math.atan2(f.vy, f.vx), r = f.r + 12;
@@ -764,20 +779,20 @@ function syncBolts() {
   zapG.clear();
   for (const b of bolts) {
     const a = 1 - b.life / b.max, flick = 0.6 + 0.4 * Math.random();
-    const len = Math.hypot(b.x2 - b.x1, b.y2 - b.y1), n = Math.max(2, Math.round(len / 34));
+    const len = Math.hypot(b.x2 - b.x1, b.y2 - b.y1), n = Math.max(2, Math.round(len / (34 * Math.sqrt(b.w))));
     const nx = -(b.y2 - b.y1) / (len || 1), ny = (b.x2 - b.x1) / (len || 1);
     const pts = [b.x1, b.y1];
     for (let i = 1; i < n; i++) {
-      const k = i / n, j = (Math.random() - 0.5) * 34;
+      const k = i / n, j = (Math.random() - 0.5) * 34 * b.w;
       pts.push(b.x1 + (b.x2 - b.x1) * k + nx * j, b.y1 + (b.y2 - b.y1) * k + ny * j);
     }
     pts.push(b.x2, b.y2);
     for (const [w, c, al] of [[16, 0x2f9bff, 0.28], [7, 0x8fe4ff, 0.7], [2.5, 0xffffff, 1]]) {
       zapG.moveTo(pts[0], pts[1]);
       for (let i = 2; i < pts.length; i += 2) zapG.lineTo(pts[i], pts[i + 1]);
-      zapG.stroke({ width: w * (0.6 + 0.4 * a), color: c, alpha: al * a * flick, cap: 'round', join: 'round' });
+      zapG.stroke({ width: w * b.w * (0.6 + 0.4 * a), color: c, alpha: al * a * flick, cap: 'round', join: 'round' });
     }
-    zapG.circle(b.x2, b.y2, 14 * a + 6).fill({ color: 0xbff4ff, alpha: 0.5 * a * flick });
+    zapG.circle(b.x2, b.y2, (14 * a + 6) * b.w).fill({ color: 0xbff4ff, alpha: 0.5 * a * flick });
   }
 }
 

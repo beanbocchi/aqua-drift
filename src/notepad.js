@@ -11,7 +11,9 @@ Version 2026-11-30a
     Tang sends buddy bubbles, Foureye slows everyone down, Parrotfish lets
     the team bite through glass
   * Wrasse's Live Wire: broken glass sparks into the next brick.
-    Zap fires a lightning bolt straight ahead (pillars stop it)
+    Zap fires a lightning bolt ahead (pillars stop it), bends onto
+    glass just off its line, and every brick it breaks arcs into the
+    two nearest. A dotted line shows where it will go
   * New fish: Barracuda leans toward glass, and Strike snaps at the
     brick ahead. Land it and it is ready again: chain them!
   * Strike marks the glass it will hit and only fires with a target;

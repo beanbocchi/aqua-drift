@@ -69,9 +69,9 @@ export function puffWave(x, y, r) {
 
 /** Wrasse's Zap: lightning bolts, redrawn jagged every frame until they fade. */
 export const bolts = [];
-export function bolt(x1, y1, x2, y2) {
+export function bolt(x1, y1, x2, y2, w = 1) {
   if (hush('bolt', x2, y2)) return;
-  bolts.push({ x1, y1, x2, y2, life: 0, max: 0.38 });
+  bolts.push({ x1, y1, x2, y2, life: 0, max: 0.38, w });
 }
 
 /** The fish's bubble popping: a ring, flung droplets and a few soap-film shards. */
