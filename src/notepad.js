@@ -20,6 +20,8 @@ Version 2026-11-29g
   * Aqua News knows what you have been up to
   * Achievements show when you unlocked them
   * Goldie wishes a little more often
+  * Drag a selection box across the desktop icons (Ctrl+A works too)
+  * Low air shows a battery-style balloon
 
 Version 2026-11-29e
   * New capsule: Buddy Bubble signs in and circles your fish

@@ -28,6 +28,8 @@ const BASE = [
     body: 'Some glass bricks shimmer like a rainbow. Break one and seven colored pearls fan out above it.\n\nGrab them in a row and they play a little scale. I may have cried.\n\n- Goldie' },
   { id: 'rain', from: 'Aqua Weather', subj: 'Spring shower warning for your area', date: '11/26/2007',
     body: 'Rain may fall on the glass during your swim.\n\nWhile it rains your bubble air lasts twice as long. Stay out there.' },
+  { id: 'it', from: 'IT Department', subj: 'Please stop deleting Computer', date: '11/26/2007',
+    body: 'Hi,\n\nSomeone keeps selecting every icon on the desktop and pressing Delete.\n\nThe icons are load-bearing. They will not be deleted. Please stop.\n\nRegards,\nIT' },
   { id: 'prince', from: 'Prince Bubbleton III', subj: 'URGENT BUSINESS PROPOSAL', date: '11/25/2007',
     body: 'DEAR FISH,\n\nI AM A PRINCE OF THE DEEP SEA. I HAVE 4,000,000 PEARLS STUCK IN A CLAM.\n\nKINDLY SEND YOUR BUBBLE PASSWORD SO I MAY TRANSFER THEM.\n\n(Do not reply. Real pearls come from swimming.)' },
   { id: 'gallery', from: 'Aqua Photo Gallery', subj: 'Your pictures are ready', date: '11/24/2007',
