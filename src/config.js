@@ -328,6 +328,8 @@ export const FISH = {
     ab: 'crunch', cost: 0.18, cd: 9, dur: 3, abName: 'Crunch', abDesc: 'lets the team bite through glass',
   },
 };
+/** Shared co-op: each player's color, for their thumb and their fish's bubble. */
+export const SLOT_COLORS = [0x2f9dff, 0xff8a2a, 0x4fcf3a, 0xc46bff];
 export const FISH_IDS = Object.keys(FISH);
 export const CORE_IDS = FISH_IDS.filter((k) => !FISH[k].team);
 /** Abilities are paid for in air, but never below this much. */

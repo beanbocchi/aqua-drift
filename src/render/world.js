@@ -1,5 +1,5 @@
 import { Container, Sprite, Graphics, Text, Color, TilingSprite, Texture } from 'pixi.js';
-import { POWER, PILLAR_HP, VH, PADDLE_Y, FISH_IMG, SKINS, ZONES, ZONE_LEN } from '../config.js';
+import { POWER, PILLAR_HP, VH, PADDLE_Y, FISH_IMG, SKINS, ZONES, ZONE_LEN, SLOT_COLORS } from '../config.js';
 import { settings } from '../settings.js';
 import { G, breed, shared, enterSlot } from '../state.js';
 import { dashPower, striking, strikeTarget, chainWindow, abilityReady, CHAIN_CONE, CHAIN_WIN } from '../ability.js';
@@ -676,7 +676,7 @@ function syncTalk(p, f, src) {
 const fishKey = (f) => (shared() ? mateKey.get(f) ?? f : f);
 const fishes = new Binder(fishLayer, makeFish, syncFish, null, fishKey);
 
-/** Shared co-op: a teammate's fish, full strength, with their name. Filled each frame by syncWorld. */
+/** Shared co-op: a teammate's fish, its bubble in their color. Their name shows briefly when it (re)appears and when they save it. */
 const mateName = new Map(), mateKey = new Map();
 const mates = new Binder(fishLayer, (f) => {
   const c = makeFish(f);
@@ -689,8 +689,13 @@ const mates = new Binder(fishLayer, (f) => {
   return c;
 }, (c, f) => {
   syncFish(c, f);
-  const name = mateName.get(f) || '';
-  if (c.parts.tag.text !== name) c.parts.tag.text = name;
+  const p = c.parts, now = performance.now(), name = mateName.get(f) || '';
+  p.bubble.tint = SLOT_COLORS[(mateKey.get(f) >> 4) % SLOT_COLORS.length];
+  if (c.fish !== f || now - c.seen > 500 || (c.vy > 0 && f.vy < 0 && f.y > PADDLE_Y - 140)) c.shown = now;
+  c.fish = f; c.seen = now; c.vy = f.vy;
+  if (p.tag.text !== name) p.tag.text = name;
+  p.tag.alpha = clamp(1.6 - (now - c.shown) / 1000, 0, 1);
+  p.tag.visible = p.tag.alpha > 0;
 }, null, fishKey);
 
 const ghosts = new Binder(fishLayer, (f) => {

@@ -1,5 +1,5 @@
 import { Container, Sprite, Graphics, NineSliceSprite, TilingSprite, Text, Texture, FillGradient } from 'pixi.js';
-import { VH, PADDLE_Y, PADDLE_H, TRACK_Y, TRACK_H, ARROW_W, TOOLBAR_H } from '../config.js';
+import { VH, PADDLE_Y, PADDLE_H, TRACK_Y, TRACK_H, ARROW_W, TOOLBAR_H, SLOT_COLORS } from '../config.js';
 import { G, breed, shared } from '../state.js';
 import { RAIN as RAIN_T } from '../events.js';
 import { V, viewTop } from '../view.js';
@@ -45,7 +45,6 @@ const own = new Container();
 const mates = new Container();
 const mateViews = [];
 /** Shared co-op: each player's thumb has its own color. */
-export const SLOT_COLORS = [0x2f9dff, 0xff8a2a, 0x4fcf3a, 0xc46bff];
 const flyLayer = new Container();
 const flyPool = new SpritePool(flyLayer);
 const vignette = new Sprite();
@@ -205,50 +204,32 @@ function syncAir(P) {
 
 function mateView(i) {
   if (mateViews[i]) return mateViews[i];
-  const c = new Container();
-  const body = new NineSliceSprite({ texture: Texture.EMPTY, leftWidth: 6, rightWidth: 6, topHeight: 6, bottomHeight: 6 });
-  const air = new Graphics();
-  const tag = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '700', fontSize: 13, fill: '#ffffff', stroke: { color: '#0a3a66', width: 3 } } });
-  tag.anchor.set(0.5, 1);
-  c.addChild(body, air, tag);
-  mates.addChild(c);
-  return (mateViews[i] = { c, body, air, tag });
+  const g = new Graphics();
+  mates.addChild(g);
+  return (mateViews[i] = { g, x: undefined });
 }
 
-/** Shared co-op: every other live player's thumb, faded under ours and tinted in their color, with their air inside.
- * Names hide where they would sit on our thumb or on another name. */
+/** Shared co-op: every other live player's thumb as a flat, faint strip in their color, under ours.
+ * Their air is in the roster; the strip only pulses orange when they are low. */
 let matesAt = 0;
-function syncMates(theme) {
+function syncMates() {
   let n = 0;
   if (shared() && G.state === 'play') {
-    const mine = G.spectate ? null : G.paddle, tags = [], now = performance.now();
-    const k = 1 - Math.exp(-Math.min(0.1, (now - (matesAt || now)) / 1000) * 14);
+    const now = performance.now(), k = 1 - Math.exp(-Math.min(0.1, (now - (matesAt || now)) / 1000) * 14);
     matesAt = now;
     G.slots.forEach((s, i) => {
       if (i === G.me || s.spectate || s.gone) return;
       const v = mateView(n++), sim = s.paddle;
       // Their input reaches us late, so the sim snaps their thumb on every correction: draw it easing after the sim instead.
-      v.x = v.x === undefined || !v.c.visible || Math.abs(sim.x - v.x) > 400 ? sim.x : v.x + (sim.x - v.x) * k;
-      const P = { x: v.x, w: sim.w }, cx = P.x + P.w / 2;
-      v.c.visible = true;
-      v.body.alpha = v.air.alpha = 0.32;
-      v.tag.alpha = 0.8;
-      v.tag.visible = !(mine && P.x < mine.x + mine.w && P.x + P.w > mine.x) && !tags.some((x) => Math.abs(x - cx) < 70);
-      if (v.tag.visible) tags.push(cx);
-      v.body.texture = baked(`thumb:${theme}`, 24, PADDLE_H, (g) => art.thumb(g, 24, PADDLE_H, theme));
-      v.body.tint = SLOT_COLORS[i % SLOT_COLORS.length];
-      v.body.position.set(P.x, PADDLE_Y);
-      v.body.setSize(P.w, PADDLE_H);
-      v.air.clear();
-      const iw = P.w - 6, lw = iw * Math.max(0, Math.min(1, s.air));
-      v.air.roundRect(P.x + 3, PADDLE_Y + 3, iw, PADDLE_H - 6, 3).fill({ color: 0x002850, alpha: 0.15 });
-      if (lw > 1) v.air.roundRect(P.x + 3, PADDLE_Y + 3, lw, PADDLE_H - 6, 3).fill(s.air < 0.25 ? lowFill : waterFill);
-      if (s.nr && s.nr.phase === 'frozen') v.air.roundRect(P.x - 2, PADDLE_Y - 2, P.w + 4, PADDLE_H + 4, 5).fill({ color: 0xffffff, alpha: 0.7 });
-      if (v.tag.text !== s.name) { v.tag.text = s.name; v.tag.resolution = V.DPR * V.S; }
-      v.tag.position.set(P.x + P.w / 2, PADDLE_Y - 4);
+      v.x = v.x === undefined || !v.g.visible || Math.abs(sim.x - v.x) > 400 ? sim.x : v.x + (sim.x - v.x) * k;
+      const low = s.air < 0.25 && !calm.matches ? 0.5 + 0.5 * Math.sin(now / 160) : 0;
+      v.g.visible = true;
+      v.g.clear().roundRect(v.x, PADDLE_Y + 2, sim.w, PADDLE_H - 4, 4).fill({ color: SLOT_COLORS[i % SLOT_COLORS.length], alpha: 0.3 });
+      if (low) v.g.roundRect(v.x, PADDLE_Y + 2, sim.w, PADDLE_H - 4, 4).fill({ color: 0xff7a1a, alpha: 0.35 * low });
+      if (s.nr && s.nr.phase === 'frozen') v.g.roundRect(v.x, PADDLE_Y + 2, sim.w, PADDLE_H - 4, 4).fill({ color: 0xffffff, alpha: 0.45 });
     });
   }
-  for (let i = n; i < mateViews.length; i++) mateViews[i].c.visible = false;
+  for (let i = n; i < mateViews.length; i++) mateViews[i].g.visible = false;
 }
 
 function syncScrollbar() {
@@ -257,7 +238,7 @@ function syncScrollbar() {
   own.visible = !(shared() && G.spectate);
   const theme = G.fx.tiny > 0 ? 'tiny' : G.fx.wide > 0 ? 'wide' : 'normal';
   thumb.texture = baked(`thumb:${theme}`, 24, PADDLE_H, (g) => art.thumb(g, 24, PADDLE_H, theme));
-  syncMates(theme);
+  syncMates();
   thumb.position.set(P.x, PADDLE_Y);
   thumb.setSize(P.w, PADDLE_H);
   hotA += ((theme === 'normal' ? Math.min(1, Math.abs(P.v || 0) / 500) : 0) - hotA) * 0.2;
