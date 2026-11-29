@@ -17,9 +17,10 @@ export function resizeRenderer() {
   clearBaked();
 }
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export function draw() {
   syncBackdrop();
-  const s = G.shake;
+  const s = G.shake * (calm.matches ? 0.25 : 1);
   placeWorld(G.camX, s ? rand(-s, s) / V.S : 0, s ? rand(-s, s) / V.S : 0);
   syncWorld();
   syncHud();
