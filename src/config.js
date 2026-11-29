@@ -65,7 +65,7 @@ export const POWER = {
 };
 export const CAPSULE_POOL = [
   ['multi', 3], ['wide', 3], ['slow', 2], ['shield', 2], ['magnet', 2], ['pierce', 2],
-  ['shake', 1.4], ['buddy', 1.6], ['tiny', 2.2], ['toolbar', 2], ['flip', 1.4], ['p2p', 1.6],
+  ['shake', 1.4], ['buddy', 1.6], ['tiny', 2.2], ['toolbar', 2], ['flip', 1.0], ['p2p', 1.6],
 ];
 
 export const POPUPS = [
