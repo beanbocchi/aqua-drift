@@ -402,7 +402,7 @@ body.snaphint::before { content: ''; position: fixed; inset: 8px; z-index: 41; p
 .help-list b.bad::after { content: ' (troll)'; color: #c0392b; font-weight: 400; font-size: 11px; }
 .help-actions { margin: 8px 0 0 !important; }
 .help-more { margin-left: 6px; font-size: 12px; }
-#noteWin { z-index: 40; }
+#noteWin { z-index: 46; }
 .win.notepad { width: min(560px, calc(100vw - 24px)); }
 .note-menu { display: flex; gap: 14px; padding: 3px 8px; font-size: 12px; color: #000; background: #f0f0f0; border: 1px solid #a0a0a0; border-bottom: 0; }
 #noteText {

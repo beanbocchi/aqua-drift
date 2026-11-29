@@ -87,13 +87,12 @@ export function triggerEvent(kind) {
 function sweepCleanup(dt) {
   const c = G.cleanup, x0 = G.camX - 40;
   c.p = Math.min(1, c.p + dt / 1.6);
-  const x = x0 + c.p * (V.VW + 80), hits = G.airHits;
+  const x = x0 + c.p * (V.VW + 80);
   for (const o of G.level.obs) {
     if (o.dead || (o.type !== 'brick' && o.type !== 'popup') || o.x + o.w < x0 || o.x + o.w / 2 > x) continue;
     destroyObs(o, o.y + offY(o), 'shake');
     c.n++;
   }
-  G.airHits = hits;
   if (c.p < 1) return;
   G.cleanup = null;
   if (c.n >= 5 && !G.replay) unlock('cleanup');

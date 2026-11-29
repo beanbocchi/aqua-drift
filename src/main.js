@@ -119,7 +119,7 @@ skipBoot = runBoot(ready, () => {
       const el = toast('Updates were installed', `${UPDATE.notes} Click to read more.`, 'balloon', 11, '🛡️');
       if (!el) return;
       el.classList.add('clicky');
-      el.addEventListener('click', () => { el.remove(); if (G.state === 'menu') openNote(true); });
+      el.addEventListener('click', () => { el.remove(); if (G.state === 'menu' && !modalOpen()) openNote(true); });
     }, 1800);
   }
 });

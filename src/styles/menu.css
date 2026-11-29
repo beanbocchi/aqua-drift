@@ -267,7 +267,7 @@ h2 { font-size: clamp(34px, 8vw, 46px); margin-bottom: 8px; }
 #desktop, #sidebar { transition: opacity 0.4s, scale 0.45s cubic-bezier(.5, 0, .7, .4), visibility 0s; }
 #desktop { transform-origin: 0 100vh; }
 #sidebar { transform-origin: 100% 100vh; }
-body.shaken #menu { overflow: hidden; }
+body.cardaway #menu { overflow: hidden; }
 body.shaken #desktop, body.shaken #sidebar { opacity: 0; scale: 0.05; visibility: hidden; transition: opacity 0.4s, scale 0.45s cubic-bezier(.5, 0, .7, .4), visibility 0s 0.45s; }
 #menu { overflow-x: hidden; }
 #peekBtn {

@@ -33,6 +33,7 @@ import { cascade } from './cascade.js';
 
 function begin(text, seed, zone = 0) {
   if (calOpen()) openCal(false);
+  if (noteOpen()) openNote(false);
   if (stickyOpen()) openSticky(false);
   initAudio();
   setMusicPaused(false);

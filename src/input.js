@@ -26,7 +26,7 @@ export function bindInput(h) {
     switch (G.state) {
       case 'boot': if (k === 'enter' || k === ' ') h.skipBoot(); break;
       case 'menu':
-        if (k === 'enter') h.start();
+        if (k === 'enter' && !e.target.closest?.('button:not(.fish-card), a')) h.start();
         else if ((k === 'arrowleft' || k === 'arrowright') && !e.target.closest?.('input, select, .win')) h.cycleFish(k === 'arrowleft' ? -1 : 1);
         break;
       case 'crashed':

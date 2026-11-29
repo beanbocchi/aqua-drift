@@ -257,6 +257,7 @@ function zoneBanner(zone) {
 
 const CLICKABLE = 'button:not(:disabled):not(#swimBtn):not(#abilityBtn), a[href], .dicon, input[type=checkbox], select';
 // Every dialog can be dragged by its title bar, and stays on screen.
+let ownShaken = false;
 function bindWindowDrag() {
   let d = null;
   // Only top-level dialogs inside an overlay can move or snap.
@@ -306,7 +307,8 @@ function bindWindowDrag() {
     d.flips = [];
     const on = !document.body.classList.contains('cardaway');
     document.body.classList.toggle('cardaway', on);
-    document.body.classList.toggle('shaken', on);
+    if (on) ownShaken = !document.body.classList.contains('shaken');
+    if (ownShaken) document.body.classList.toggle('shaken', on);
     sfx.gust();
     if (on) unlock('aeroshake');
   });
@@ -332,7 +334,10 @@ function bindWindowDrag() {
       const o = m.target;
       if (!o.classList.contains('overlay') || !o.classList.contains('hidden')) continue;
       for (const w of o.querySelectorAll('.win.max')) { w.classList.remove('max'); w.style.translate = ''; }
-      if (document.body.classList.contains('cardaway')) document.body.classList.remove('cardaway', 'shaken');
+      if (document.body.classList.contains('cardaway') && !document.querySelector('.overlay:not(.hidden):not(#menu) .win')) {
+        document.body.classList.remove('cardaway');
+        if (ownShaken) document.body.classList.remove('shaken');
+      }
     }
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 }

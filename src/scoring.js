@@ -73,7 +73,7 @@ export function destroyObs(o, oy, how = 'hit') {
   o.dead = true;
   bumpCombo();
   G.comboT = comboTime();
-  if (++G.airHits === 4) {
+  if (how !== 'shake' && ++G.airHits === 4) {
     unlock('trick');
     addText(V.VW / 2, 230, 'Trick Shot!', '#fff2a0', 36, true);
     say('trick', { cooldown: 30000 });
