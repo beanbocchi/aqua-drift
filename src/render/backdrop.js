@@ -1,4 +1,4 @@
-import { Container, Sprite, TilingSprite, Graphics, Texture, FillGradient, BlurFilter, ColorMatrixFilter, Rectangle } from 'pixi.js';
+import { Container, Sprite, TilingSprite, Graphics, Texture, FillGradient, BlurFilter, ColorMatrixFilter, Rectangle, RenderTexture } from 'pixi.js';
 import { ZONE_LEN, ZONES } from '../config.js';
 import { G } from '../state.js';
 import { V } from '../view.js';
@@ -329,8 +329,7 @@ const BUILD = { lagoon, house, hills, aurora, orbit, dew, custom };
 const MENU = ['dew', ...ZONES.map((z) => z.key)];
 const scenes = new Map();
 
-function scene(i, inGame) {
-  const key = inGame ? zoneByIdx(i).key : MENU[mod(i, MENU.length)];
+function sceneOf(key) {
   let s = scenes.get(key);
   if (!s) {
     s = BUILD[key](V.W, V.H);
@@ -339,6 +338,22 @@ function scene(i, inGame) {
     scenes.set(key, s);
   }
   return s;
+}
+const scene = (i, inGame) => sceneOf(inGame ? zoneByIdx(i).key : MENU[mod(i, MENU.length)]);
+
+/** Build and upload the zone scenes while the menu is up, so zone changes never stall a run. */
+let warmAt = 0, warmRT = null;
+function warmNext(inGame) {
+  if (inGame || G.t < warmAt) return;
+  const key = ZONES.find((z) => !scenes.has(z.key))?.key;
+  if (!key) return;
+  warmAt = G.t + 0.35;
+  const s = sceneOf(key);
+  s.update(0, G.t);
+  warmRT ??= RenderTexture.create({ width: 8, height: 8 });
+  s.root.visible = true;
+  app.renderer.render({ container: s.root, target: warmRT });
+  s.root.visible = false;
 }
 
 export const MENU_SCENES = MENU;
@@ -411,6 +426,7 @@ export function syncBackdrop() {
   const { base, blend, next = base + 1 } = zoneBlend();
   const inGame = !!G.level && G.state !== 'menu' && G.state !== 'boot';
   pushBack(inGame);
+  warmNext(inGame);
   const a = scene(base, inGame), b = blend > 0.001 ? scene(next, inGame) : null;
   for (const s of scenes.values()) s.root.visible = s === a || s === b;
   a.root.alpha = 1;

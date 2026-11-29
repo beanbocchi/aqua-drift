@@ -30,13 +30,14 @@ export function resizeView() {
 let avg = 1 / 60, slow = 0, struggle = 0;
 export function reportFrame(dt) {
   if (dt > 0.25) return; // tab switch or pause hitch, not render cost
-  avg += (dt - avg) * 0.05;
+  avg += (Math.min(dt, 0.05) - avg) * 0.05;
   slow = avg > 1 / 45 ? slow + dt : 0;
   struggle = avg > 1 / 26 ? struggle + dt : 0;
   if (slow > 2 && quality < MAX_PX.length - 1) {
     quality++; slow = 0; avg = 1 / 60;
+    const d = V.DPR;
     resizeView();
-    onChange();
+    if (V.DPR !== d) onChange();
   } else if (struggle > 6 && floor === 0 && quality === MAX_PX.length - 1) {
     struggle = 0;
     onStruggle();

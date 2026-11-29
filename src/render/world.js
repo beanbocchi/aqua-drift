@@ -1,15 +1,15 @@
-import { Container, Sprite, Graphics, Text, Color, TilingSprite } from 'pixi.js';
-import { POWER, PILLAR_HP, VH, FISH_IMG, SKINS, ZONES } from '../config.js';
+import { Container, Sprite, Graphics, Text, Color, TilingSprite, Texture } from 'pixi.js';
+import { POWER, PILLAR_HP, VH, FISH_IMG, SKINS, ZONES, ZONE_LEN } from '../config.js';
 import { settings } from '../settings.js';
 import { G } from '../state.js';
 import { V, viewTop } from '../view.js';
-import { offY, popupClose } from '../level.js';
+import { offY, popupClose, zoneByIdx } from '../level.js';
 import { predictPath } from '../fish.js';
 import { clamp } from '../util.js';
 import { BOSS_W, BOSS_H, BTN_W, BTN_H, BTN_Y, btnX, bossBlackout } from '../boss.js';
 import { DL_SLOTS, SCAN_BTN, MONKEY } from '../web2.js';
 import { buddyPos } from '../powers.js';
-import { layers } from './stage.js';
+import { app, layers } from './stage.js';
 import { baked, bakeTexture, photo } from './bake.js';
 import { Binder, SpritePool } from './binder.js';
 import * as art from './art.js';
@@ -57,20 +57,34 @@ const tintOf = (css) => {
   if (t === undefined) { t = new Color(css).toNumber(); tints.set(css, t); }
   return t;
 };
-const white = (w, h) => bakeTexture(w, h, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }, { res: 0.05 });
 
 export const causticTex = () => baked('caustic', 128, 128, (g) => art.caustic(g, 128), { res: 1 });
 
+/** Course pieces keep their view across a server correction, which replaces every object. */
+const byId = (o) => o.id || o;
 const pillars = new Binder(obstacles, (o) => {
   const c = new Container();
   const amp = (o.mov ? o.mov.amp : 0) + 24;
   const top = Math.max(0, viewTop() - amp - o.y);
   const bot = Math.min(o.h, VH + amp - o.y);
-  const body = new Sprite(bakeTexture(o.w, bot - top, (g) => art.pillar(g, o.w, o.h, o.cap), { oy: -top }));
-  const haze = new Sprite(white(o.w, bot - top));
-  body.y = haze.y = top;
-  const flash = new Sprite(haze.texture);
-  flash.y = top;
+  const E = art.PILLAR_END, TH = art.pillarTileH();
+  const endY = o.cap === 'top' && top === 0 ? 0 : o.cap === 'bottom' && bot === o.h ? o.h - E : null;
+  const m0 = endY === 0 ? E : top, m1 = endY != null && endY > 0 ? endY : bot;
+  const body = new Container();
+  const mid = new TilingSprite({ texture: baked(`pillarMid:${o.w}:${TH}`, o.w, TH, (g) => art.pillarMid(g, o.w, TH)), width: o.w, height: Math.max(1, m1 - m0) });
+  mid.y = m0;
+  mid.tilePosition.y = (endY ?? 0) - m0;
+  body.addChild(mid);
+  if (endY != null) {
+    const end = new Sprite(baked(`pillarEnd:${o.w}:${o.cap}`, o.w, E, (g) => art.pillarEnd(g, o.w, o.cap)));
+    end.y = endY;
+    body.addChild(end);
+  }
+  const haze = new Sprite(Texture.WHITE);
+  haze.setSize(o.w, bot - top);
+  const flash = new Sprite(Texture.WHITE);
+  flash.setSize(o.w, bot - top);
+  haze.y = flash.y = top;
   const cracks = new Container();
   haze.alpha = flash.alpha = 0;
   const caus = new TilingSprite({ texture: causticTex(), width: Math.max(1, o.w - 10), height: Math.max(1, bot - top - 24) });
@@ -100,11 +114,8 @@ const pillars = new Binder(obstacles, (o) => {
   p.caus.visible = !document.body.classList.contains('lite');
   c.position.set(o.x + (o.hp === 1 ? Math.sin(G.t * 60) * 1.5 : 0), o.y + offY(o));
 }, (c) => {
-  const p = c.parts;
-  p.body.texture.destroy(true);
-  p.haze.texture.destroy(true);
-  for (const s of p.cracks.children) s.texture.destroy(true);
-});
+  for (const s of c.parts.cracks.children) s.texture.destroy(true);
+}, byId);
 
 const brickKey = (o) => `brick:${o.color}:${o.w}:${o.h}:${o.plastic ? 1 : 0}:${o.maxHp}:${o.prism ? 1 : 0}`;
 const RAINBOW = [0xff8a8a, 0xffc06b, 0xfff47a, 0x8dff9a, 0x7fdcff, 0x9d8cff, 0xec8dff];
@@ -154,7 +165,7 @@ const bricks = new Binder(obstacles, (o) => {
   const k = Math.max(0, 1 - d / 70, o.prism ? 0.45 + Math.sin(G.t * 5 + o.seed) * 0.3 : 0);
   c.twinkle.visible = k > 0;
   if (k > 0) { c.twinkle.alpha = k; c.twinkle.scale.set(0.7 + k * 0.9); c.twinkle.rotation = G.t * 2; }
-});
+}, null, byId);
 
 const bossTitle = (key) => ZONES.find((z) => z.key === key)?.boss.title || 'Windows';
 function kidTexture(o) {
@@ -185,7 +196,7 @@ const popups = new Binder(obstacles, (o) => {
   syncHits(c, o, `pcrack:${Math.round(o.seed)}:${o.w}:${o.h}`);
   c.parts.ring.alpha = 0.5 * (0.6 + 0.4 * Math.sin(G.t * 6 + o.seed));
   c.position.set(o.x, o.y + offY(o));
-});
+}, null, byId);
 
 const downloads = new Binder(obstacles, (o) => {
   const c = new Container();
@@ -219,9 +230,17 @@ const monkeys = new Binder(obstacles, () => {
 });
 
 const bossBtn = { x: btnX, y: BTN_Y, w: BTN_W, h: BTN_H };
+const bossTex = (kind, B) => baked(`boss:${kind}`, BOSS_W + 60, BOSS_H + 70, (g) => art.bossDialog(g, B, BOSS_W, BOSS_H, bossBtn), { ox: 30, oy: 30 });
+let bossWarm = '';
+function warmBoss() {
+  const zone = zoneByIdx(G.zoneIdx);
+  if (bossWarm === zone.key || G.boss || (Math.max(0, G.camX) % ZONE_LEN) < ZONE_LEN * 0.35) return;
+  bossWarm = zone.key;
+  app.renderer.texture.initSource(bossTex(zone.key, zone.boss).source);
+}
 const bosses = new Binder(obstacles, (o) => {
   const c = new Container();
-  const body = sprite(baked(`boss:${o.kind}`, BOSS_W + 60, BOSS_H + 70, (g) => art.bossDialog(g, o.B, BOSS_W, BOSS_H, bossBtn), { ox: 30, oy: 30 }));
+  const body = sprite(bossTex(o.kind, o.B));
   body.position.set(-30, -30);
   const ghosts = [0, 1, 2].map((i) => { const s = sprite(body.texture); s.position.set(-30, -30); s.alpha = 0.3 - i * 0.08; s.visible = false; return s; });
   const white = new Graphics().roundRect(0, 0, BOSS_W, BOSS_H, 10).fill(0xffffff);
@@ -741,6 +760,7 @@ export function syncWorld() {
     for (const c of G.cursors) cursorViews.bind(c);
   }
   for (const b of binders) b.end();
+  if (playing) warmBoss();
   if (playing) syncRibbons([...G.ghosts.map((g) => [g, 0.4]), ...G.fishes.map((f) => [f, 1])]);
   else ribbon.clear();
   syncRecord(playing);
@@ -752,6 +772,7 @@ export function syncWorld() {
 }
 
 export function resetWorld() {
+  bossWarm = '';
   for (const b of binders) b.reset();
   particles.reset();
   orbs.reset();

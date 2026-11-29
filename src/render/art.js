@@ -55,10 +55,11 @@ export function basin(g, x, y, s, color) {
   g.beginPath(); g.ellipse(x, y, s, s * 0.16, 0, 0, TAU); g.fill();
 }
 
-export function pillar(g, w, h, cap) {
-  rrect(g, 0, 0, w, h, 16);
-  g.save();
-  g.clip();
+/** Pillars are drawn from cached parts: a seamless middle tile and a rounded, capped end. */
+export const PILLAR_END = 48;
+export const pillarTileH = () => (img.pillar ? Math.max(32, Math.round(img.pillar.height * 0.6)) : 64);
+
+function pillarFill(g, w, h) {
   if (img.pillar) {
     const p = g.createPattern(img.pillar, 'repeat');
     if (p.setTransform) p.setTransform(new DOMMatrix().scale(0.6));
@@ -72,16 +73,28 @@ export function pillar(g, w, h, cap) {
   g.fillRect(0, 0, w, h);
   g.fillStyle = 'rgba(255,255,255,0.4)';
   g.fillRect(w * 0.14, 0, w * 0.07, h);
-  if (cap) {
-    const capY = cap === 'top' ? 0 : h - 34;
-    g.fillStyle = cap === 'top'
-      ? linear(g, 0, capY, 0, capY + 34, [[0, 'rgba(255,255,255,0.7)'], [1, 'rgba(255,255,255,0)']])
-      : linear(g, 0, capY, 0, capY + 34, [[0, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0.45)']]);
-    g.fillRect(0, capY, w, 34);
-  }
+}
+
+export function pillarMid(g, w, h) {
+  pillarFill(g, w, h);
+  g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(0, 0, 1, h); g.fillRect(w - 1, 0, 1, h);
+  g.fillStyle = 'rgba(0,90,140,0.35)'; g.fillRect(2.5, 0, 1, h); g.fillRect(w - 3.5, 0, 1, h);
+}
+
+export function pillarEnd(g, w, cap) {
+  const E = PILLAR_END, H = E + 40, y0 = cap === 'top' ? 0 : E - H;
+  rrect(g, 0, y0, w, H, 16);
+  g.save();
+  g.clip();
+  pillarFill(g, w, E);
+  const capY = cap === 'top' ? 0 : E - 34;
+  g.fillStyle = cap === 'top'
+    ? linear(g, 0, capY, 0, capY + 34, [[0, 'rgba(255,255,255,0.7)'], [1, 'rgba(255,255,255,0)']])
+    : linear(g, 0, capY, 0, capY + 34, [[0, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0.45)']]);
+  g.fillRect(0, capY, w, 34);
   g.restore();
   g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2; g.stroke();
-  rrect(g, 3, 3, w - 6, h - 6, 13);
+  rrect(g, 3, y0 + 3, w - 6, H - 6, 13);
   g.strokeStyle = 'rgba(0,90,140,0.35)'; g.lineWidth = 1; g.stroke();
 }
 

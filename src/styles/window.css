@@ -178,6 +178,11 @@ body.flip3d #toasts, body.flip3d #narrator { opacity: 0; }
 .opts input[type="range"] { width: 100%; }
 .opts input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
 body.lite .glass::after { display: none; }
+body.lite #hud .feed-line, body.lite #hud .spectate { backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.lite #hud .glass, body.lite #toasts .glass, body.lite #chat.glass {
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  background: linear-gradient(180deg, rgba(235, 249, 255, 0.86) 0%, rgba(210, 238, 252, 0.72) 49%, rgba(190, 228, 248, 0.66) 50%, rgba(214, 240, 253, 0.76) 100%);
+}
 
 /* Snipping Tool */
 .snip .win-body { display: grid; gap: 10px; }

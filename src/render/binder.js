@@ -1,11 +1,12 @@
 import { Sprite, Texture } from 'pixi.js';
 
 export class Binder {
-  constructor(parent, create, update, dispose = null) {
+  constructor(parent, create, update, dispose = null, key = null) {
     this.parent = parent;
     this.create = create;
     this.update = update;
     this.dispose = dispose;
+    this.key = key;
     this.map = new Map();
     this.frame = 0;
   }
@@ -13,11 +14,12 @@ export class Binder {
   begin() { this.frame++; }
 
   bind(obj) {
-    let e = this.map.get(obj);
+    const k = this.key ? this.key(obj) : obj;
+    let e = this.map.get(k);
     if (!e) {
       e = { view: this.create(obj), seen: 0 };
       this.parent.addChild(e.view);
-      this.map.set(obj, e);
+      this.map.set(k, e);
     }
     e.seen = this.frame;
     this.update(e.view, obj);

@@ -71,7 +71,7 @@ export function updateHud() {
   const air = Math.round(G.air * 100);
   if (air !== lastAir) {
     lastAir = air;
-    ui.air.style.height = air + '%';
+    ui.air.style.transform = `translateY(${100 - air}%)`;
     ui.airBar.setAttribute('aria-valuenow', air);
     ui.airLabel.textContent = air + '%';
     ui.airBar.classList.toggle('low', air < 25);
@@ -117,7 +117,10 @@ function updateChips() {
       chipBars[k] = el.querySelector('i');
     }
   }
-  for (const k of active) chipBars[k].style.width = Math.min(100, (G.fx[k] / POWER[k].dur) * 100).toFixed(1) + '%';
+  for (const k of active) {
+    const v = `scaleX(${Math.min(1, G.fx[k] / POWER[k].dur).toFixed(3)})`;
+    if (chipBars[k].v !== v) { chipBars[k].v = v; chipBars[k].style.transform = v; }
+  }
 }
 
 export function setSoundButtons(muted) {

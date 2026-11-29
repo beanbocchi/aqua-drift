@@ -65,8 +65,8 @@ export function updateAbilityButton() {
     btn.querySelector('.ab-fish').src = src(k);
     btn.querySelector('.ab-name').textContent = F.abName;
   }
-  const left = G.abT / F.cd;
-  btn.style.setProperty('--cd', left.toFixed(3));
+  const cd = (G.abT / F.cd).toFixed(2);
+  if (cd !== btn.cd) { btn.cd = cd; btn.style.setProperty('--cd', cd); }
   btn.classList.toggle('ready', G.abT <= 0);
   btn.classList.toggle('active', G.abOn > 0);
 }
