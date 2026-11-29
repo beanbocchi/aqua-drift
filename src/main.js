@@ -27,6 +27,7 @@ import { bindGadgets, bindDesktop } from './gadgets.js';
 import { bindDeadBar } from './deadbar.js';
 import { bindSnip, snip } from './snip.js';
 import { bindPersonalize } from './personalize.js';
+import { bindScores } from './scores.js';
 
 hooks.crash = crash;
 
@@ -57,6 +58,7 @@ bindScreensaver();
 bindGadgets();
 bindSnip();
 bindPersonalize();
+bindScores();
 bindDesktop({ ...handlers, openSettings, toast });
 {
   const howto = document.getElementById('howto'), btn = document.getElementById('howtoBtn');

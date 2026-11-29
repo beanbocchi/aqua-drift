@@ -152,6 +152,7 @@
       <button type="button" class="link-btn" id="achBtn">🏆 Achievements <b id="achCount">0/0</b></button>
       <label class="link-btn" title="Play an audio or video file from your computer instead of the built-in theme">♪ My music<input type="file" id="musicFile" accept="audio/*,video/mp4,video/webm" hidden></label>
       <button type="button" class="link-btn" id="howtoBtn" aria-expanded="false" aria-controls="howto">? How to play</button>
+      <button type="button" class="link-btn" id="hsBtn">📊 High scores</button>
       <button type="button" class="link-btn" id="setBtn">⚙ Options</button>
     </div>
     <div class="howto hidden" id="howto">
@@ -288,6 +289,24 @@
       <div id="skinRow" class="skin-row" role="radiogroup" aria-label="Bubble color"></div>
       <label class="opt-check"><input type="checkbox" id="optGadgets">Show desktop gadgets</label>
       <div class="win-actions"><button class="win-btn primary" id="wallOk">Save changes</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="hsWin" class="overlay hidden">
+  <div class="win" role="dialog" aria-labelledby="hsTitle">
+    <div class="win-title"><span id="hsTitle">Aqua Drift Statistics</span><button class="win-x" id="hsClose" aria-label="Close">✕</button></div>
+    <div class="win-body">
+      <div class="hs-tabs" role="tablist">
+        <button type="button" class="hs-tab" role="tab" data-t="today">Today</button>
+        <button type="button" class="hs-tab" role="tab" data-t="all">All time</button>
+      </div>
+      <table class="hs-table">
+        <thead><tr><th>#</th><th>Fish</th><th>Score</th><th>Distance</th></tr></thead>
+        <tbody id="hsRows"></tbody>
+      </table>
+      <p class="hs-mine" id="hsMine"></p>
+      <div class="win-actions"><button class="win-btn primary" id="hsOk">Close</button></div>
     </div>
   </div>
 </div>

@@ -19,6 +19,7 @@ import { pick, store } from './util.js';
 import { toast } from './toast.js';
 import { snipOpen, closeSnip } from './snip.js';
 import { personalizeOpen, closePersonalize } from './personalize.js';
+import { scoresOpen, openScores } from './scores.js';
 
 function begin(text, seed, zone = 0) {
   initAudio();
@@ -227,6 +228,7 @@ export function toggleMute() {
 export function closeDialogs() {
   if (snipOpen()) { closeSnip(); return true; }
   if (personalizeOpen()) { closePersonalize(); return true; }
+  if (scoresOpen()) { openScores(false); return true; }
   if (settingsOpen()) { openSettings(false); return true; }
   if (achievementsOpen()) { openAchievements(false); return true; }
   return false;
