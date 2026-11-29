@@ -34,7 +34,7 @@ import { bindSystem } from './system.js';
 import { bindGallery } from './gallery.js';
 import { bindSticky } from './sticky.js';
 import { bindHelp } from './help.js';
-import { bindNote } from './notepad.js';
+import { bindNote, openNote } from './notepad.js';
 import { bindGamepad, pollPad } from './gamepad.js';
 
 hooks.crash = crash;
@@ -110,7 +110,14 @@ skipBoot = runBoot(ready, () => {
   const seen = store.get('aquaDrift.seenVer', null);
   if (seen === UPDATE.v) return;
   store.set('aquaDrift.seenVer', UPDATE.v);
-  if (seen !== null || G.best > 0) setTimeout(() => toast('Updates were installed', UPDATE.notes, 'balloon', 11, '🛡️'), 1800);
+  if (seen !== null || G.best > 0) {
+    setTimeout(() => {
+      const el = toast('Updates were installed', `${UPDATE.notes} Click to read more.`, 'balloon', 11, '🛡️');
+      if (!el) return;
+      el.classList.add('clicky');
+      el.addEventListener('click', () => { el.remove(); if (G.state === 'menu') openNote(true); });
+    }, 1800);
+  }
 });
 
 const musicTrack = () => (!G.level || G.state === 'menu' || G.state === 'boot' ? 'lagoon' : zoneByIdx(G.zoneIdx).key);

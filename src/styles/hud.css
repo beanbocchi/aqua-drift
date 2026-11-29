@@ -393,3 +393,5 @@ body[data-zone="orbit"]:not(.basic) #hud { --ink: #eaf7ff; --ink-soft: #b9e4ff; 
 body[data-zone="orbit"]:not(.basic) #hud .label, body[data-zone="orbit"]:not(.basic) #hud .icon-btn, body[data-zone="orbit"]:not(.basic) #hud .ability-btn { text-shadow: 0 1px 2px rgba(0, 20, 50, 0.85); }
 body[data-zone="orbit"]:not(.basic) #hud .glass { background: linear-gradient(180deg, rgba(150, 200, 255, 0.42) 0%, rgba(60, 110, 180, 0.32) 49%, rgba(20, 50, 100, 0.34) 50%, rgba(50, 100, 170, 0.42) 100%); }
 body[data-zone="orbit"]:not(.basic):has(#hud:not(.hidden)) #toasts .toast.glass { --ink: #eaf7ff; --ink-soft: #b9e4ff; color: var(--ink); text-shadow: 0 1px 2px rgba(0, 20, 50, 0.85); background: linear-gradient(180deg, rgba(150, 200, 255, 0.42) 0%, rgba(60, 110, 180, 0.32) 49%, rgba(20, 50, 100, 0.34) 50%, rgba(50, 100, 170, 0.42) 100%); }
+#toasts .toast.clicky { pointer-events: auto; cursor: pointer; }
+#toasts .toast.clicky:hover { filter: brightness(1.04); }
