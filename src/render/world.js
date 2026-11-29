@@ -103,7 +103,8 @@ const pillars = new Binder(obstacles, (o) => {
   for (const s of p.cracks.children) s.texture.destroy(true);
 });
 
-const brickKey = (o) => `brick:${o.color}:${o.w}:${o.h}:${o.plastic ? 1 : 0}:${o.maxHp}`;
+const brickKey = (o) => `brick:${o.color}:${o.w}:${o.h}:${o.plastic ? 1 : 0}:${o.maxHp}:${o.prism ? 1 : 0}`;
+const RAINBOW = [0xff8a8a, 0xffc06b, 0xfff47a, 0x8dff9a, 0x7fdcff, 0x9d8cff, 0xec8dff];
 
 function addHitParts(c, o, key, shape) {
   const flash = sprite(baked(key + ':mask', o.w, o.h, (g) => { shape(g); g.fillStyle = '#fff'; g.fill(); }, { res: 1 }));
@@ -147,7 +148,7 @@ const bricks = new Binder(obstacles, (o) => {
   c.position.set(o.x, o.y + offY(o));
   // A wave of light sweeps across the glass every few seconds and makes each brick glint as it passes.
   const d = Math.abs((o.x - G.camX + o.y * 0.35) - ((G.t * 520) % (V.VW * 2.6) - V.VW * 0.3));
-  const k = Math.max(0, 1 - d / 70);
+  const k = Math.max(0, 1 - d / 70, o.prism ? 0.45 + Math.sin(G.t * 5 + o.seed) * 0.3 : 0);
   c.twinkle.visible = k > 0;
   if (k > 0) { c.twinkle.alpha = k; c.twinkle.scale.set(0.7 + k * 0.9); c.twinkle.rotation = G.t * 2; }
 });
@@ -262,7 +263,7 @@ const toilets = new Binder(pickups, () => {
 
 const pearls = new Binder(pickups,
   (p) => sprite(baked(`pearl:${p.r}`, p.r * 5, p.r * 5, (g) => art.pearl(g, p.r), { ox: p.r * 2.5, oy: p.r * 2.5 }), 0.5, 0.5),
-  (s, p) => s.position.set(p.x, p.y + offY(p) + Math.sin(G.t * 2 + p.ph) * 4));
+  (s, p) => { s.position.set(p.x, p.y + offY(p) + Math.sin(G.t * 2 + p.ph) * 4); if (p.hue !== undefined) s.tint = RAINBOW[p.hue]; });
 
 const butterflies = new Binder(pickups, (b) => {
   const c = new Container();

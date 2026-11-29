@@ -106,6 +106,8 @@ export function extendLevel(level, untilX) {
         const hp = r() < Math.min(0.18 + difficulty * 0.03, 0.5) ? 2 : 1;
         addBrick(level, cx + a * (bw + g), cy + b * (bh + g), bw, bh, hp, null);
       }
+      const last = level.obs[level.obs.length - 1];
+      if (difficulty >= 2 && r() < 0.1 && !last.plastic) { last.prism = true; last.color = '#ffffff'; }
       addPickup(level, x + PW + 80 + r() * Math.max(80, spacing - 220), TOP_MARGIN + 25 + r() * (VH - 440));
       if (r() < 0.45) addPickup(level, x + PW + 110 + r() * Math.max(60, spacing - 260), TOP_MARGIN + 25 + r() * (VH - 440));
     }

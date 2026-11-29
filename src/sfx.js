@@ -207,6 +207,7 @@ export const sfx = {
     wash(0, { dur: 0.05, vol: 0.06, type: 'bandpass', f0: 2200, q: 2, wet: 0.1 });
   }),
   /** Pearls picked up in quick succession climb the scale. */
+  prism: wrap(() => { for (let i = 0; i < 7; i++) bell(i * 0.055, note(5 + i), { vol: 0.05, dur: 0.6, idx: 0.7, pan: -0.6 + i * 0.2, wet: 0.5 }); }),
   pearl: wrap(() => {
     const now = ac.currentTime;
     pearlRun = now - pearlAt < 0.7 ? Math.min(pearlRun + 1, 6) : 0;

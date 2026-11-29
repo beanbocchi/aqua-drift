@@ -161,6 +161,11 @@ export function brick(g, o) {
   } else g.fillStyle = '#8fe8ff';
   g.fillRect(0, 0, w, h);
   g.globalAlpha = 0.55; g.fillStyle = o.color; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+  if (o.prism) {
+    const rb = g.createLinearGradient(0, 0, w, h);
+    ['#ff7b7b', '#ffc36b', '#fff27a', '#86ff95', '#77d6ff', '#9a86ff', '#f08aff'].forEach((c, i) => rb.addColorStop(i / 6, c));
+    g.globalAlpha = 0.6; g.fillStyle = rb; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+  }
   glossy(g, w, h);
   g.restore();
   g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 1.6; g.stroke();

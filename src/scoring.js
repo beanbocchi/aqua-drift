@@ -68,6 +68,18 @@ export function crackPillar(o, px, py, oy) {
   spawnCapsule(px, py, 0.5);
 }
 
+/** A prism brick fans out a rainbow of seven pearls. */
+function prism(cx, cy) {
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI * (1.08 + (i / 6) * 0.84);
+    G.level.pearls.push({ x: cx + Math.cos(a) * 78, y: cy + Math.sin(a) * 78, mov: null, taken: false, ph: i * 0.6, r: 13, hue: i });
+  }
+  addText(cx, cy - 34, 'Full spectrum!', '#fff7c2', 24);
+  burst(cx, cy, 24, ['#ff6b6b', '#ffb347', '#fff36b', '#7dff8a', '#6bd5ff', '#8d7bff', '#e07bff'], 'shard');
+  sfx.prism();
+  unlock('prism');
+}
+
 /** how: 'hit' | 'close' (hit the pop-up's X) | 'shake' | 'pierce' */
 export function destroyObs(o, oy, how = 'hit') {
   o.dead = true;
@@ -84,6 +96,7 @@ export function destroyObs(o, oy, how = 'hit') {
     addText(cx, cy, '+' + pts, '#ffffff', 22);
     burst(cx, cy, 18, o.plastic ? [o.color, '#ffffff', o.color] : [o.color, '#ffffff', '#d8f7ff'], 'shard');
     if (o.plastic) sfx.plastic(); else { sfx.shatter(comboMult()); glassBurst(cx, cy, comboMult()); }
+    if (o.prism) prism(cx, cy);
     addAir(AIR_GAIN.brick);
     if (sr() < AIR_DROP.brick) spawnAir(cx, cy);
     stats.bricks++;

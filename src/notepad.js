@@ -4,6 +4,12 @@ const $ = (id) => document.getElementById(id);
 const TEXT = `Aqua Drift - What's new
 =======================
 
+Version 2026-11-29f
+  * Rainbow prism bricks fan out seven colored pearls
+  * Spring showers: rain on the glass, air lasts twice as long
+  * Flip 3D troll: the game tilts for a few seconds
+  * A glint of light sweeps across the glass bricks
+
 Version 2026-11-29e
   * New capsule: Buddy Bubble signs in and circles your fish
   * One open-sea course per day, the same for everyone

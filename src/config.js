@@ -82,8 +82,8 @@ export const POPUPS = [
 
 /** Shown once to returning players after an update. */
 export const UPDATE = {
-  v: '2026-11-29e',
-  notes: 'New: a Buddy Bubble capsule, a Configuring updates troll, one shared open-sea course per day, a calendar with your streak on the clock gadget, poppable menu bubbles, sound schemes and a working Photo Gallery menu. Click here for the full list.',
+  v: '2026-11-29f',
+  notes: 'New: rainbow prism bricks, spring showers on the glass, a Flip 3D troll, glinting glass bricks, a Buddy Bubble capsule, a Configuring updates troll, one shared open-sea course per day, a calendar with your streak on the clock gadget, poppable menu bubbles, sound schemes and a working Photo Gallery menu. Click here for the full list.',
 };
 
 /** Bubble colors, unlocked by achievements. film: how strong the soap-film shimmer is. */
@@ -122,6 +122,7 @@ export const ACHIEVEMENTS = [
   { id: 'solution', name: 'Checked Online', desc: 'Look for a solution online' },
   { id: 'crash10', name: 'Turn It Off and On Again', desc: 'Crash 10 times' },
   { id: 'basic', name: 'Back to Aero', desc: 'Survive the Basic color scheme' },
+  { id: 'prism', name: 'Full Spectrum', desc: 'Break a rainbow prism brick' },
   { id: 'rain', name: 'Spring Shower', desc: 'Swim through a whole rain shower' },
   { id: 'pnp', name: 'Plug and Play', desc: 'Connect a game controller' },
   { id: 'rated', name: 'Experience Index', desc: 'Rate your computer from the Computer icon' },
