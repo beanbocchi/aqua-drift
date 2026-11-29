@@ -6,7 +6,7 @@ import { setCustomScene, wallpaperFade } from './render/backdrop.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX = 24;
-let saving = Promise.resolve(), dbp = null, pics = [], urls = [], cur = -1, show = 0, gen = 0;
+let saving = Promise.resolve(), dbp = null, pics = [], urls = [], cur = -1, show = 0, gen = 0, fixed = null, fixUrl = '', fixRun = 0;
 
 function db() {
   dbp ||= new Promise((res, rej) => {
@@ -84,6 +84,99 @@ function dropWallpaper() {
   if (settings.wallpaper === 'custom') { wallpaperFade(); setSetting('wallpaper', 'slideshow'); }
 }
 
+// Photo Gallery "Fix": colour matrices (3 rows of r, g, b, offset) applied per pixel.
+const FIX = {
+  auto: (() => {
+    const s = 1.25, c = 1.12, o = 128 * (1 - c);
+    return [[0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s], [0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s], [0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s]]
+      .map((r) => [...r.map((v) => v * c), o]);
+  })(),
+  bw: [[0.2126, 0.7152, 0.0722, 0], [0.2126, 0.7152, 0.0722, 0], [0.2126, 0.7152, 0.0722, 0]],
+  sepia: [[0.393, 0.769, 0.189, 0], [0.349, 0.686, 0.168, 0], [0.272, 0.534, 0.131, 0]],
+  aqua: [[0.6, 0.1, 0.1, 0], [0.1, 0.8, 0.2, 10], [0.1, 0.2, 0.9, 30]],
+};
+
+async function applyFix(p, kind) {
+  const im = await imageOf(p.blob);
+  const c = document.createElement('canvas');
+  c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d');
+  g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), a = d.data, [R, G, B] = FIX[kind];
+  for (let i = 0; i < a.length; i += 4) {
+    const r = a[i], gr = a[i + 1], b = a[i + 2];
+    a[i] = R[0] * r + R[1] * gr + R[2] * b + R[3];
+    a[i + 1] = G[0] * r + G[1] * gr + G[2] * b + G[3];
+    a[i + 2] = B[0] * r + B[1] * gr + B[2] * b + B[3];
+  }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+
+function clearFix() {
+  fixRun++;
+  fixed = null;
+  if (fixUrl) URL.revokeObjectURL(fixUrl);
+  fixUrl = '';
+  $('picFixSave').disabled = true;
+  for (const b of $('picFix').querySelectorAll('[data-f]')) b.classList.toggle('sel', b.dataset.f === 'none');
+}
+
+async function fix(kind) {
+  const p = pics[cur];
+  if (!p) return;
+  clearFix();
+  for (const b of $('picFix').querySelectorAll('[data-f]')) b.classList.toggle('sel', b.dataset.f === kind);
+  if (kind === 'none') { $('picBig').src = urls[cur]; return; }
+  const run = fixRun;
+  let c, blob;
+  try { c = await applyFix(p, kind); blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9)); } catch { return; }
+  if (run !== fixRun || !blob) return;
+  fixed = { canvas: c, caption: `${p.caption} · ${$('picFix').querySelector(`[data-f="${kind}"]`).textContent}` };
+  fixUrl = URL.createObjectURL(blob);
+  $('picBig').src = fixUrl;
+  $('picFixSave').disabled = false;
+  sfx.click();
+}
+
+function toggleFix(on = $('picFix').classList.contains('hidden')) {
+  $('picFix').classList.toggle('hidden', !on);
+  $('picMenu').querySelector('[data-m=fix]').classList.toggle('on', on);
+  if (!on && fixed) { $('picBig').src = urls[cur]; }
+  clearFix();
+}
+
+function download(p) {
+  const a = document.createElement('a'), u = URL.createObjectURL(p.blob);
+  a.href = u; a.download = `${p.caption.replace(/[^\w .·-]+/g, '').trim() || 'Aqua Drift'}.jpg`; a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+
+async function menu(m) {
+  const p = pics[cur];
+  const pick = () => { toast('Select a picture first', 'Open a picture, then try that again.', 'balloon', 3, 'ℹ️'); };
+  if (m === 'file') { if (p) download(p); else pick(); }
+  else if (m === 'fix') { if (p) toggleFix(); else pick(); }
+  else if (m === 'info') {
+    if (!p) { pick(); return; }
+    const im = $('picBig');
+    toast(p.caption, `${new Date(p.at).toLocaleString()} · ${im.naturalWidth} × ${im.naturalHeight} · ${Math.max(1, Math.round(p.blob.size / 1024))} KB`, 'balloon', 5, 'ℹ️');
+  }
+  else if (m === 'print') { sfx.error(); toast('No printers are installed', 'Windows needs a printer before you can print. A snip is basically a photo anyway.', 'balloon', 5, '🖨️'); }
+  else if (m === 'burn') { sfx.ding(); toast('Insert a blank disc', 'Please insert a writable disc into drive D:. Any CD-R from 2007 will do.', 'balloon', 5, '💿'); }
+  else if (m === 'email') {
+    if (!p) { pick(); return; }
+    const file = new File([p.blob], `${p.caption}.jpg`, { type: 'image/jpeg' });
+    if (navigator.canShare?.({ files: [file] })) navigator.share({ files: [file], title: 'Aqua Drift' }).catch(() => {});
+    else toast('No e-mail program', 'There is no e-mail program associated with this action. Use File to save it instead.', 'balloon', 5, '✉️');
+  }
+  else if (m === 'movie') {
+    if (pics.length < 2) { toast('Not enough pictures', 'A movie needs at least two pictures. Go snip some more.', 'balloon', 4, '🎬'); return; }
+    if (cur < 0) view(0);
+    startShow();
+  }
+}
+
 function freeUrls() { for (const u of urls) URL.revokeObjectURL(u); urls = []; }
 
 function renderGrid() {
@@ -109,6 +202,7 @@ function renderGrid() {
 
 function view(i, keepShow = false) {
   if (!keepShow) stopShow();
+  toggleFix(false);
   const from = cur;
   cur = i;
   const on = i >= 0 && i < pics.length;
@@ -153,7 +247,7 @@ export function galleryBack() { if (cur >= 0) view(-1); else openGallery(false);
 export function openGallery(on) {
   if (!on && $('picWin').contains(document.activeElement)) document.activeElement.blur();
   $('picWin').classList.toggle('hidden', !on);
-  if (!on) { gen++; stopShow(); freeUrls(); pics = []; cur = -1; return; }
+  if (!on) { gen++; stopShow(); toggleFix(false); freeUrls(); pics = []; cur = -1; return; }
   load();
   $('picClose').focus();
 }
@@ -170,6 +264,18 @@ export function bindGallery() {
     if (pics.length < 2) return;
     if (cur < 0) view(0);
     startShow();
+  });
+  $('picMenu').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) menu(b.dataset.m); });
+  $('picFix').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) fix(b.dataset.f); });
+  $('picFixSave').addEventListener('click', async () => {
+    if (!fixed) return;
+    const f = fixed;
+    $('picFixSave').disabled = true;
+    await savePic(f.canvas, f.caption);
+    sfx.ding();
+    toast('Saved a copy', 'Your fixed picture is in the gallery next to the original.', 'balloon', 4, '🖼️');
+    await load();
+    if (galleryOpen() && pics.length) view(0);
   });
   $('picWall').addEventListener('click', () => { if (pics[cur]) useAsWallpaper(pics[cur]); });
   $('picDel').addEventListener('click', async () => {

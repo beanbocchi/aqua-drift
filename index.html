@@ -259,11 +259,11 @@
 <div id="picWin" class="overlay hidden">
   <div class="win wide pics" role="dialog" aria-labelledby="picTitle">
     <div class="win-title"><span id="picTitle">Aqua Photo Gallery</span><button class="win-x" id="picClose" aria-label="Close">✕</button></div>
-    <div class="pic-menu" aria-hidden="true"><span>File</span><span>Fix</span><span>Info</span><span>Print</span><span>E-mail</span><span>Burn</span><span>Make a Movie</span></div>
+    <div class="pic-menu" id="picMenu"><button type="button" data-m="file">File</button><button type="button" data-m="fix">Fix</button><button type="button" data-m="info">Info</button><button type="button" data-m="print">Print</button><button type="button" data-m="email">E-mail</button><button type="button" data-m="burn">Burn</button><button type="button" data-m="movie">Make a Movie</button></div>
     <div class="win-body pic-body">
       <div id="picGrid" class="pic-grid"></div>
       <p id="picNone" class="pic-none hidden">No pictures yet. Press S after a run to snip it, or set a distance record and one is taken for you.</p>
-      <div id="picView" class="pic-view hidden"><img id="picBig" alt=""><p id="picCap"></p></div>
+      <div id="picView" class="pic-view hidden"><img id="picBig" alt=""><p id="picCap"></p><div id="picFix" class="pic-fix hidden" role="toolbar" aria-label="Fix"><button type="button" data-f="auto">Auto adjust</button><button type="button" data-f="bw">Black and white</button><button type="button" data-f="sepia">Sepia</button><button type="button" data-f="aqua">Aqua tone</button><button type="button" data-f="none">Revert</button><button type="button" class="save" id="picFixSave" disabled>Save a copy</button></div></div>
     </div>
     <div class="pic-bar">
       <span id="picCount"></span>
