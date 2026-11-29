@@ -2,6 +2,7 @@
 import { G } from './state.js';
 import { rand, TAU } from './util.js';
 import { settings } from './settings.js';
+import { rumble } from './gamepad.js';
 
 export function burst(x, y, n, colors, kind) {
   if (G.replay) return;
@@ -17,6 +18,7 @@ export function burst(x, y, n, colors, kind) {
 
 /** A short vibration on phones, only when the player is using touch. */
 export function buzz(ms) {
+  if (settings.haptics) rumble(ms);
   if (G.replay || !settings.haptics || !navigator.vibrate || !document.body.classList.contains('touch')) return;
   try { navigator.vibrate(ms); } catch { /* not allowed */ }
 }

@@ -4,7 +4,7 @@ import { V, canvas, resizeView, reportFrame, onViewChange } from './view.js';
 import { loadAssets } from './assets.js';
 import { initAudio, updateAudio, isMuted, useOwnMusic, musicReady } from './audio.js';
 import { update, stroke, sampleInput, useAbility } from './game.js';
-import { bindFishPicker, updateAbilityButton } from './fishpick.js';
+import { bindFishPicker, updateAbilityButton, cycleFish } from './fishpick.js';
 import { SIM_DT } from '../shared/run.js';
 import { initRenderer, resizeRenderer, draw } from './render/index.js';
 import { app, layers } from './render/stage.js';
@@ -31,6 +31,7 @@ import { bindScores } from './scores.js';
 import { bindBin } from './recycle.js';
 import { bindIE } from './iexplore.js';
 import { bindSystem } from './system.js';
+import { bindGamepad, pollPad } from './gamepad.js';
 
 hooks.crash = crash;
 
@@ -50,7 +51,7 @@ let skipBoot = () => {};
 const handlers = {
   start: startGame, restart: restartRun, restore: restoreRun, watch: watchNext, toggleMute, togglePause,
   toMenu: () => (G.mode === 'sea' ? leaveSession() : toMenu()),
-  stroke, ability: useAbility, initAudio, useOwnMusic, closeDialogs, modalOpen, skipBoot: () => skipBoot(), snip,
+  stroke, ability: useAbility, initAudio, useOwnMusic, closeDialogs, modalOpen, skipBoot: () => skipBoot(), snip, cycleFish,
 };
 bindInput(handlers);
 bindUi(handlers);
@@ -65,6 +66,7 @@ bindScores();
 bindBin();
 bindIE();
 bindSystem(openSettings);
+bindGamepad();
 bindDesktop(handlers);
 {
   const howto = document.getElementById('howto'), btn = document.getElementById('howtoBtn');
@@ -143,6 +145,7 @@ function drawSmooth(a, dt) {
 function frame(now) {
   const raw = (now - last) / 1000;
   last = now;
+  pollPad();
   reportFrame(raw);
   const want = netWant(now);
   let alpha;

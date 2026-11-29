@@ -77,6 +77,7 @@ export const G = {
   keys: new Set(),
   pointer: { x: 0, y: 0, seen: false, moved: false, drag: false },
   touchDir: 0,
+  padDir: 0,
 };
 
 export const primary = () => G.fishes[0] || null;

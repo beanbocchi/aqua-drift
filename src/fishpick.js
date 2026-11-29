@@ -41,6 +41,11 @@ function render() {
   renderInfo();
 }
 
+export function cycleFish(d) {
+  const i = FISH_IDS.indexOf(myBreed());
+  choose(FISH_IDS[(i + d + FISH_IDS.length) % FISH_IDS.length]);
+}
+
 function choose(id) {
   store.set('aquaDrift.fish', id);
   sendBreed(id);

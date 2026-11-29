@@ -129,7 +129,7 @@ let lastPx = NaN, lastPy = NaN;
 /** Snapshot this frame's keys and pointer as one compact tick input. */
 export function sampleInput() {
   const k = G.keys;
-  const dir = (k.has('arrowright') || k.has('d') ? 1 : 0) - (k.has('arrowleft') || k.has('a') ? 1 : 0) || G.touchDir || 0;
+  const dir = (k.has('arrowright') || k.has('d') ? 1 : 0) - (k.has('arrowleft') || k.has('a') ? 1 : 0) || G.touchDir || G.padDir || 0;
   const px = Math.round(G.pointer.x), py = Math.round(G.pointer.y);
   const moved = G.pointer.moved && (px !== lastPx || py !== lastPy) ? 1 : 0;
   if (moved) { lastPx = px; lastPy = py; }
@@ -234,7 +234,7 @@ function updateDeadCam(dt) {
   const d = G.dead, L = G.level;
   if (!L) return;
   const k = G.keys;
-  const dir = (k.has('arrowright') || k.has('d') ? 1 : 0) - (k.has('arrowleft') || k.has('a') ? 1 : 0);
+  const dir = (k.has('arrowright') || k.has('d') ? 1 : 0) - (k.has('arrowleft') || k.has('a') ? 1 : 0) || G.padDir || 0;
   if (dir || G.pointer.drag) d.watch = null;
   const target = d.watch ? hooks.watchCam(d.watch) : null;
   if (d.watch && target == null) d.watch = null;

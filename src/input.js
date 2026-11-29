@@ -25,7 +25,10 @@ export function bindInput(h) {
     if (k === 'm') { h.toggleMute(); return; }
     switch (G.state) {
       case 'boot': if (k === 'enter' || k === ' ') h.skipBoot(); break;
-      case 'menu': if (k === 'enter') h.start(); break;
+      case 'menu':
+        if (k === 'enter') h.start();
+        else if ((k === 'arrowleft' || k === 'arrowright') && !e.target.closest?.('input, select, .win')) h.cycleFish(k === 'arrowleft' ? -1 : 1);
+        break;
       case 'crashed':
         if (k === 'enter' || k === ' ') h.restart();
         else if (k === 'r') h.restore();
