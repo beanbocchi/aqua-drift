@@ -262,28 +262,33 @@ export const BOOT_LINES = [
 // Fish classes: a passive trade-off plus one active ability (E). Numbers tuned with test/balance.mjs.
 export const FISH = {
   electra: {
-    name: 'Electra', role: 'All-rounder', r: 33, speed: 1, drain: 1, air: 1, score: 1, caps: 1, luck: 0,
-    pro: 'No weak spots', con: 'No strong spots',
+    name: 'Electra', role: 'Trickster', r: 33, speed: 1, drain: 1, air: 0.9, score: 1, caps: 1, luck: 0, spin: 1.5, cutAir: 0.025,
+    pro: 'Cut shots curve harder', con: 'Air bubbles give 10% less',
+    passive: 'Static Spin', passiveDesc: 'Hard scrollbar cuts curve 50% more and recharge 2.5% air',
     ab: 'hover', cost: 0.1, cd: 2.5, dur: 1.0, abName: 'Bubble Brake', abDesc: 'Your fish nearly stops for a second',
   },
   puffer: {
-    name: 'Puffer', role: 'Tank', r: 33, speed: 0.88, drain: 1.03, air: 1, score: 1, caps: 1, luck: 0,
+    name: 'Puffer', role: 'Tank', r: 33, speed: 0.88, drain: 1.03, air: 1, score: 1, caps: 1, luck: 0, spiky: 8,
     pro: 'Slow, steady bubble: easy to read', con: 'Breathes 3% faster',
+    passive: 'Spiky Hide', passiveDesc: 'The scrollbar shrugs off one freeze (X orb, beam or troll) every 8 s',
     ab: 'puff', cost: 0.2, cd: 4, dur: 0, abName: 'Puff', abDesc: 'Shatters all glass around the bubble',
   },
   sword: {
-    name: 'Swordfish', role: 'Striker', r: 32, speed: 1.03, drain: 1, air: 1, score: 1, caps: 1, luck: 0, dmg: 2,
+    name: 'Swordfish', role: 'Striker', r: 32, speed: 1.03, drain: 1, air: 1, score: 1, caps: 1, luck: 0, dmg: 2, nr: 1.6,
     pro: 'Double damage to glass and bosses', con: 'Small, fast bubble: hard to catch',
+    passive: 'Pressure Point', passiveDesc: 'Bosses go Not Responding 60% sooner',
     ab: 'dash', cost: 0.07, cd: 1.5, dur: 0.6, abName: 'Dash', abDesc: 'Charges ahead, piercing glass',
   },
   cherub: {
-    name: 'Cherub', role: 'Breather', r: 33, speed: 1, drain: 1, air: 1.35, score: 0.86, caps: 1, luck: 0,
+    name: 'Cherub', role: 'Breather', r: 33, speed: 1, drain: 1, air: 1.35, score: 0.86, caps: 1, luck: 0, angel: 0.3,
     pro: 'Air bubbles give 35% more', con: '-14% score',
+    passive: 'Guardian Angel', passiveDesc: 'Once per zone, near-empty air refills +30%',
     ab: 'halo', cost: 0.24, cd: 6, dur: 4, abName: 'Halo', abDesc: 'A 4-second floor shield',
   },
   goldie: {
-    name: 'Goldie', role: 'Lucky', r: 33, speed: 1, drain: 1.0, air: 1, score: 1, caps: 1.4, luck: 0.5,
-    pro: 'More capsules, and half the scams turn good', con: 'Wish never breaks glass',
+    name: 'Goldie', role: 'Lucky', r: 33, speed: 1, drain: 1.06, air: 1, score: 1, caps: 1.4, luck: 0.5, gold: 0.15,
+    pro: 'More capsules, and half the scams turn good', con: 'Breathes 6% faster',
+    passive: 'Midas Touch', passiveDesc: 'Some air bubbles are golden: +50% air and +150',
     ab: 'wish', cost: 0.14, cd: 4, dur: 0, abName: 'Wish', abDesc: 'Turns capsules good and pulls them to you',
   },
 };

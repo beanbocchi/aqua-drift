@@ -1,6 +1,6 @@
 // Falling capsules and the power-ups (and troll power-downs) they grant.
 import { POWER, PADDLE_Y, VH, MAX_FISH, AIR_DROP } from './config.js';
-import { addAir } from './scoring.js';
+import { addAir, addScore } from './scoring.js';
 import { pingBoss } from './boss.js';
 import { G, primary, breed, hooks } from './state.js';
 import { V } from './view.js';
@@ -123,9 +123,10 @@ export function updateCapsules(dt) {
     if (got && c.air) {
       c.dead = true;
       const a0 = G.air;
-      addAir(AIR_DROP.value * breed().air);
+      addAir(AIR_DROP.value * breed().air * (c.gold ? 1.5 : 1));
       hooks.airFly(c.dx, PADDLE_Y - c.r, G.air - a0);
-      addText(c.dx, PADDLE_Y - 40, '+Air', '#bff4ff', 24);
+      if (c.gold) addText(c.dx, PADDLE_Y - 40, `Golden bubble! +${addScore(150)}`, '#ffd76a', 26);
+      else addText(c.dx, PADDLE_Y - 40, '+Air', '#bff4ff', 24);
       burst(c.dx, PADDLE_Y, 16, ['#ffffff', '#bff4ff', '#5fd8ff'], 'bubble');
       sfx.pearl();
       G.paddle.glow = 1;

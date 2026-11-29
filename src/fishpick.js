@@ -19,6 +19,7 @@ function renderInfo() {
   const id = myBreed(), F = FISH[id];
   for (const box of document.querySelectorAll('.fish-info')) {
     box.innerHTML = `<div class="fi-row"><span class="up">▲ ${F.pro}</span><span class="down">▼ ${F.con}</span></div>
+      <div class="fi-pas"><b>◆ ${F.passive}</b> · ${F.passiveDesc}</div>
       <div class="fi-ab"><kbd>E</kbd><b>${F.abName}</b> · ${F.abDesc} <i>−${Math.round(F.cost * 100)}% air</i></div>`;
   }
 }

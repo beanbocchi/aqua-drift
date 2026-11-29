@@ -1,5 +1,5 @@
 // Score, combo multiplier, and breaking obstacles.
-import { COMBO_TIME, PILLAR_HP, AIR_GAIN, AIR_DROP, RAINBOW } from './config.js';
+import { COMBO_TIME, PILLAR_HP, AIR_GAIN, AIR_DROP, RAINBOW, PADDLE_Y } from './config.js';
 import { G, sr, breed, hooks } from './state.js';
 import { V } from './view.js';
 import { spawnCapsule, spawnAir, offY } from './level.js';
@@ -167,4 +167,15 @@ export function destroyObs(o, oy, how = 'hit') {
     spawnCapsule(cx, cy, 0.45);
     G.shake = Math.max(G.shake, 7);
   }
+}
+
+/** Puffer's spiky hide takes one hit for the scrollbar. */
+export function spikes(x) {
+  const B = breed();
+  if (!B.spiky || G.spikeT > 0) return false;
+  G.spikeT = B.spiky;
+  addText(x, PADDLE_Y - 50, 'Spiked!', '#ffe08a', 24);
+  burst(x, PADDLE_Y, 16, ['#ffffff', '#ffe08a', '#e0a040'], 'spark');
+  sfx.shield();
+  return true;
 }

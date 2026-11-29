@@ -2,7 +2,7 @@ import { AIR_DRAIN, AIR_DRAIN_STEP, AIR_DROP } from './config.js';
 import { zoneByIdx, spawnAir } from './level.js';
 import { G, hooks, sr, srand, breed } from './state.js';
 import { V } from './view.js';
-import { addText } from './effects.js';
+import { addText, burst } from './effects.js';
 import { sfx } from './audio.js';
 import { say } from './narrator.js';
 import { toast } from './toast.js';
@@ -35,6 +35,14 @@ export function updateAir(dt) {
       lowAirAt = Date.now();
       toast('Your bubble is running low', 'You might want to grab an air bubble soon.', 'balloon', 4, '🔋');
     }
+  }
+  const B = breed();
+  if (B.angel && G.air < 0.12 && G.angel !== G.zoneIdx && !G.spectate) {
+    G.angel = G.zoneIdx;
+    G.air = Math.max(G.air, 0) + B.angel;
+    const f = G.fishes[0];
+    if (f) { addText(f.x, f.y - f.r - 40, 'Guardian angel! +30% air', '#fff2a0', 24); burst(f.x, f.y, 26, ['#ffffff', '#fff2a0', '#bff4ff'], 'spark'); }
+    sfx.solved();
   }
   if (G.air > 0) return true;
   G.air = 0;

@@ -57,6 +57,8 @@ export const freshWorld = () => ({
   bossOrbs: [],
   bossCleared: -1,
   bossPh: null,               // co-op: a boss phase that arrived before the boss did
+  spikeT: 0,                  // Puffer: seconds until its spiky hide is back
+  angel: -1,                  // Cherub: zone where the guardian angel was used
   runButterflies: 0,
   runOrbs: 0,
 });

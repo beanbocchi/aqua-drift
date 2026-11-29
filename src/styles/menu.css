@@ -195,6 +195,7 @@ h2 { font-size: clamp(34px, 8vw, 46px); margin-bottom: 8px; }
 .fi-row .up { color: #1f8a2a; } .fi-row .down { color: #c0392b; }
 .fi-ab kbd { font: 700 10px/1 inherit; padding: 2px 5px; border-radius: 5px; background: #fff; border: 1px solid rgba(0, 80, 140, 0.35); margin-right: 4px; }
 .fi-ab i { opacity: 0.7; }
+.fi-pas b { color: #8a5a00; }
 .fish-pick.compact { margin: 6px 0; }
 .fish-pick.compact .fish-card img { height: 24px; }
 .fish-pick.compact .fish-card span { display: none; }

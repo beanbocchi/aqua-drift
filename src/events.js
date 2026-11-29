@@ -3,7 +3,7 @@ import { VH, FLOOD_H, ZONES, NUDGERS } from './config.js';
 import { G, primary, sr, srand, sweighted } from './state.js';
 import { V } from './view.js';
 import { extendLevel, offY, zoneAt } from './level.js';
-import { addScore, destroyObs } from './scoring.js';
+import { addScore, destroyObs, spikes } from './scoring.js';
 import { burst, addText, nudgeScreen } from './effects.js';
 import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
@@ -183,6 +183,7 @@ export function updateNotResponding(dt) {
   nr.t -= dt;
   if (nr.t > 0) return;
   if (nr.phase === 'warn') {
+    if (spikes(G.camX + G.paddle.x + G.paddle.w / 2)) { nr.phase = ''; return; }
     nr.phase = 'frozen'; nr.t = 1.5;
     sfx.error();
     say('notresp', { cooldown: 40000 });

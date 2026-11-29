@@ -427,6 +427,7 @@ const capsules = new Binder(pickups, (c) => {
     });
     v.parts = { a, b };
   }
+  if (c.gold) v.children[0].tint = 0xffd060;
   return v;
 }, (v, c) => {
   if (v.parts) { const on = Math.sin(G.t * 10) > 0; v.parts.a.visible = on; v.parts.b.visible = !on; }

@@ -1,6 +1,6 @@
 import { Container, Sprite, Graphics, NineSliceSprite, TilingSprite, Text, Texture, FillGradient } from 'pixi.js';
 import { VH, PADDLE_Y, PADDLE_H, TRACK_Y, TRACK_H, ARROW_W, TOOLBAR_H } from '../config.js';
-import { G } from '../state.js';
+import { G, breed } from '../state.js';
 import { RAIN as RAIN_T } from '../events.js';
 import { V, viewTop } from '../view.js';
 import { layers } from './stage.js';
@@ -129,6 +129,10 @@ function syncScrollbar() {
   frozen.clear();
   tip.visible = nr === 'frozen' || nr === 'warn';
   if (nr === 'frozen') frozen.roundRect(P.x - 2, PADDLE_Y - 2, P.w + 4, PADDLE_H + 4, 5).fill({ color: 0xffffff, alpha: 0.7 });
+  else if (G.state === 'play' && breed().spiky && G.spikeT <= 0) {
+    for (let x = P.x + 8; x < P.x + P.w - 8; x += 14) frozen.poly([x, PADDLE_Y, x + 5, PADDLE_Y - 8, x + 10, PADDLE_Y]);
+    frozen.fill({ color: 0xffd36b, alpha: 0.9 }).stroke({ width: 1, color: 0x9a6a10, alpha: 0.8 });
+  }
   if (tip.visible) {
     const txt = nr === 'frozen' ? 'Scrollbar (Not Responding)' : 'Scrollbar is busy…';
     const tw = art.measure(txt, `600 13px ${art.FONT}`) + 40;

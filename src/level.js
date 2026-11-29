@@ -147,7 +147,8 @@ export function buildLevel(seed = 7932) {
 /** Maybe drop a falling power-up capsule from a broken obstacle. */
 export function spawnAir(x, y) {
   if (!G.level) return;
-  G.level.capsules.push({ x, y, kind: 'air', r: AIR_DROP.r, ph: sr() * TAU, dx: x, air: true });
+  const gold = breed().gold && sr() < breed().gold;
+  G.level.capsules.push({ x, y, kind: 'air', r: AIR_DROP.r, ph: sr() * TAU, dx: x, air: true, gold });
 }
 
 export function spawnCapsule(x, y, chance) {

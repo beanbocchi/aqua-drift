@@ -1,7 +1,7 @@
 import { VH, ZONE_LEN, PADDLE_Y, AIR_GAIN } from './config.js';
 import { G, hooks, sr, srand, sweighted, breed, freshFx } from './state.js';
 import { V } from './view.js';
-import { addScore, addAir, destroyObs } from './scoring.js';
+import { addScore, addAir, destroyObs, spikes } from './scoring.js';
 import { spawnCapsule, spawnAir, zoneByIdx } from './level.js';
 import { burst, addText } from './effects.js';
 import { sfx } from './audio.js';
@@ -74,7 +74,7 @@ export function netRestorePoint() {
 }
 
 export function remoteBossHit(m) {
-  if (G.boss) { G.boss.flash = 1; stress(G.boss, m.crit ? 0.4 : 0.25); }
+  if (G.boss) { G.boss.flash = 1; stress(G.boss, m.crit ? 0.4 : 0.25, false); }
   G.shake = Math.max(G.shake, m.crit ? 6 : 3);
   sfx.close();
 }
@@ -316,6 +316,7 @@ export function updateBoss(dt) {
       if (b.nag) { acceptNag(b, o); continue; }
       if (P.parry > 0) { reflect(b, o); continue; }
       b.dead = true;
+      if (spikes(b.x)) continue;
       G.nr = { phase: 'frozen', t: 0.55 };
       burst(b.x, PADDLE_Y, 14, ['#ffffff', '#ff8080'], 'spark');
       sfx.zap();
@@ -504,6 +505,7 @@ const MOVE = {
     step(o, m) {
       if (m.t > 1.1 && m.t < 1.55 && !m.hit && !G.spectate && Math.abs(paddleX() - m.x) < G.paddle.w / 2 + 30) {
         m.hit = 1;
+        if (spikes(m.x)) return false;
         G.nr = { phase: 'frozen', t: 0.8 };
         addText(m.x - G.camX, PADDLE_Y - 60, 'Screen refreshed!', '#e6f6ff', 24, true);
         burst(m.x, PADDLE_Y, 18, ['#ffffff', '#bfe9ff'], 'spark');
@@ -614,9 +616,9 @@ function acceptNag(b, o) {
 // ---------- Not Responding: hit a dialog enough and it hangs like a Windows 7 app ----------
 const NR_TIME = 3.2, NR_CD = 5;
 
-function stress(o, n) {
+function stress(o, n, own = true) {
   if (!o || o.nrT > 0 || (o.nrCd || 0) > 0) return;
-  o.load = (o.load || 0) + n * (o.kind === 'lagoon' ? 1.4 : 1);
+  o.load = (o.load || 0) + n * (o.kind === 'lagoon' ? 1.4 : 1) * (own ? breed().nr || 1 : 1);
   if (o.load < 1) return;
   o.load = 0;
   o.nrT = o.kind === 'lagoon' ? NR_TIME + 0.6 : NR_TIME;

@@ -3,7 +3,7 @@ import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H, PADDLE_KEY_
 import { G, breed, hooks } from './state.js';
 import { V, viewTop } from './view.js';
 import { offY, popupClose } from './level.js';
-import { destroyObs, addScore, crackPillar } from './scoring.js';
+import { destroyObs, addScore, addAir, crackPillar } from './scoring.js';
 import { hitBoss, hitUac } from './boss.js';
 import { hitDownload, hitScan, hitMonkey } from './web2.js';
 import { say } from './narrator.js';
@@ -209,8 +209,12 @@ export function stepFish(f, dt) {
     const a = clamp(hit + cut * CUT, -1.15, 1.15);
     f.vx = Math.sin(a) * f.speed;
     f.vy = -Math.cos(a) * f.speed;
-    f.spin = Math.abs(cut) > 0.15 ? cut : 0;
-    if (Math.abs(cut) > 0.6) burst(f.x, PADDLE_Y, 10, ['#ffffff', '#d6f6ff'], 'spark');
+    const B = breed();
+    f.spin = Math.abs(cut) > 0.15 ? clamp(cut * (B.spin || 1), -1.6, 1.6) : 0;
+    if (Math.abs(cut) > 0.6) {
+      burst(f.x, PADDLE_Y, 10, ['#ffffff', '#d6f6ff'], 'spark');
+      if (B.cutAir) { addAir(B.cutAir); addText(f.x, PADDLE_Y - 36, 'Static +air', '#fff6a0', 18); }
+    }
     f.y = PADDLE_Y - f.r;
     f.sq = 1;
     G.paddle.glow = 1;

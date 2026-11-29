@@ -224,6 +224,7 @@ export function simStep(dt) {
   G.tick++;
   G.t += dt;
   updatePaddle(dt);
+  if (G.spikeT > 0) G.spikeT = Math.max(0, G.spikeT - dt);
   if (G.state === 'play' && G.level) updatePlay(dt);
   for (const f of G.fishes) f.sq = Math.max(0, f.sq - dt * 5);
   if (G.level) for (const o of G.level.obs) if (o.flash) o.flash = Math.max(0, o.flash - dt * 5);
