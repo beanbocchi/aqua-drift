@@ -68,4 +68,5 @@ export function updateAudio(muffle, track, amb, tension = 0) {
   setTension(tension);
   updateMusic(track);
   if (amb && !muffle && !muted) { ambience(amb); if (G.rain > 0 && G.state === 'play' && !G.spectate) rainPatter(); }
+  else if (!muted && G.state === 'menu' && document.body.classList.contains('wrain')) rainPatter(0.6);
 }

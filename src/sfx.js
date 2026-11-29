@@ -165,11 +165,11 @@ const AMB = {
   },
 };
 let rainAt = 0;
-export function rainPatter() {
+export function rainPatter(k = 1) {
   if (!ac || ac.state !== 'running' || ac.currentTime < rainAt) return;
-  wash(0, { dur: 1.6, a: 0.5, vol: 0.02, type: 'lowpass', f0: 1800, q: 0.4, pan: rnd(-0.3, 0.3), wet: 0.3 });
+  wash(0, { dur: 1.6, a: 0.5, vol: 0.02 * k, type: 'lowpass', f0: 1800, q: 0.4, pan: rnd(-0.3, 0.3), wet: 0.3 });
   const n = 3 + ((Math.random() * 4) | 0);
-  for (let i = 0; i < n; i++) { const f = rnd(1800, 3400); bloop(rnd(0, 1.1), f, f * 0.6, { vol: 0.012, dur: 0.03, pan: rnd(-0.9, 0.9), wet: 0.4 }); }
+  for (let i = 0; i < n; i++) { const f = rnd(1800, 3400); bloop(rnd(0, 1.1), f, f * 0.6, { vol: 0.012 * k, dur: 0.03, pan: rnd(-0.9, 0.9), wet: 0.4 }); }
   rainAt = ac.currentTime + 1.1;
 }
 export function ambience(key) {
