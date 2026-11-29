@@ -60,6 +60,12 @@ export function splash(x, y) {
   }
 }
 
+/** Puffer's Puff: a shockwave that grows out to the radius it breaks glass in. */
+export function puffWave(x, y, r) {
+  if (G.replay) return;
+  for (let i = 0; i < 2; i++) G.particles.push({ x, y, vx: 0, vy: 0, life: -i * 0.08, max: 0.45 + i * 0.12, size: r * 0.61, kind: 'ring', rot: 0, vr: 0, color: '#ffffff', flat: 1 });
+}
+
 /** The fish's bubble popping: a ring, flung droplets and a few soap-film shards. */
 export function popBubble(x, y, r) {
   if (G.replay) return;

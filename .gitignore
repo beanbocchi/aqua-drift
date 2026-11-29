@@ -4,3 +4,5 @@ dist/
 .playwright-mcp/
 bundle/
 server/sim/
+.claude/
+.superdesign/

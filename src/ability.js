@@ -1,9 +1,9 @@
-// Fish class abilities (key E). Part of the shared simulation, so it runs on the server too.
+// Fish class abilities (Space). Part of the shared simulation, so it runs on the server too.
 import { G, primary, breed, sweighted } from './state.js';
 import { CAPSULE_POOL, GOOD_CAPSULES, PADDLE_Y, AB_FLOOR } from './config.js';
 import { offY } from './level.js';
 import { destroyObs } from './scoring.js';
-import { burst, addText } from './effects.js';
+import { burst, addText, puffWave } from './effects.js';
 import { sfx } from './audio.js';
 
 const GOOD = CAPSULE_POOL.filter(([k]) => GOOD_CAPSULES.includes(k));
@@ -45,6 +45,7 @@ function puff(f) {
   f.sq = 1;
   G.shake = Math.max(G.shake, 12);
   burst(f.x, f.y, 30, ['#ffffff', '#ffe08a', '#c9f3ff'], 'spark');
+  puffWave(f.x, f.y, PUFF_R);
 }
 
 function wish() {

@@ -7,3 +7,4 @@ export const glassBurst = () => {};
 export const buzz = () => {};
 export const popBubble = () => {};
 export const hitStop = () => {};
+export const puffWave = () => {};

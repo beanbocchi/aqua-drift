@@ -592,12 +592,32 @@ function moodFish(c, f) {
   if (now < m.wiggle) p.tilt.rotation += Math.sin(now * 32) * 0.18 * (m.wiggle - now) / 0.6;
 }
 
+/** Puffer's Puff: 0 → 1 → 0 over the half second after the ability fires. Your own fish only. */
+function puffK(f) {
+  if (f.name || f !== G.fishes[0]) return 0;
+  const B = breed();
+  if (B.ab !== 'puff' || G.abT <= 0) return 0;
+  const t = B.cd - G.abT;
+  return t < 0.5 ? Math.sin(Math.PI * t / 0.5) : 0;
+}
+
 function syncFish(c, f) {
   const p = c.parts;
   c.position.set(f.x, f.y);
   p.swirl.visible = !!f.spin && Math.abs(f.spin) > 0.1;
   if (p.swirl.visible) { p.swirl.rotation = G.t * 16 * Math.sign(f.spin); p.swirl.alpha = Math.min(1, Math.abs(f.spin) * 1.3); }
-  c.scale.set(f.scale);
+  const pk = puffK(f);
+  c.scale.set(f.scale * (1 + 0.35 * pk));
+  if (pk > 0 && !p.spikes) {
+    p.spikes = new Graphics();
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2, r0 = f.r - 2, r1 = f.r + 13, w = 0.09;
+      p.spikes.poly([Math.cos(a - w) * r0, Math.sin(a - w) * r0, Math.cos(a) * r1, Math.sin(a) * r1, Math.cos(a + w) * r0, Math.sin(a + w) * r0]);
+    }
+    p.spikes.fill({ color: 0xfff2c0, alpha: 0.95 }).stroke({ width: 1.5, color: 0x8a6a10, alpha: 0.6 });
+    c.addChildAt(p.spikes, 0);
+  }
+  if (p.spikes) { p.spikes.visible = pk > 0; p.spikes.alpha = pk; }
   const sp = Math.hypot(f.vx, f.vy) || 1;
   const lag = f.launched ? f.r * 0.1 / sp : 0;
   p.body.position.set(-f.vx * lag, -f.vy * lag + Math.sin(G.t * 5) * 1.2);
