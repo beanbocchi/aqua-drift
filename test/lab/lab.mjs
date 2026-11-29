@@ -102,10 +102,12 @@ export async function join(url, code, { name = 'Bot', breed = 'electra', create 
   return room;
 }
 
-/** A TCP pass-through to the server whose cut() drops every connection at once, like a phone switching networks. */
+/** A TCP pass-through to the server whose cut(ms) drops every connection and refuses new ones for ms, like a phone losing signal. */
 export function cutter(url) {
   const target = new URL(url), socks = new Set();
+  let downUntil = 0;
   const srv = net.createServer((a) => {
+    if (Date.now() < downUntil) { a.destroy(); return; }
     const b = net.connect(Number(target.port), target.hostname);
     socks.add(a); socks.add(b);
     a.pipe(b); b.pipe(a);
@@ -114,7 +116,7 @@ export function cutter(url) {
   });
   return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({
     url: `http://127.0.0.1:${srv.address().port}`,
-    cut: () => { for (const s of socks) s.destroy(); },
+    cut: (ms = 0) => { downUntil = Date.now() + ms; for (const s of socks) s.destroy(); },
     close: () => { for (const s of socks) s.destroy(); srv.close(); },
   })));
 }
@@ -171,7 +173,7 @@ export function chaseBot(c, t) {
 export async function coopClient(room, tag, { stalls = [], bot = chaseBot, oneWay = 0 } = {}) {
   const m = await import(`${await clientBundle()}?${tag}`);
   const G = m.G, sent = new Map();
-  const met = { rbMs: stat(), depth: stat(), ownFish: stat(), ownThumb: stat(), mateFish: stat(), mateThumb: stat(), finGap: stat(), confirmMs: stat(), frameTicks: stat(), desync: 0, resets: 0, fins: 0, drops: 0, backMs: 0 };
+  const met = { rbMs: stat(), depth: stat(), ownFish: stat(), ownThumb: stat(), mateFish: stat(), mateThumb: stat(), finGap: stat(), confirmMs: stat(), frameTicks: stat(), desync: 0, resets: 0, fins: 0, drops: 0, backMs: 0, holes: 0 };
   const c = { m, G, met, run: null, t0: 0, lastFin: 0, want: null, fresh: false };
   const live = (s) => (s === G.slot ? G : s);
   const offs = [];
@@ -199,7 +201,8 @@ export async function coopClient(room, tag, { stalls = [], bot = chaseBot, oneWa
     if (!c.fresh) return;
     c.fresh = false;
     const a = shot(), d = G.tick - m.rbConfirmed(), t0 = performance.now();
-    if (!m.rbSettle()) { met.desync++; room.send('resync', {}); }
+    const holes = m.rb.holes;
+    if (!m.rbSettle()) { if (m.rb.holes > holes) met.holes++; else met.desync++; room.send('resync', {}); }
     met.rbMs.add(performance.now() - t0);
     met.depth.add(d);
     shot().forEach((p, k) => {

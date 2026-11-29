@@ -14,7 +14,7 @@ async function seat(srv, n, nets, prefix) {
     const net = nets[i % nets.length] || {};
     // A player with drops connects through a cutter, which run() fires at each drop time.
     const cut = net.drops ? await cutter(srv.url) : null;
-    if (cut) { cutters.push(cut); for (const at of net.drops) setTimeout(cut.cut, at * 1000 + 3000); }
+    if (cut) { cutters.push(cut); for (const d of net.drops) { const [at, len = 0] = [].concat(d); setTimeout(() => cut.cut(len * 1000), at * 1000 + 3000); } }
     rooms.push(await join(cut ? cut.url : srv.url, code, { name: 'P' + i, create: i === 0, up: link(net), down: link(net), tab: code + i }));
   }
   return rooms;
@@ -47,7 +47,7 @@ async function coop(srv, sc) {
     desync: cs.reduce((a, c) => a + c.met.desync, 0), resets: cs.reduce((a, c) => a + c.met.resets, 0),
     rbP95: r1(rb.p95), rbMax: r1(rb.max), depthP95: dep.p95, ownJumpP95: r1(own.p95), ownThumbP95: r1(ot.p95), mateFishP95: r1(mf.p95), mateThumbP95: r1(mt.p95),
     confirmP95: Math.round(cf.p95), finGapP95: Math.round(gap.p95), ticks: cs[0].G.tick,
-    ...(sc.players.some((p) => p.drops) && { drops: cs.reduce((a, c) => a + c.met.drops, 0), backMs: Math.max(...cs.map((c) => c.met.backMs)), behind: Math.max(...cs.map((c) => cs[0].G.tick - c.G.tick)) }),
+    ...(sc.players.some((p) => p.drops) && { drops: cs.reduce((a, c) => a + c.met.drops, 0), holes: cs.reduce((a, c) => a + c.met.holes, 0), backMs: Math.max(...cs.map((c) => c.met.backMs)), behind: Math.max(...cs.map((c) => cs[0].G.tick - c.G.tick)) }),
   };
 }
 
@@ -128,7 +128,7 @@ const rows = [];
 let failed = 0;
 try {
   // Remote runs never load or flood someone else's server, and can't cut a TLS link.
-  for (const sc of scenarios.filter((s) => s.name.includes(filter) && (!s.slow || filter) && !(remote && (s.kind === 'load' || s.kind === 'spam' || s.players?.some((p) => p.drops))))) {
+  for (const sc of scenarios.filter((s) => s.name.includes(filter) && (!s.slow || (filter && s.name.startsWith(filter))) && !(remote && (s.kind === 'load' || s.kind === 'spam' || s.players?.some((p) => p.drops))))) {
     const mem0 = (await srv.stats(true)).mem;
     const t0 = Date.now();
     let row;

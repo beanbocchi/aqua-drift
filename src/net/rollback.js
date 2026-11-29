@@ -9,7 +9,7 @@ import { SIM_DT } from '../../shared/run.js';
 import { echo } from '../echo.js';
 
 let conf = null, confT = 0, frames = new Map(), mine = new Map(), last = [], pendEv = [], sums = new Map(), checks = [], dirty = false, bad = false;
-export const rb = { on: false, fixes: 0, desync: 0 };
+export const rb = { on: false, fixes: 0, desync: 0, holes: 0 };
 
 /** Call right after the team world is built (or restored), at the tick it is at. */
 export function rbStart() {
@@ -51,7 +51,7 @@ export function rbFrames(t0, perSlot) {
 export function rbSettle() {
   if (rb.on && dirty) { dirty = false; rollback(); }
   // Batches waiting past a hole: some were lost (a reconnect), so only the server's world can catch us up.
-  if (rb.on && frames.size && !frames.has(confT)) bad = true;
+  if (rb.on && frames.size && !frames.has(confT)) { bad = true; rb.holes++; }
   const ok = !bad;
   bad = false;
   return ok;
