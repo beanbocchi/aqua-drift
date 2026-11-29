@@ -54,8 +54,22 @@ function updateBuddy() {
     if (o.dead || (o.type !== 'brick' && o.type !== 'popup')) continue;
     const oy = o.y + offY(o);
     const nx = Math.max(o.x, Math.min(b.x, o.x + o.w)), ny = Math.max(oy, Math.min(b.y, oy + o.h));
-    if ((nx - b.x) ** 2 + (ny - b.y) ** 2 < 14 * 14) destroyObs(o, oy, 'shake');
+    if ((nx - b.x) ** 2 + (ny - b.y) ** 2 < 18 * 18 && !walled(b)) destroyObs(o, oy, 'shake');
   }
+}
+
+/** True when a pillar stands between the lead fish and its buddy. */
+function walled(b) {
+  const f = primary();
+  for (const o of G.level.obs) {
+    if (o.dead || o.type !== 'pillar') continue;
+    const oy = o.y + offY(o);
+    for (let i = 1; i < 6; i++) {
+      const x = f.x + (b.x - f.x) * i / 6, y = f.y + (b.y - f.y) * i / 6;
+      if (x > o.x && x < o.x + o.w && y > oy && y < oy + o.h) return true;
+    }
+  }
+  return false;
 }
 
 export function applyPower(kind, x, y) {

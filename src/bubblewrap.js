@@ -10,12 +10,12 @@ export function bindBubbleWrap() {
     const v = toVirtual(e);
     let best = null, bd = Infinity;
     for (const b of G.ambientBubbles) {
-      if (b.popT) continue;
+      if (b.pop !== undefined) continue;
       const d = Math.hypot(b.x - v.x, b.y - v.y);
       if (d < Math.max(26, b.r * 2.5) && d < bd) { bd = d; best = b; }
     }
     if (!best) return;
-    best.popT = G.t;
+    best.pop = 0;
     sfx.pop();
     stats.pops = (stats.pops || 0) + 1;
     if (stats.pops % 10 === 0) saveStats();

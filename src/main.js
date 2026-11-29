@@ -116,7 +116,7 @@ skipBoot = runBoot(ready, () => {
   store.set('aquaDrift.seenVer', UPDATE.v);
   if (seen !== null || G.best > 0) {
     setTimeout(() => {
-      const el = toast('Updates were installed', `${UPDATE.notes} Click to read more.`, 'balloon', 11, '🛡️');
+      const el = toast('Updates were installed', UPDATE.notes, 'balloon', 11, '🛡️');
       if (!el) return;
       el.classList.add('clicky');
       el.addEventListener('click', () => { el.remove(); if (G.state === 'menu' && !modalOpen()) openNote(true); });
@@ -185,9 +185,9 @@ function frame(now) {
   updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack(), G.state === 'play' && G.level ? zoneByIdx(G.zoneIdx).key : null,
     G.state === 'play' && !G.spectate && G.air < 0.25 ? 1 - G.air / 0.25 : 0);
   if (G.state === 'play') updateHud();
-  const basic = (G.state === 'play' || G.state === 'paused') && G.basic > 0;
+  const basic = (G.state === 'play' || G.state === 'paused') && !G.spectate && G.basic > 0;
   if (basic !== wasBasic) document.body.classList.toggle('basic', (wasBasic = basic));
-  const pct = (G.state === 'play' || G.state === 'paused') && G.winupd > 0 ? Math.min(100, Math.round((1 - G.winupd / WINUPD) * 100)) : -1;
+  const pct = (G.state === 'play' || G.state === 'paused') && !G.spectate && G.winupd > 0 ? Math.min(100, Math.round((1 - G.winupd / WINUPD) * 100)) : -1;
   if (pct !== updPct) {
     winUpd.classList.toggle('hidden', pct < 0);
     if (pct >= 0) winUpd.querySelector('p').innerText = `Configuring updates: stage ${pct < 34 ? 1 : pct < 67 ? 2 : 3} of 3\n${pct}% complete\nDo not turn off your fish.`;

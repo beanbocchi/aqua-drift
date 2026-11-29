@@ -1,5 +1,5 @@
 // Click the clock gadget for a Windows 7 style calendar flyout that marks the days you played.
-import { stats } from './achievements.js';
+import { stats, saveStats } from './achievements.js';
 
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
@@ -13,6 +13,7 @@ export function markPlayed() {
   if (days.includes(k)) return 0;
   days.push(k);
   if (days.length > 400) days.shift();
+  saveStats();
   const have = new Set(days), d = new Date();
   let n = 0;
   while (have.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }

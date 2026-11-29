@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const TEXT = `Aqua Drift - What's new
 =======================
 
-Version 2026-11-29d
+Version 2026-11-29e
   * New capsule: Buddy Bubble signs in and circles your fish
   * One open-sea course per day, the same for everyone
   * Sound schemes in Personalize: Aqua, Garden, Music Box, Quirky

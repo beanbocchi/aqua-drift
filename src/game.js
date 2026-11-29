@@ -165,10 +165,11 @@ function updateAmbient(dt) {
   }
   const drift = G.state === 'play' ? G.scrollV * 0.5 - G.wind * 260 : 0;
   for (const b of G.ambientBubbles) {
+    if (b.pop !== undefined) b.pop += dt;
     b.y += b.vy * dt;
     b.x += (Math.sin(G.t * 1.5 + b.ph) * 12 - drift * b.depth) * dt;
   }
-  G.ambientBubbles = G.ambientBubbles.filter((b) => b.y > -20 && b.x > -20 && !(b.popT && G.t - b.popT > 0.25));
+  G.ambientBubbles = G.ambientBubbles.filter((b) => b.y > -20 && b.x > -20 && !(b.pop > 0.25));
 
   if (G.state === 'menu' || G.state === 'boot') {
     decorT -= dt;
