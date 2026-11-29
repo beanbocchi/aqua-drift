@@ -16,11 +16,25 @@ async function seat(srv, n, nets, prefix) {
   return rooms;
 }
 
+/** Waits out the round; with LAB_WINDOW=<secs>, prints rollback cost, depth and forced inputs per window, to see trends. */
+async function watch(srv, cs, secs) {
+  const win = Number(process.env.LAB_WINDOW) || 0;
+  if (!win) return wait(secs * 1000);
+  const from = {}, slice = (k) => { const s = stat(); for (const c of cs) for (const v of c.met[k].raw().slice(from[c.G.me + k] || 0)) s.add(v); for (const c of cs) from[c.G.me + k] = c.met[k].n; return s.sum(); };
+  let forced = (await srv.stats()).counts?.teamForced || 0;
+  for (let t = win; t <= secs; t += win) {
+    await wait(win * 1000);
+    const st = await srv.stats(), f = st.counts?.teamForced || 0, rb = slice('rbMs'), dp = slice('depth'), cf = slice('confirmMs');
+    console.log(`     ${String(t).padStart(4)}s rbP95=${r1(rb.p95)} depthP95=${dp.p95} confirmP95=${Math.round(cf.p95)} forced=${f - forced} heapMB=${Math.round(process.memoryUsage().heapUsed / 1048576)}`);
+    forced = f;
+  }
+}
+
 async function coop(srv, sc) {
   const rooms = await seat(srv, sc.players.length, sc.players, 'C');
   const cs = await Promise.all(rooms.map((r, i) => coopClient(r, `${sc.name}-${i}-${Date.now()}`, { stalls: sc.players[i].stalls || [], oneWay: sc.sync === false ? 0 : sc.players[i].lag || 0 })));
   await startRound(rooms, 'coop');
-  await wait(sc.secs * 1000);
+  await watch(srv, cs, sc.secs);
   cs.forEach((c) => c.stop());
   rooms.forEach((r) => r.leave());
   const all = (k) => { const s = stat(); for (const c of cs) for (const v of c.met[k].raw()) s.add(v); return s.sum(); };

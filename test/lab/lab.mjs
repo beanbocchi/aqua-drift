@@ -122,7 +122,8 @@ async function buildClient() {
     stdin: {
       contents: `export { G, freshWorld, slotOf } from './src/state.js';
 export { resetRun, initSlots } from './src/game.js';
-export { rbStart, rbFrames, rbSettle, rbStep, rbCheck, rbEvent, rbReset, rb, rbConfirmed } from './src/net/rollback.js';`,
+export { rbStart, rbFrames, rbSettle, rbStep, rbCheck, rbEvent, rbReset, rb, rbConfirmed } from './src/net/rollback.js';
+export { clockFix } from './src/net/clock.js';`,
       resolveDir: ROOT,
     },
     bundle: true, platform: 'node', format: 'esm', outfile: out, define: { localStorage: 'undefined' }, logLevel: 'error',
@@ -155,6 +156,7 @@ export async function coopClient(room, tag, { stalls = [], bot = chaseBot, oneWa
   const met = { rbMs: stat(), depth: stat(), ownFish: stat(), ownThumb: stat(), mateFish: stat(), mateThumb: stat(), finGap: stat(), confirmMs: stat(), frameTicks: stat(), desync: 0, resets: 0, fins: 0 };
   const c = { m, G, met, run: null, t0: 0, lastFin: 0, want: null, fresh: false };
   const live = (s) => (s === G.slot ? G : s);
+  const offs = [];
   const shot = () => G.slots.map((s) => { const L = live(s), f = L.fishes[0]; return f ? [f.x, f.y, L.paddle.x] : [NaN, NaN, L.paddle.x]; });
   room.on('run', (r) => {
     Object.assign(G, m.freshWorld());
@@ -164,8 +166,10 @@ export async function coopClient(room, tag, { stalls = [], bot = chaseBot, oneWa
     G.me = r.me;
     m.initSlots(r.slots, r.ms / 1000);
     m.rbStart();
-    c.run = r; c.t0 = performance.now() - oneWay;
+    c.run = r; c.t0 = performance.now() - oneWay; offs.length = 0;
   });
+  // The client's clock, as session.js keeps it: the server's tick once a second, and never ahead of our own world.
+  room.on('clk', (k) => { if (c.run) c.t0 -= m.clockFix(offs, k.t + oneWay / TICK_MS - (performance.now() - c.t0) / TICK_MS) * TICK_MS; });
   room.on('fin', (f) => {
     const now = performance.now();
     if (c.lastFin) met.finGap.add(now - c.lastFin);
@@ -193,7 +197,8 @@ export async function coopClient(room, tag, { stalls = [], bot = chaseBot, oneWa
     if (!c.run || !m.rb.on) return;
     const sec = (performance.now() - c.t0) / 1000;
     if (stalls.some(([at, len]) => sec >= at && sec < at + len)) return;
-    const want = Math.floor((performance.now() - c.t0) / TICK_MS);
+    let want = Math.floor((performance.now() - c.t0) / TICK_MS);
+    if (G.tick > want + 1) { c.t0 -= (G.tick - want) * TICK_MS; want = G.tick; }
     if (G.tick < want) settle();
     let n = 0;
     for (; n < 12 && G.tick < want; n++) {

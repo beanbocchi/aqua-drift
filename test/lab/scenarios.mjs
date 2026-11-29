@@ -24,6 +24,6 @@ export const scenarios = [
   { name: 'spam-view', kind: 'spam', spam: 'view', mode: 'royale', secs: 6, expect: { cpuPct: 60, spamOut: 30 } },
   { name: 'spam-swim', kind: 'spam', spam: 'swim', secs: 6, expect: { cpuPct: 60, spamOut: 30 } },
   // Minutes-long rounds: clock drift, growing rollback depth, leaks. memGrowth is server MB gained over the run.
-  { name: 'soak-coop', slow: true, kind: 'coop', secs: 300, players: [home, mobile, far], expect: { ...coopOk, mateThumbP95: 90, memGrowth: 40 } },
+  { name: 'soak-coop', slow: true, kind: 'coop', secs: 300, players: [home, mobile, far], expect: { ...coopOk, rbP95: 10, mateThumbP95: 90, memGrowth: 40 } },
   { name: 'soak-load', slow: true, kind: 'load', mode: 'coop', rooms: 12, per: 4, secs: 300, expect: { loopP99: 40, cpuPct: 90, memGrowth: 60 } },
 ];

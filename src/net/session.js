@@ -21,6 +21,7 @@ import { trollUi, virusUi, lobbyNudge, syncFile, clearTrolls, fileOpen, declineF
 import { initAudio, sfx } from '../audio.js';
 import { store } from '../util.js';
 import { settings } from '../settings.js';
+import { clockFix } from './clock.js';
 import { joinChat, leaveChat, bindChat } from './chat.js';
 
 const $ = (id) => document.getElementById(id);
@@ -453,6 +454,7 @@ function renderVirus(me) {
 
 // ---------- Server worlds: send inputs, apply scheduled events, correct on divergence ----------
 let pausedMs = 0, pausedAt = 0;
+const clkOffs = [];
 let netOn = false, netT0 = 0, pending = [], pendingN = 0, resyncAt = 0, sentKey = '', dirty = false;
 const inputs = new Map(), sums = new Map();
 /** Watching someone: their world, stepped with the inputs the server stepped it with, played back a little behind. */
@@ -636,7 +638,7 @@ function restore(json) {
 
 function startWorlds() {
   netOn = true;
-  netT0 = clockNow(); pausedMs = 0;
+  netT0 = clockNow(); pausedMs = 0; clkOffs.length = 0;
   pending = [];
   sentKey = '';
   dirty = false;
@@ -1078,7 +1080,7 @@ function beginRun({ ms = 0, seed, zone = 0, mode, map = 0, tie = 0, bo = 0, late
   myT0 = t0 | 0;
   watchId = null;
   stopWorlds();
-  netT0 = clockNow(); pausedMs = 0;
+  netT0 = clockNow(); pausedMs = 0; clkOffs.length = 0;
   if (mode !== 'sea') {
     sentCursor = '';
     clearTrolls();
@@ -1318,8 +1320,7 @@ const clockNow = () => performance.now() - oneWay();
 /** The server's tick for our world, once a second: step our clock onto it if we fell behind (a late start, a pause) or ran well ahead. */
 function onClock(m) {
   if (!m || !Number.isFinite(m.t) || view || !netOn || G.state !== 'play') return;
-  const off = m.t + oneWay() / TICK_MS - (performance.now() - netT0 - pausedMs) / TICK_MS;
-  if (off > 2 || off < -8) netT0 -= (off > 0 ? off : off / 2) * TICK_MS;
+  netT0 -= clockFix(clkOffs, m.t + oneWay() / TICK_MS - (performance.now() - netT0 - pausedMs) / TICK_MS) * TICK_MS;
 }
 
 function pingTag() {
