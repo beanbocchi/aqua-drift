@@ -63,7 +63,7 @@ export function updateHud() {
   const zk = zoneAt(G.camX);
   const zone = zk.name;
   if (document.body.dataset.zone !== zk.key) document.body.dataset.zone = zk.key;
-  const key = `${G.score}|${metres}|${Math.round(prog * 200)}|${mult}|${zone}`;
+  const key = `${G.score}|${metres}|${Math.round(prog * 200)}|${mult}|${zone}|${G.runOrbs}`;
   ui.hud.classList.toggle('tb', G.fx.toolbar > 0);
   ui.hud.classList.toggle('launched', !!(G.fishes[0] && G.fishes[0].launched));
   updateChips();
@@ -80,6 +80,8 @@ export function updateHud() {
   ui.score.textContent = G.score.toLocaleString('en-US');
   ui.stageLabel.textContent = metres + ' m';
   ui.zoneLabel.textContent = zone;
+  [...orbDots.children].forEach((d, i) => d.classList.toggle('on', i < G.runOrbs));
+  orbDots.setAttribute('aria-label', `Aqua Orbs found this run: ${Math.min(5, G.runOrbs)} of 5`);
   ui.progress.style.width = (prog * 100).toFixed(1) + '%';
   show(ui.combo, mult > 1);
   if (mult !== lastMult) {
@@ -89,6 +91,7 @@ export function updateHud() {
   }
 }
 
+const orbDots = document.getElementById('orbDots');
 let chipsKey = null;
 let chipBars = {};
 function updateChips() {
