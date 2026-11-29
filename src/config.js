@@ -80,8 +80,8 @@ export const POPUPS = [
 
 /** Shown once to returning players after an update. */
 export const UPDATE = {
-  v: '2026-11-29',
-  notes: 'New: High scores, a Snipping Tool to share runs, bubble colors from achievements, a Now Playing gadget and a light gate at your best distance.',
+  v: '2026-11-29b',
+  notes: 'New: gamepad support, a Photo Gallery that keeps your snips and records, an Aqua Experience Index under Computer, and a Solitaire-style party when you beat your best distance.',
 };
 
 /** Bubble colors, unlocked by achievements. film: how strong the soap-film shimmer is. */
