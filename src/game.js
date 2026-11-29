@@ -4,7 +4,7 @@ import {
   AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, OPEN_S, FLOOD_LIFT,
 } from './config.js';
 import {
-  G, primary, freshFx, freshInput, hooks, srand, breed, shared, enterSlot, leaveSlot, eachSlot, inSlots, slotOf, liveSlots, allPaddles, allFish, lose,
+  G, primary, freshFx, freshInput, hooks, srand, breed, shared, enterSlot, leaveSlot, eachSlot, inSlots, slotOf, liveSlots, allFish, lose,
 } from './state.js';
 import { updateAbility, abilitySpeed, keenEye } from './ability.js';
 import { updateWeb2 } from './web2.js';
@@ -225,25 +225,9 @@ function updatePaddle(dt) {
   P.glow = Math.max(0, P.glow - dt * 3);
 }
 
-// ---------- Shared co-op: one rail, one thumb per player ----------
+// ---------- Shared co-op: one rail, one thumb per player (they pass through each other) ----------
 const THUMB_K = [1, 1, 0.86, 0.76, 0.68];
 const thumbK = () => THUMB_K[G.slots.length] || 0.68;
-
-/** Thumbs are solid to each other: overlapping ones push apart and share their speed, and the rail ends hold them in. */
-function bumpThumbs() {
-  const ps = allPaddles().slice().sort((a, b) => a.x - b.x);
-  if (ps.length < 2) return;
-  for (let i = 1; i < ps.length; i++) {
-    const a = ps[i - 1], b = ps[i], o = a.x + a.w - b.x;
-    if (o <= 0) continue;
-    a.x -= o / 2; b.x += o / 2;
-    if ((a.v || 0) > (b.v || 0)) a.v = b.v = ((a.v || 0) + (b.v || 0)) / 2;
-  }
-  let lo = ARROW_W;
-  for (const p of ps) { if (p.x < lo) p.x = lo; lo = p.x + p.w; }
-  let hi = V.VW - ARROW_W;
-  for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; if (p.x + p.w > hi) p.x = hi - p.w; hi = p.x; }
-}
 
 /** Shared co-op: one slot per player, thumbs spread along the rail. Run on the server and every client right after resetRun. */
 export function initSlots(list, hold = 0) {
@@ -308,7 +292,6 @@ export function simStep(dt) {
   G.tick++;
   G.t += dt;
   eachSlot(() => updatePaddle(dt), true);
-  if (sh) bumpThumbs();
   eachSlot(() => { if (G.spikeT > 0) G.spikeT = Math.max(0, G.spikeT - dt); });
   if (G.state === 'play' && G.level) updatePlay(dt);
   for (const f of allFish()) f.sq = Math.max(0, f.sq - dt * 5);
