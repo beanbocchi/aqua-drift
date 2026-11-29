@@ -66,7 +66,7 @@ export function updateBoss(dt) {
     const sx = o.x + BOSS_W / 2 + srand(-140, 140), sy = o.y + BOSS_H;
     const tx = G.camX + G.paddle.x + G.paddle.w / 2 + srand(-50, 50);
     const a = Math.atan2(PADDLE_Y - sy, tx - sx), sp = 230 + o.lvl * 25;
-    const shot = (da, extra = {}) => G.bossOrbs.push({ x: sx, y: sy, vx: Math.cos(a + da) * sp, vy: Math.sin(a + da) * sp, r: 15, t: 0, ...extra });
+    const shot = (da, extra = {}) => G.bossOrbs.push({ x: sx, y: sy, vx: Math.cos(a + da) * sp, vy: Math.max(sp * 0.4, Math.sin(a + da) * sp), r: 15, t: 0, ...extra });
     if (o.kind === 'house') { o.orbT *= 1.7; for (const da of [-0.28, 0, 0.28]) shot(da); }
     else if (o.kind === 'hills') shot(0, { sway: srand(-1, 1) < 0 ? -170 : 170 });
     else if (o.kind === 'aurora') shot(0, { home: 1 });
@@ -87,7 +87,7 @@ export function updateBoss(dt) {
       G.nr = { phase: 'frozen', t: 0.9 };
       burst(b.x, PADDLE_Y, 14, ['#ffffff', '#ff8080'], 'spark');
       sfx.zap();
-    } else if (b.y > VH + 40) b.dead = true;
+    } else if (b.y > VH + 40 || b.t > 9) b.dead = true;
   }
   G.bossOrbs = G.bossOrbs.filter((b) => !b.dead);
 }

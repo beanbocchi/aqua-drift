@@ -39,7 +39,7 @@ const inbox = () => [
   ...BASE,
 ];
 let MAIL = inbox();
-let pending = null;
+let pending = [];
 let read = new Set();
 let cur = '';
 
@@ -107,12 +107,12 @@ export function bindMail() {
   const saved = store.get(KEY, []);
   read = new Set(Array.isArray(saved) ? saved.filter((id) => [...LATER, ...BASE].some((m) => m.id === id)) : []);
   badge();
-  onUnlock((a) => { const m = LATER.find((x) => x.need === a.id); if (m) { pending = m; badge(); } });
+  onUnlock((a) => { const m = LATER.find((x) => x.need === a.id); if (m) { pending.push(m); badge(); } });
   setInterval(() => {
-    if (!pending || G.state !== 'menu') return;
-    toast('Windows Mail', `1 new message from ${pending.from}`, 'info', 4.5, '📬');
-    sfx.ding();
-    pending = null;
+    if (!pending.length || G.state !== 'menu') return;
+    toast('Windows Mail', pending.length > 1 ? `${pending.length} new messages` : `1 new message from ${pending[0].from}`, 'info', 4.5, '📬');
+    sfx.mail();
+    pending = [];
   }, 1000);
   $('mailClose').addEventListener('click', () => openMail(false));
   $('mailList').addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) show(li.dataset.id); });
@@ -129,7 +129,6 @@ export function bindMail() {
   $('mailAll').addEventListener('click', () => {
     for (const m of MAIL) read.add(m.id);
     save();
-    unlock('inbox');
     render();
   });
   $('mailWin').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') openMail(false); });
