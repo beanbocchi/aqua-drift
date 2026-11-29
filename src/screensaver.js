@@ -1,11 +1,11 @@
-// Leave the menu alone for a while and soap bubbles drift over the screen, like the Vista screensaver.
+// Leave the menu alone for a while and a screensaver takes over: Vista soap bubbles or Windows 7 style ribbons, in turn.
 import { G } from './state.js';
 import { unlock } from './achievements.js';
 import { settings } from './settings.js';
 
 const IDLE_MS = 30000;
 let idleAt = performance.now();
-let cv = null, ctx = null, bubbles = [], on = false, fade = 0, last = 0, raf = 0;
+let cv = null, ctx = null, bubbles = [], ribbons = [], on = false, fade = 0, last = 0, raf = 0, mode = 'ribbons';
 
 function quiet() {
   return settings.saver && G.state === 'menu' && !document.hidden
@@ -21,9 +21,48 @@ function spawn(w, h) {
   });
 }
 
+function spawnRibbons(w, h) {
+  ribbons = Array.from({ length: 5 }, (_, i) => ({
+    x: Math.random() * w, y: Math.random() * h, a: Math.random() * Math.PI * 2, va: 0,
+    hue: (i * 72 + Math.random() * 40) % 360, w: 10 + Math.random() * 14, pts: [],
+  }));
+}
+
+function ribbonFrame(dt, w, h, t) {
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = `rgba(0,6,18,${0.92 * fade})`;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  for (const r of ribbons) {
+    r.va = Math.max(-2.4, Math.min(2.4, r.va + (Math.random() - 0.5) * dt * 9));
+    r.a += r.va * dt;
+    r.x += Math.cos(r.a) * 240 * dt; r.y += Math.sin(r.a) * 240 * dt;
+    if (r.x < 0 || r.x > w) { r.a = Math.PI - r.a; r.x = Math.max(0, Math.min(w, r.x)); }
+    if (r.y < 0 || r.y > h) { r.a = -r.a; r.y = Math.max(0, Math.min(h, r.y)); }
+    r.pts.push(r.x, r.y);
+    if (r.pts.length > 320) r.pts.splice(0, 2);
+    const n = r.pts.length / 2;
+    for (let i = 1; i < n; i++) {
+      const k = i / n;
+      ctx.strokeStyle = `hsla(${(r.hue + k * 60 + t * 20) % 360},95%,60%,${k * 0.5 * fade})`;
+      ctx.lineWidth = r.w * (0.3 + k * 0.7);
+      ctx.beginPath(); ctx.moveTo(r.pts[i * 2 - 2], r.pts[i * 2 - 1]); ctx.lineTo(r.pts[i * 2], r.pts[i * 2 + 1]); ctx.stroke();
+    }
+    ctx.strokeStyle = `rgba(255,255,255,${0.35 * fade})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = Math.max(0, n - 40); i < n; i++) ctx[i === Math.max(0, n - 40) ? 'moveTo' : 'lineTo'](r.pts[i * 2], r.pts[i * 2 + 1]);
+    ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 function start() {
   if (on) return;
   on = true;
+  mode = mode === 'bubbles' ? 'ribbons' : 'bubbles';
   fade = 0;
   if (!cv) {
     cv = document.createElement('canvas');
@@ -33,7 +72,7 @@ function start() {
     ctx = cv.getContext('2d');
   }
   size();
-  spawn(innerWidth, innerHeight);
+  if (mode === 'bubbles') spawn(innerWidth, innerHeight); else spawnRibbons(innerWidth, innerHeight);
   cv.style.display = 'block';
   last = performance.now();
   raf = requestAnimationFrame(frame);
@@ -103,6 +142,7 @@ function frame(now) {
   last = now;
   fade = Math.min(1, fade + dt * 0.8);
   const w = innerWidth, h = innerHeight, t = now / 1000;
+  if (mode === 'ribbons') { ribbonFrame(dt, w, h, t); raf = requestAnimationFrame(frame); return; }
   for (const b of bubbles) {
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); }
