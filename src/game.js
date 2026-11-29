@@ -210,7 +210,7 @@ function updatePaddle(dt) {
     want += G.wind * 150;
   }
   const ice = G.state === 'play' && G.level && zoneKey() === 'orbit';
-  P.v = lerp(P.v || 0, want, 1 - Math.exp(-dt * (ice ? 2.5 : G.in?.drag && !G.in.dir ? 120 : 40)));
+  P.v = lerp(P.v || 0, want, 1 - Math.exp(-dt * (ice ? 6 : G.in?.drag && !G.in.dir ? 120 : 40)));
   P.x += P.v * dt;
   const x = clamp(P.x, ARROW_W, V.VW - ARROW_W - P.w);
   if (x !== P.x) { P.x = x; P.v = 0; }

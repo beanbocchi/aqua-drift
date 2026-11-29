@@ -45,7 +45,7 @@ export const ZONES = [
     boss: { title: 'Bliss.jpg', twist: 'the wind blows its orbs from side to side', lines: ['This wallpaper is corrupted', 'or too beautiful to display.'], buttons: ['OK', 'Cancel', 'Retry'] } },
   { key: 'aurora', short: 'Aurora', name: 'Aurora Desktop', hint: 'The aurora swirls your bubble around',
     boss: { title: 'Display Driver', twist: 'its orbs drift toward your scrollbar', lines: ['Display driver stopped responding', 'and has successfully recovered.'], buttons: ['OK', 'Report', 'Ignore'] } },
-  { key: 'orbit', short: 'Orbit', name: 'Glossy Orbit', hint: 'No friction up here: the scrollbar slides',
+  { key: 'orbit', short: 'Orbit', name: 'Glossy Orbit', hint: 'Low friction up here: the scrollbar glides',
     boss: { title: 'Fatal Exception 0E', twist: 'its orbs bounce off the screen edges', lines: ['A fatal exception has occurred', 'at 0028:C0FFEE in VXD FISH(01).'], buttons: ['Any key', 'OK', 'Panic'] } },
 ];
 
