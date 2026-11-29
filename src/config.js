@@ -96,6 +96,8 @@ export const SKINS = [
   { id: 'gold', name: 'Golden Hour', tint: 0xffe28a, film: 0.8, css: '#ffe28a', ach: 'm1000' },
   { id: 'violet', name: 'Aurora', tint: 0xc9b0ff, film: 1.2, css: '#c9b0ff', ach: 'orbit' },
   { id: 'film', name: 'Soap Film', tint: 0xffffff, film: 2.2, css: 'conic-gradient(#ff9ad5, #fff59a, #9affd0, #9ac8ff, #e0a8ff, #ff9ad5)', ach: 'boss' },
+  { id: 'rain', name: 'Raindrop', tint: 0xbfe4ff, film: 0.6, css: 'radial-gradient(circle at 35% 30%, #fff, #bfe4ff 45%, #6fb8e8)', ach: 'rain' },
+  { id: 'prism', name: 'Prism', tint: 0xe6f6ff, film: 1.7, css: 'linear-gradient(135deg, #ff9a9a, #ffd59a, #fff59a, #a8ffb0, #9ad8ff, #c3a8ff)', ach: 'prism' },
 ];
 
 export const ACHIEVEMENTS = [
