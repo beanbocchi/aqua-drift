@@ -10,6 +10,7 @@ import { settings } from '../settings.js';
 import { baked, bakeTexture } from './bake.js';
 import * as art from './art.js';
 import { turbines, seeds, butterflies, fishSchools, rainGlass, ribbons } from './scenery.js';
+import { caustics, sunRays, marineSnow } from './water.js';
 
 const R = rng32(4242);
 const STARS = Array.from({ length: 150 }, () => ({ u: R(), v: R() * 0.85, s: 0.5 + R() * 1.6, ph: R() * TAU }));
@@ -85,16 +86,8 @@ function lagoon(W, H) {
   const flare = lensFlare(W, H, W * 0.72, H * 0.02);
   c.addChild(tint, glare(W, H, W * 0.72, -H * 0.05, 0.75), flare);
 
-  const w0b = W * 0.03, rh = H * 0.9;
-  const rayTex = baked(`ray:${Math.round(W)}:${Math.round(H)}`, w0b * 4, rh, (g) => {
-    const gr = g.createLinearGradient(0, 0, 0, rh);
-    gr.addColorStop(0, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr;
-    g.beginPath(); g.moveTo(w0b * 1.5, 0); g.lineTo(w0b * 2.5, 0); g.lineTo(w0b * 4, rh); g.lineTo(0, rh); g.closePath(); g.fill();
-  }, { res: 0.5 });
-  const rays = Array.from({ length: 6 }, () => {
-    const s = new Sprite(rayTex); s.anchor.set(0.5, 0); s.blendMode = 'add'; c.addChild(s); return s;
-  });
+  const caus = caustics(W, H), rays = sunRays(W, H), snow = marineSnow(W, H);
+  c.addChild(caus.root, rays.root, snow.root);
 
   return {
     root: c,
@@ -102,15 +95,9 @@ function lagoon(W, H) {
       if (tile) tile.tilePosition.x = -cam * 0.18;
       school.update(cam, t);
       flare.alpha = 0.75 + 0.25 * Math.sin(t * 0.4);
-      rays.forEach((s, i) => {
-        const base = (i / 6) * W * 1.3 - W * 0.15 - mod(cam * 0.08, W * 0.22);
-        const sway = Math.sin(t * 0.3 + i * 1.7) * W * 0.04;
-        const w0 = W * (0.03 + (i % 3) * 0.015);
-        const d = sway - W * 0.12 + 1.5 * w0;
-        s.x = base + sway + w0 / 2;
-        s.skew.x = Math.atan(d / rh);
-        s.scale.set(w0 / w0b, 1 / Math.cos(s.skew.x));
-      });
+      caus.update(cam, t);
+      rays.update(cam, t);
+      snow.update(cam, t);
     },
   };
 }

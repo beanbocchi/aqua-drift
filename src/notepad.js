@@ -27,6 +27,10 @@ Version 2026-11-29g
   * Arrow keys move between desktop icons, and they have tooltips now
   * The menu shuffles through every track. Skip one with Next in Now Playing
   * Aquatic Ambience is now the Scizzie version
+  * Caustics dance through the lagoon, softer sun rays and drifting marine snow
+  * Shared glass: a brick broken by another fish breaks for you too
+  * See how many people are playing each mode
+  * The scrollbar follows your mouse about twice as fast
 
 Version 2026-11-29e
   * New capsule: Buddy Bubble signs in and circles your fish

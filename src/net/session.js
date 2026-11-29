@@ -126,11 +126,11 @@ function renderModes() {
   showCounts();
 }
 
-let counts = null;
+let counts = null, onlineRetry = 0;
 async function pollOnline() {
   const url = serverUrl();
-  if (!url) return;
-  try { counts = await (await fetch(url + '/online', { cache: 'no-store' })).json(); } catch { counts = null; }
+  if (!url || Date.now() < onlineRetry) return;
+  try { counts = await (await fetch(url + '/online', { cache: 'no-store' })).json(); } catch { counts = null; onlineRetry = Date.now() + 60000; }
   showCounts();
 }
 

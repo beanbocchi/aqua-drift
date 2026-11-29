@@ -8,6 +8,8 @@ import { baked } from './bake.js';
 import { Binder, SpritePool } from './binder.js';
 import { makeJumper, syncJumper, textBinder, causticTex } from './world.js';
 import * as art from './art.js';
+import { caustics } from './water.js';
+import { zoneAt } from '../level.js';
 
 const A = layers.ambient;
 const H = layers.hud;
@@ -305,6 +307,23 @@ function syncRain(playing) {
   }
 }
 
+// Sharp caustics in front of the blurred lagoon backdrop while you swim there.
+let nearCaus = null, nearKey = '', nearA = 0;
+function syncWaterLight(playing) {
+  const key = `${Math.round(V.VW)}`;
+  if (key !== nearKey) {
+    if (nearCaus) nearCaus.root.destroy({ children: true });
+    nearCaus = caustics(V.VW, VH, { depth: 0.85, alpha: 0.34 });
+    A.addChildAt(nearCaus.root, 0);
+    nearKey = key;
+  }
+  const want = playing && G.level && zoneAt(G.camX).key === 'lagoon' ? 1 : 0;
+  nearA += (want - nearA) * 0.04;
+  nearCaus.root.alpha = nearA;
+  nearCaus.root.visible = nearA > 0.01;
+  if (nearCaus.root.visible) nearCaus.update(G.camX, G.t);
+}
+
 export function syncHud() {
   layout();
   const menu = !G.level || G.state === 'menu' || G.state === 'boot';
@@ -320,6 +339,7 @@ export function syncHud() {
   if (playing) syncFlood(); else flood.clear();
   syncSweep(playing);
   syncRain(playing);
+  syncWaterLight(playing);
   toolbar.visible = false;
   if (playing) syncToolbar();
   texts.begin();
@@ -336,6 +356,8 @@ export function resetHud() {
   rain.reset();
   drops.length = streaks.length = 0;
   rainbowT = 0;
+  nearA = 0;
+  nearKey = '';
   wasRain = false;
   rainT = -1;
   toolbarSecs = -1;
