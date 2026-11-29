@@ -233,8 +233,10 @@ function syncSnow(menu) {
 
 function syncRain(playing) {
   rain.begin();
-  const on = playing && G.state === 'play' && G.rain > 0 && !document.body.classList.contains('lite');
-  const fade = on ? Math.min(1, (RAIN_T - G.rain) * 2, G.rain) : 0;
+  const lite = document.body.classList.contains('lite');
+  const menuRain = !playing && G.state === 'menu' && !lite && document.body.classList.contains('wrain');
+  const on = menuRain || (playing && G.state === 'play' && G.rain > 0 && !lite);
+  const fade = on && !menuRain ? Math.min(1, (RAIN_T - G.rain) * 2, G.rain) : 0;
   mist.visible = fade > 0;
   if (mist.visible) { mist.tint = 0xd8eeff; mist.position.set(0, viewTop()); mist.width = V.VW; mist.height = VH - viewTop(); mist.alpha = 0.1 * fade; }
   if (on || drops.length || streaks.length) {

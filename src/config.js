@@ -83,7 +83,7 @@ export const POPUPS = [
 /** Shown once to returning players after an update. */
 export const UPDATE = {
   v: '2026-11-29f',
-  notes: 'New: rainbow prism bricks, spring showers on the glass, a Flip 3D troll, glinting glass bricks, a Buddy Bubble capsule, a Configuring updates troll, one shared open-sea course per day, a calendar with your streak on the clock gadget, poppable menu bubbles, sound schemes and a working Photo Gallery menu. Click here for the full list.',
+  notes: 'New: rainbow prism bricks, spring showers on the glass, a Flip 3D troll and a Buddy Bubble capsule. Click here for the full list.',
 };
 
 /** Bubble colors, unlocked by achievements. film: how strong the soap-film shimmer is. */

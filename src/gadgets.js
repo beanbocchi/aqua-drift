@@ -37,6 +37,7 @@ export function bindGadgets() {
   $('.w-temp').textContent = `${22 + ((Math.random() * 9) | 0)}°`;
   $('.w-place').textContent = place;
   $('.w-cond').textContent = cond;
+  document.body.classList.toggle('wrain', ico === '🌧️');
   let line = (Math.random() * HEADLINES.length) | 0, cpu = 20, ram = 55, last = performance.now();
   $('.gnews-line').textContent = HEADLINES[line];
   const tick = () => {
