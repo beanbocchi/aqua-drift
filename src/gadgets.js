@@ -209,7 +209,26 @@ export function bindDesktop(h) {
     select(b);
   });
   box.addEventListener('dblclick', (e) => { const b = e.target.closest('.dicon'); if (b) { select(b); open[b.dataset.d](); } });
-  box.addEventListener('keydown', (e) => { const b = e.target.closest('.dicon'); if (b && e.key === 'Enter') { e.stopPropagation(); open[b.dataset.d](); } });
+  const DIRS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+  box.addEventListener('keydown', (e) => {
+    const b = e.target.closest('.dicon');
+    if (!b) return;
+    if (e.key === 'Enter') { e.stopPropagation(); open[b.dataset.d](); return; }
+    const d = DIRS[e.key];
+    if (!d) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const r = b.getBoundingClientRect();
+    let best = null, bd = Infinity;
+    for (const o of box.querySelectorAll('.dicon')) {
+      const q = o.getBoundingClientRect(), dx = q.left - r.left, dy = q.top - r.top;
+      const along = dx * d[0] + dy * d[1], off = Math.abs(dx * d[1]) + Math.abs(dy * d[0]);
+      if (along <= 0) continue;
+      const score = along + off * 3;
+      if (score < bd) { bd = score; best = o; }
+    }
+    if (best) { select(best); best.focus(); }
+  });
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#desktop')) select(null); });
   document.addEventListener('keydown', (e) => {
     if (document.querySelector('.overlay:not(.hidden):not(#menu)')) return;
