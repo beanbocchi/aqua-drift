@@ -5,7 +5,7 @@ import { sfx } from './audio.js';
 const $ = (id) => document.getElementById(id);
 const KEY = 'aquaDrift.wei';
 const clampScore = (v) => Math.round(Math.max(1, Math.min(7.9, v)) * 10) / 10;
-let busy = false, openSettings = () => {};
+let runId = 0, running = 0, openSettings = () => {};
 
 function gpuName() {
   try {
@@ -48,8 +48,8 @@ function render() {
 }
 
 function assess() {
-  if (busy) return;
-  busy = true;
+  if (running) return;
+  const id = running = ++runId;
   $('sysRun').disabled = true;
   $('sysProg').classList.remove('hidden');
   const bar = $('sysProgBar');
@@ -59,8 +59,9 @@ function assess() {
     gaps.push(now - last);
     last = now;
     bar.style.width = `${Math.min(100, ((now - t0) / DUR) * 100)}%`;
-    if (now - t0 < DUR && busy) { requestAnimationFrame(step); return; }
-    busy = false;
+    if (id !== running) return;
+    if (now - t0 < DUR) { requestAnimationFrame(step); return; }
+    running = 0;
     $('sysRun').disabled = false;
     $('sysProg').classList.add('hidden');
     if (!systemOpen()) return;
@@ -88,7 +89,7 @@ function assess() {
 export function openSystem(on) {
   if (!on && $('sysWin').contains(document.activeElement)) document.activeElement.blur();
   $('sysWin').classList.toggle('hidden', !on);
-  if (!on) { busy = false; return; }
+  if (!on) { running = 0; $('sysRun').disabled = false; $('sysProg').classList.add('hidden'); return; }
   render();
   $('sysOk').focus();
 }

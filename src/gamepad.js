@@ -25,12 +25,25 @@ function keyFor(b) {
   }
 }
 
+function release() {
+  if (pad) for (const [i, k] of Object.entries(pad.keys)) if (held.has('k' + i)) press(k, false);
+  held.clear();
+  G.padDir = 0;
+}
+
+function adopt(gp) {
+  release();
+  pad = gp ? { index: gp.index, keys: {} } : null;
+}
+
 export function pollPad() {
   if (!pad) return;
   const p = navigator.getGamepads?.()[pad.index];
-  if (!p || !p.connected) { G.padDir = 0; return; }
+  if (!p || !p.connected) { release(); return; }
   const x = p.axes[0] || 0;
-  const left = p.buttons[14]?.pressed || x < -0.35, right = p.buttons[15]?.pressed || x > 0.35;
+  // Engage past 0.5, let go under 0.3, so a resting stick cannot flicker.
+  const t = G.padDir ? 0.3 : 0.5;
+  const left = p.buttons[14]?.pressed || x < -t, right = p.buttons[15]?.pressed || x > t;
   const dir = (right ? 1 : 0) - (left ? 1 : 0);
   if (dir && dir !== G.padDir && G.state === 'menu') { const k = dir < 0 ? 'ArrowLeft' : 'ArrowRight'; press(k, true); press(k, false); }
   G.padDir = dir;
@@ -56,18 +69,17 @@ export function rumble(ms) {
 
 export function bindGamepad() {
   window.addEventListener('gamepadconnected', (e) => {
-    pad = { index: e.gamepad.index, keys: {} };
-    held.clear();
+    if (pad) return;
+    adopt(e.gamepad);
     sfx.usbIn();
     toast('Device connected', `${padName(e.gamepad)} is ready to swim. A launches, B goes back.`, 'info', 5, '🎮');
   });
   window.addEventListener('gamepaddisconnected', (e) => {
     if (!pad || e.gamepad.index !== pad.index) return;
-    for (const [i, k] of Object.entries(pad.keys)) if (held.has('k' + i)) press(k, false);
-    pad = null;
-    held.clear();
-    G.padDir = 0;
+    const next = [...(navigator.getGamepads?.() || [])].find((g) => g && g.connected && g.index !== e.gamepad.index);
+    adopt(next);
     sfx.usbOut();
+    if (next) return;
     toast('Device disconnected', 'Your controller swam away.', 'info', 4, '🎮');
   });
 }

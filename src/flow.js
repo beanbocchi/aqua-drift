@@ -19,7 +19,7 @@ import {
 import { pick, store } from './util.js';
 import { toast } from './toast.js';
 import { snipOpen, closeSnip, capture } from './snip.js';
-import { galleryOpen, openGallery, savePic } from './gallery.js';
+import { galleryOpen, galleryBack, savePic } from './gallery.js';
 import { personalizeOpen, closePersonalize } from './personalize.js';
 import { scoresOpen, openScores } from './scores.js';
 import { binOpen, openBin } from './recycle.js';
@@ -237,7 +237,7 @@ export function toggleMute() {
 export const modalOpen = () => galleryOpen() || systemOpen() || ieOpen() || binOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
 
 export function closeDialogs() {
-  if (galleryOpen()) { openGallery(false); return true; }
+  if (galleryOpen()) { galleryBack(); return true; }
   if (systemOpen()) { openSystem(false); return true; }
   if (ieOpen()) { openIE(false); return true; }
   if (binOpen()) { openBin(false); return true; }

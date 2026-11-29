@@ -44,6 +44,7 @@ export function cascade(fishKey, alive) {
   cv.id = 'cascade';
   const d = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight;
   cv.width = W * d; cv.height = H * d;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
   document.body.appendChild(cv);
   const g = cv.getContext('2d');
   g.scale(d, d);

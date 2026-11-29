@@ -3,7 +3,7 @@ import { sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX = 24;
-let dbp = null, pics = [], urls = [], cur = -1, show = 0;
+let dbp = null, pics = [], urls = [], cur = -1, show = 0, gen = 0;
 
 function db() {
   dbp ||= new Promise((res, rej) => {
@@ -22,6 +22,7 @@ async function tx(mode, fn) {
     const out = fn(t.objectStore('pics'));
     t.oncomplete = () => res(out?.result);
     t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error);
   });
 }
 
@@ -65,14 +66,21 @@ function renderGrid() {
 
 function view(i, keepShow = false) {
   if (!keepShow) stopShow();
+  const from = cur;
   cur = i;
   const on = i >= 0 && i < pics.length;
+  const moved = on !== (from >= 0);
   $('picView').classList.toggle('hidden', !on);
   $('picGrid').classList.toggle('hidden', on);
   $('picBack').disabled = $('picDel').disabled = !on;
   $('picPrev').disabled = $('picNext').disabled = !on || pics.length < 2;
   $('picPlay').disabled = pics.length < 2;
-  if (!on) { renderGrid(); return; }
+  if (!on) {
+    renderGrid();
+    if (moved && galleryOpen()) ($('picGrid').children[from] || $('picClose')).focus();
+    return;
+  }
+  if (moved || document.activeElement === document.body) ($('picPlay').disabled ? $('picClose') : $('picPlay')).focus();
   const im = $('picBig');
   im.classList.remove('fade'); void im.offsetWidth; im.classList.add('fade');
   im.src = urls[i];
@@ -84,16 +92,24 @@ function startShow() { stopShow(); $('picPlay').classList.add('on'); show = setI
 function stopShow() { clearInterval(show); show = 0; $('picPlay').classList.remove('on'); }
 
 async function load() {
+  const g = ++gen;
+  let list;
+  try { list = (await tx('readonly', (s) => s.getAll())).reverse(); } catch { list = []; }
+  if (g !== gen || !galleryOpen()) return;
   freeUrls();
-  try { pics = (await tx('readonly', (s) => s.getAll())).reverse(); } catch { pics = []; }
+  pics = list;
   urls = pics.map((p) => URL.createObjectURL(p.blob));
+  cur = -1;
   view(-1);
 }
+
+/** Escape: leave the viewer first, then the window. */
+export function galleryBack() { if (cur >= 0) view(-1); else openGallery(false); }
 
 export function openGallery(on) {
   if (!on && $('picWin').contains(document.activeElement)) document.activeElement.blur();
   $('picWin').classList.toggle('hidden', !on);
-  if (!on) { stopShow(); freeUrls(); pics = []; return; }
+  if (!on) { gen++; stopShow(); freeUrls(); pics = []; cur = -1; return; }
   load();
   $('picClose').focus();
 }
@@ -113,16 +129,20 @@ export function bindGallery() {
   $('picDel').addEventListener('click', async () => {
     const p = pics[cur];
     if (!p) return;
-    try { await tx('readwrite', (s) => s.delete(p.id)); } catch { return; }
+    stopShow();
+    $('picDel').disabled = true;
+    try { await tx('readwrite', (s) => s.delete(p.id)); } catch { $('picDel').disabled = false; return; }
+    const i = pics.indexOf(p);
+    if (i < 0) return;
     sfx.crumple();
-    URL.revokeObjectURL(urls[cur]);
-    pics.splice(cur, 1); urls.splice(cur, 1);
-    view(pics.length ? Math.min(cur, pics.length - 1) : -1);
+    URL.revokeObjectURL(urls[i]);
+    pics.splice(i, 1); urls.splice(i, 1);
+    view(pics.length ? Math.min(i, pics.length - 1) : -1);
   });
   $('picWin').addEventListener('keydown', (e) => {
     e.stopPropagation();
     const viewing = cur >= 0;
-    if (e.key === 'Escape') { if (viewing) view(-1); else openGallery(false); }
+    if (e.key === 'Escape') galleryBack();
     else if (viewing && e.key === 'ArrowLeft') step(-1);
     else if (viewing && e.key === 'ArrowRight') step(1);
   });
