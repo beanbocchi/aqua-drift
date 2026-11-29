@@ -13,6 +13,8 @@ export function toast(title, body, kind = 'info', dur = 3.8, ico = '') {
   el.querySelector('.toast-title').textContent = title;
   el.querySelector('.toast-body').textContent = body;
   if (ico) el.querySelector('.toast-ico').dataset.ico = ico;
+  el.dataset.key = `${kind}\n${title}\n${body}`;
+  for (const t of box.children) if (t.dataset.key === el.dataset.key) { t.remove(); break; }
   box.appendChild(el);
   while (box.children.length > 4) box.firstChild.remove();
   setTimeout(() => {
