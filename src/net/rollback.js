@@ -50,6 +50,8 @@ export function rbFrames(t0, perSlot) {
 /** Once per frame, before stepping: one rollback for every batch that came in since. False when the server's summaries disagree with ours. */
 export function rbSettle() {
   if (rb.on && dirty) { dirty = false; rollback(); }
+  // Batches waiting past a hole: some were lost (a reconnect), so only the server's world can catch us up.
+  if (rb.on && frames.size && !frames.has(confT)) bad = true;
   const ok = !bad;
   bad = false;
   return ok;

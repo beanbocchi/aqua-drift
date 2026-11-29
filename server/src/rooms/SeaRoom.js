@@ -42,7 +42,7 @@ export class SeaRoom extends BaseRoom {
   messages = {
     ...this.messages,
     swim: (c, m) => this.swim(c.sessionId, !!(m && m.resume)),
-    die: (c) => this.eliminate(c.sessionId, 'crash'),
+    die: (c) => { const e = this.extra.get(c.sessionId); if (e && Date.now() - (e.swamAt || 0) > 500) this.eliminate(c.sessionId, 'crash'); },
     pause: (c, m) => this.pause(c.sessionId, !!(m && m.on)),
   };
 
@@ -55,7 +55,8 @@ export class SeaRoom extends BaseRoom {
 
   swim(id, resume) {
     const p = this.state.players.get(id), e = this.extra.get(id);
-    if (!p || !e || p.alive) return;
+    if (!p || !e || p.alive || Date.now() - (e.swamAt || 0) < 1000) return;
+    e.swamAt = Date.now();
     const seed = daySeed(dayOf(Date.now()));
     this.state.seed = seed;
     if (seed !== this.brokenSeed) { this.broken.clear(); this.brokenSeed = seed; }

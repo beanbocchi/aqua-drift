@@ -37,15 +37,16 @@ export function stat() {
 
 // ---------- Server ----------
 
-/** A local game server in its own process. `stats()` reads /stats (event-loop delay, counters); `cpu()` is CPU ms used so far. */
+/** A local game server in its own process (env LAB_SERVER: another checkout's server dir, for A/B runs). `stats()` reads /stats; `cpu()` is CPU ms used so far. */
 export async function startServer({ port = 6890, env = {} } = {}) {
   const p = spawn(process.execPath, ['src/index.js'], {
-    cwd: resolve(ROOT, 'server'), env: { ...process.env, PORT: String(port), AQUA_STATS: '1', ...env }, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: process.env.LAB_SERVER || resolve(ROOT, 'server'), env: { ...process.env, PORT: String(port), AQUA_STATS: '1', ...env }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';
   p.stdout.on('data', (d) => { log += d; });
   p.stderr.on('data', (d) => { log += d; });
-  await until(() => log.includes('server on') || p.exitCode !== null, 15000, 'server start');
+  process.on('exit', () => p.kill());
+  await until(() => log.includes('server on') || p.exitCode !== null, 15000, `server start on :${port}`);
   if (p.exitCode !== null) throw new Error('server exited:\n' + log);
   const url = `http://localhost:${port}`;
   return {
@@ -64,7 +65,14 @@ export async function startServer({ port = 6890, env = {} } = {}) {
  * lag: base one-way ms; jitter: up to this much extra, random per message; spike: extra ms every ~spikeEvery ms (a lost packet's resend).
  */
 export function link({ lag = 0, jitter = 0, spike = 0, spikeEvery = 0 } = {}) {
-  let last = 0, nextSpike = spikeEvery ? Date.now() + spikeEvery * Math.random() : Infinity;
+  let last = 0, nextSpike = spikeEvery ? Date.now() + spikeEvery * Math.random() : Infinity, timer = null;
+  const q = [];
+  // One queue drained by one timer: separate setTimeouts due at the same moment can fire out of order.
+  const drain = () => {
+    timer = null;
+    while (q.length && q[0][0] <= Date.now()) q.shift()[1]();
+    if (q.length) timer = setTimeout(drain, Math.max(0, q[0][0] - Date.now()));
+  };
   return {
     pass(fn) {
       const now = Date.now();
@@ -72,7 +80,8 @@ export function link({ lag = 0, jitter = 0, spike = 0, spikeEvery = 0 } = {}) {
       if (now >= nextSpike) { at += spike; nextSpike = now + spikeEvery * (0.5 + Math.random()); }
       at = Math.max(at, last);
       last = at;
-      setTimeout(fn, at - now);
+      q.push([at, fn]);
+      if (!timer) timer = setTimeout(drain, Math.max(0, at - now));
     },
   };
 }
@@ -86,7 +95,7 @@ export async function join(url, code, { name = 'Bot', breed = 'electra', create 
   room.send = (t, m) => up.pass(() => { try { send(t, m); } catch { /* closed */ } });
   const on = room.onMessage.bind(room);
   room.on = (t, h) => on(t, (m) => down.pass(() => h(m)));
-  for (const k of ['chat', 'nudged', 'emote', 'moveTo', 'ko', 'snap', 'world', 'ev', 'vin', 'tev', 'tsnap', 'tworld', 'fin', 'run']) on(k, () => {});
+  for (const k of ['chat', 'nudged', 'emote', 'moveTo', 'ko', 'snap', 'world', 'ev', 'vin', 'tev', 'tsnap', 'tworld', 'fin', 'run', 'clk']) on(k, () => {});
   return room;
 }
 
@@ -101,11 +110,11 @@ export async function startRound(rooms, mode, map = 0) {
 
 // ---------- Headless co-op client ----------
 
-let bundleAt = null;
+let bundling = null;
 /** The real client sim and rollback netcode, built once for node (DOM-only modules stubbed). */
-export async function clientBundle() {
-  if (bundleAt) return bundleAt;
-  const out = resolve(TMP, 'lab-client.mjs');
+export function clientBundle() { return (bundling ||= buildClient()); }
+async function buildClient() {
+  const out = resolve(TMP, `lab-client-${process.pid}.mjs`);
   const STUB = /\/(audio|narrator|toast|achievements|effects|view)\.js$/;
   await build({
     stdin: {
@@ -117,7 +126,7 @@ export { rbStart, rbFrames, rbSettle, rbStep, rbCheck, rbEvent, rbReset, rb, rbC
     bundle: true, platform: 'node', format: 'esm', outfile: out, define: { localStorage: 'undefined' }, logLevel: 'error',
     plugins: [{ name: 'headless', setup(b) { b.onResolve({ filter: STUB }, (a) => (a.importer.includes('/sim/stubs/') ? null : { path: resolve(ROOT, 'src/sim/stubs', a.path.match(STUB)[1] + '.js') })); } }],
   });
-  return (bundleAt = pathToFileURL(out).href);
+  return pathToFileURL(out).href;
 }
 
 /** Chase the landing spot of your own fish, launch, and press the ability now and then. */

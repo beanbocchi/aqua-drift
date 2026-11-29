@@ -42,7 +42,7 @@ export function abilitySpeed() {
 
 function puff(f) {
   for (const o of G.level.obs) {
-    if (o.dead || o.kid === 'uac' || o.fixed) continue;
+    if (o.dead || o.kid === 'uac' || o.fixed || o.type === 'dl' || o.type === 'monkey') continue;
     const oy = o.y + offY(o);
     const cx = Math.max(o.x, Math.min(f.x, o.x + o.w)), cy = Math.max(oy, Math.min(f.y, oy + o.h));
     if (Math.hypot(f.x - cx, f.y - cy) >= PUFF_R) continue;
@@ -139,7 +139,7 @@ function prey(f, range, cone, rise = true) {
   const head = Math.atan2(f.vy, f.vx);
   let best = null, bd = range;
   for (const o of G.level.obs) {
-    if (o.dead || (o.type !== 'brick' && o.type !== 'popup' && o.type !== 'boss') || o.kid === 'uac') continue;
+    if (o.dead || o.ghost || (o.type !== 'brick' && o.type !== 'popup' && o.type !== 'boss') || o.kid === 'uac') continue;
     const oy = o.y + offY(o), tx = o.x + o.w / 2, ty = oy + o.h / 2;
     if ((!rise && ty < f.y) || (f.vy < 0 && oy > f.y)) continue;
     const cx = Math.max(o.x, Math.min(f.x, o.x + o.w)), cy = Math.max(oy, Math.min(f.y, oy + o.h));

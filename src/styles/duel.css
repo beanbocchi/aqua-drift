@@ -222,7 +222,6 @@ body.online:not(.sea) #pauseBtn { display: none; }
 .msn-map .n { font-style: normal; font-weight: 700; font-size: 11px; color: #1e6b2e; }
 .msn-mode-info { margin: 6px 0 0; font-size: 12px; color: #5a7590; min-height: 1.45em; }
 .msn-result .bo { margin-top: 4px; font-weight: 600; color: #1e3287; }
-.spectate.join { pointer-events: auto; cursor: pointer; }
 .reveal {
   position: fixed; left: 50%; top: 20%; transform: translateX(-50%);
   display: grid; justify-items: center; gap: 2px;

@@ -44,7 +44,7 @@ function dropPopup(kind, d) {
   const cx = placed ? Math.min(G.camX + V.VW - w / 2 - 20, Math.max(G.camX + w / 2 + 60, d.x)) : ahead;
   const y = placed ? d.y - h / 2 : f.y < VH / 2 ? VH * 0.55 - h / 2 : 140;
   const hp = upd ? 6 : 3;
-  const o = { type: 'popup', upd, x: cx - w / 2, y, w, h, hp, maxHp: hp, v: (sr() * POPUPS.length) | 0, mov: null, flash: 1, seed: sr() * 1000 };
+  const o = { type: 'popup', upd, x: cx - w / 2, y, w, h, hp, maxHp: hp, v: (sr() * POPUPS.length) | 0, mov: null, flash: 1, open: 0, ghost: true, seed: sr() * 1000 };
   if (Number.isInteger(d.pid)) o.id = d.pid;
   G.level.obs.push(o);
   burst(cx, y + h / 2, 18, upd ? ['#ffffff', '#9fd8ff', '#3b8be8'] : ['#ffffff', '#c6ff9a', '#7ad34a'], 'spark');
@@ -197,7 +197,7 @@ export function restoreWorld(json) {
   const o = JSON.parse(json);
   for (const k of SIM_KEYS) G[k] = o[k];
   G.rng = rng32(0); G.rng.s = o.rng;
-  if (o.level) { G.level.rng = rng32(0); G.level.rng.s = o.level.rng; }
+  if (o.level) { const ls = o.level.rng; G.level.rng = rng32(0); G.level.rng.s = ls; }
   G.boss = o.boss >= 0 && G.level ? G.level.obs[o.boss] : null;
   reenter();
 }

@@ -159,7 +159,13 @@ export const isMe = () => !shared() || (!G.wctx && G.slots[G.me] === G.slot);
 export function lose(reason = 'crash') {
   if (!shared()) { hooks.crash(reason); return; }
   const s = G.slot;
-  if (!s || G.spectate) return;
+  if (!s) return;
+  if (G.spectate) {
+    // Left while waiting to respawn: the spare comes back and the timer stops, or nobody would ever revive or wipe.
+    if (reason === 'gone' && s.respawnT > 0) { G.spares++; s.respawnT = 0; }
+    checkWipe();
+    return;
+  }
   const f = G.fishes[0];
   G.spectate = true;
   G.fishes = [];
@@ -168,6 +174,11 @@ export function lose(reason = 'crash') {
   s.why = reason;
   if (reason !== 'afk' && reason !== 'gone' && G.spares > 0) { G.spares--; s.respawnT = RESPAWN_S; } else s.respawnT = 0;
   hooks.slotDown(s, reason, f);
+  checkWipe();
+}
+
+/** Shared co-op: everyone down and no respawn coming ends the run. */
+export function checkWipe() {
   if (G.slots.every((q) => slotOf(q).spectate && !(q.respawnT > 0))) hooks.crash('wipe');
 }
 

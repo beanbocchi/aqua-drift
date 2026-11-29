@@ -246,6 +246,7 @@ export function stepFish(f, dt) {
     const r = thumbHit(f, P);
     over = over || r & 1; touched = touched || r & 2;
   }
+  if (touched) screenWalls(f);
   // Safety Net: catches the first fish that falls past every thumb, then tears.
   if (!touched && G.fx.net > 0 && f.vy > 0 && !over && f.y + f.r >= TRACK_Y - 6) {
     f.y = TRACK_Y - 6 - f.r;

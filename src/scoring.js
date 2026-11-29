@@ -19,6 +19,8 @@ export const addAir = (a, x, y) => {
 
 export const comboMult = () => Math.min(8, 1 + Math.floor(G.combo / 3));
 
+const crackSeed = (o, x, y) => (Math.imul((o.x | 0) ^ Math.imul(y | 0, 40503), 2654435761) ^ Math.imul((x | 0) + (o.cracks ? o.cracks.length : 0), 97)) >>> 0;
+
 export function addScore(base) {
   const p = Math.round(base * comboMult() * (G.mod.score || 1) * breed().score * (G.fx.overclock > 0 ? 2 : 1));
   addPoints(p);
@@ -60,7 +62,7 @@ export function crackPillar(o, px, py, oy, dmg0 = 1) {
   o.hp = Math.max(0, o.hp - dmg0); o.flash = 1;
   // Impacts land on the edge; move them inside so the web shows.
   const ix = Math.min(Math.max(px - o.x, 8), o.w - 8);
-  (o.cracks || (o.cracks = [])).push({ x: ix, y: py - oy, seed: (Math.random() * 1e9) | 0 });
+  (o.cracks || (o.cracks = [])).push({ x: ix, y: py - oy, seed: crackSeed(o, ix, py - oy) });
   if (o.id) hooks.brick(o.id, o.hp, Math.round(py - oy));
   const dmg = Math.round((maxHp - o.hp) * PILLAR_HP / maxHp);
   if (o.hp > 0) {
@@ -114,7 +116,7 @@ export function remoteBrick(id, hp, cy) {
   if (o.dead || hp >= cur) return;
   o.flash = 1;
   const cx = o.x + o.w / 2, oy = o.y + offY(o);
-  if (pillar && Number.isFinite(cy)) (o.cracks || (o.cracks = [])).push({ x: o.w / 2, y: Math.min(o.h - 8, Math.max(8, cy)), seed: (Math.random() * 1e9) | 0 });
+  if (pillar && Number.isFinite(cy)) { const y = Math.min(o.h - 8, Math.max(8, cy)); (o.cracks || (o.cracks = [])).push({ x: o.w / 2, y, seed: crackSeed(o, o.w / 2, y) }); }
   if (hp > 0) { o.hp = hp; return; }
   o.hp = 0;
   o.dead = true;

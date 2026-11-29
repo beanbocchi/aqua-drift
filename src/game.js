@@ -255,6 +255,7 @@ export function setInputs(list) {
 /** Bring a downed player back on their own thumb. */
 export function revive(s) {
   inSlots([s], () => {
+    if (s.gone) s.respawnT = 0;
     if (!G.spectate || s.gone) return;
     G.spectate = false;
     s.respawnT = 0;
@@ -269,11 +270,11 @@ export function revive(s) {
   });
 }
 
-/** Downed with no respawns left: waits for a restore point or the boss to fall. */
-export const stranded = () => G.slots.filter((s) => { const v = slotOf(s); return v.spectate && !s.gone && !(s.respawnT > 0); });
+/** Downed with no respawns left: waits for a restore point or the boss to fall. Players who went AFK come last. */
+export const stranded = () => G.slots.filter((s) => { const v = slotOf(s); return v.spectate && !s.gone && !(s.respawnT > 0); }).sort((a, b) => (a.why === 'afk') - (b.why === 'afk'));
 
 function updateTeam(dt) {
-  for (const s of G.slots) if (s.respawnT > 0 && (s.respawnT -= dt) <= 0) revive(s);
+  if (!G.flush) for (const s of G.slots) if (s.respawnT > 0 && (s.respawnT -= dt) <= 0) revive(s);
   if (!G.boss || !stranded().length) { G.restoreT = 4; return; }
   if ((G.restoreT -= dt) > 0) return;
   G.restoreT = 9;

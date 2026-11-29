@@ -16,6 +16,8 @@ const NUDGE_RANGE = 1400;
 
 /** Shared co-op: how many ticks past due the team world waits for a slow player before using their last input. */
 const TEAM_WAIT = 30;
+/** Input i with the button presses of a late input p added. */
+const press = (i, p) => ({ ...i, launch: i.launch | p.launch, ab: i.ab | p.ab, dec: i.dec | p.dec, acc: i.acc | p.acc });
 const TEAM_MAX = 4;
 
 const GOING_AWAY = 1001;
@@ -39,7 +41,7 @@ export class BaseRoom extends Room {
     nudge: (c) => this.lobbyNudge(c),
     in: (c, m) => this.input(c, m),
     resync: (c, m) => this.resync(c, m),
-    view: (c, m) => this.view(c.sessionId, m && m.id),
+    view: (c, m) => { const e = this.extra.get(c.sessionId), now = Date.now(); if (!e || now - (e.worldAt || 0) < 400) return; e.worldAt = now; this.view(c.sessionId, m && m.id); },
     troll: (c, m) => this.rule('troll', c, m && m.kind),
     target: (c, m) => this.setTargeting(c, m && m.mode),
     fish: (c, m) => this.setBreed(c, m && m.breed),
@@ -85,9 +87,11 @@ export class BaseRoom extends Room {
   }
 
   onReconnect(client) {
-    const p = this.state.players.get(client.sessionId), e = this.extra.get(client.sessionId);
+    const id = client.sessionId, p = this.state.players.get(id), e = this.extra.get(id);
     if (p) p.connected = true;
     if (e) e.rc = null;
+    // Dropped in the lobby and back after the round began: no world, no slot, so watch it.
+    if (p && e && this.running() && !e.w && !e.view && !(this.sw && this.sw.ids.includes(id)) && this.watchIn) this.watchIn(id);
   }
 
   onLeave(client) {
@@ -156,7 +160,7 @@ export class BaseRoom extends Room {
       return { id, name: p.name, breed: p.breed };
     });
     const w = createSharedWorld(s.seed, 0, ms, list, Math.max(0, s.map));
-    this.sw = { w, list, ids: list.map((p) => p.id), buf: list.map(() => new Map()), last: list.map(() => null), t0, tOff: this.tickAt(t0), snapAt: 0 };
+    this.sw = { w, list, ids: list.map((p) => p.id), buf: list.map(() => new Map()), last: list.map(() => null), late: list.map(() => null), t0, tOff: this.tickAt(t0), snapAt: 0 };
     for (const id of ids) {
       const p = s.players.get(id), e = this.extra.get(id);
       if (!this.sw.ids.includes(id)) { p.role = 'watch'; continue; }
@@ -168,8 +172,12 @@ export class BaseRoom extends Room {
   teamInput(id, e, m) {
     const sw = this.sw, k = sw.ids.indexOf(id);
     if (k < 0) return;
-    const list = unpackBatch(m.d), b = sw.buf[k], n0 = m.n | 0;
-    for (let j = 0; j < list.length; j++) if (n0 + j >= sw.w.s.tick && b.size < 480) b.set(n0 + j, list[j]);
+    const list = unpackBatch(m.d), b = sw.buf[k], n0 = m.n | 0, now = sw.w.s.tick;
+    for (let j = 0; j < list.length; j++) {
+      const i = list[j];
+      if (n0 + j >= now) { if (b.size < 480) b.set(n0 + j, sw.late[k] ? press(i, sw.late[k]) : i); if (sw.late[k] && b.has(n0 + j)) sw.late[k] = null; }
+      else if (i.launch || i.ab || i.dec || i.acc) sw.late[k] = sw.late[k] ? press(i, sw.late[k]) : i;
+    }
     if (list.length) e.lastIn = Date.now();
     this.advanceTeam(false);
   }
@@ -315,7 +323,7 @@ export class BaseRoom extends Room {
   event(id, k, d = {}) {
     const e = this.extra.get(id);
     if (!e || !e.w) return;
-    const ev = { t: e.w.s.tick + e.delay, k, d };
+    const ev = { t: Math.max(e.w.s.tick, this.expected(e)) + e.delay, k, d };
     worldEvent(e.w, ev);
     this.clientOf(id)?.send('ev', ev);
     for (const c of this.viewers(id)) c.send('ev', ev);
@@ -379,10 +387,20 @@ export class BaseRoom extends Room {
   // ---------- Rounds ----------
 
   everySecond() {
+    if (this.running()) this.sendClocks();
     if (this.state.phase !== 'play') return;
     this.checkAfk();
     for (const e of this.extra.values()) if (e.delay > EV_DELAY) e.delay--;
     this.rule('second');
+  }
+
+  /** The tick each player's world should be at by the room clock, so a client that started late, or drifted over a pause, gets back on time. */
+  sendClocks() {
+    for (const c of this.clients) {
+      const id = c.sessionId, e = this.extra.get(id);
+      const t = this.sw && this.sw.ids.includes(id) ? this.expected(this.sw) : e && e.w ? this.expected(e) : -1;
+      if (t >= 0) c.send('clk', { t });
+    }
   }
 
   tick(dt) {

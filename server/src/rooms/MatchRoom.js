@@ -49,7 +49,7 @@ export class MatchRoom extends BaseRoom {
     this.maxClients = MATCH_MAX;
     this.state.mode = '';
     if (!this.state.code) {
-      this.setMetadata({ ...this.metadata, quick: true });
+      this.setMetadata({ ...this.metadata, quick: true, born: Date.now(), playing: false });
       this.clock.setInterval(() => this.mergeQuick(), 2000);
     }
   }
@@ -58,7 +58,8 @@ export class MatchRoom extends BaseRoom {
   async mergeQuick() {
     if (this.clients.length !== 1 || this.state.phase !== 'lobby' || this.state.startIn) return;
     const rooms = await matchMaker.query({ name: this.roomName });
-    const other = rooms.find((r) => r.roomId < this.roomId && r.clients >= 1 && r.clients < r.maxClients && r.metadata && r.metadata.quick);
+    const born = this.metadata?.born;
+    const other = rooms.find((r) => r.roomId !== this.roomId && r.clients >= 1 && r.clients < r.maxClients && r.metadata && r.metadata.quick && !r.metadata.playing && r.metadata.born < born);
     if (other && this.clients.length === 1) this.clients[0].send('moveTo', { roomId: other.roomId });
   }
 
@@ -137,6 +138,7 @@ export class MatchRoom extends BaseRoom {
     s.mode = this.mode;
     this.rules = RULES[this.mode];
     s.phase = 'countdown';
+    if (this.metadata?.quick) this.setMetadata({ ...this.metadata, playing: true });
     s.round++;
     s.seed = (Math.random() * 0x7fffffff) | 0;
     s.winner = '';
@@ -190,6 +192,7 @@ export class MatchRoom extends BaseRoom {
   toLobby() {
     const s = this.state;
     s.phase = 'lobby';
+    if (this.metadata?.quick) this.setMetadata({ ...this.metadata, playing: false });
     s.winner = '';
     s.reason = '';
     s.startIn = 0;

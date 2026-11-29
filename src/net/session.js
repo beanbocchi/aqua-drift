@@ -212,6 +212,7 @@ function bindRoom() {
     addText(V.VW / 2, 200, `${m.from} nudged you!`, '#fff2a0', 24, true);
   });
   room.onMessage('snap', onSnap);
+  room.onMessage('clk', onClock);
   room.onMessage('fin', (m) => { if (m) rbFrames(m.t, m.f); });
   room.onMessage('tev', rbEvent);
   room.onMessage('tsnap', (sum) => { if (!rbCheck(sum)) askResync(0); });
@@ -451,8 +452,19 @@ const VIEW_LAG = 12;
 
 /** The tick this client's world should be at now, or -1 outside an online run. */
 export function netWant(now) {
-  if (view) return viewClock(now);
-  return netOn && G.state === 'play' ? (now - netT0 - pausedMs) / TICK_MS : -1;
+  flushResync();
+  if (view) {
+    const c = viewClock(now);
+    if (c - G.tick > 120) askResync(0);
+    return c;
+  }
+  if (!netOn || G.state !== 'play') return -1;
+  const w = (now - netT0 - pausedMs) / TICK_MS;
+  // A correction (rollback or the server's world) left us past our clock: we started late, so the clock moves up instead of the game freezing.
+  if (G.tick > w + 1) { netT0 -= (G.tick - w) * TICK_MS; return G.tick; }
+  // Back from a hidden tab with our own world far behind: the server's copy is quicker than replaying it all.
+  if (w - G.tick > 120 && !rb.on) askResync(0);
+  return w;
 }
 
 /** Keep about VIEW_LAG ticks of the watched player's inputs in hand, speeding up or slowing down a little to stay there. */
@@ -551,11 +563,18 @@ export function netAfterTick() {
   inputs.delete(G.tick - 700);
 }
 
+let resyncLate = -1;
+/** Ask the server for its copy of our world; a request inside the throttle window waits for it instead of being lost. */
 function askResync(late) {
+  resyncLate = Math.max(resyncLate, late | 0);
+  flushResync();
+}
+function flushResync() {
   const now = performance.now();
-  if (!room || now - resyncAt < 450) return;
+  if (resyncLate < 0 || !room || now - resyncAt < 450) return;
   resyncAt = now;
-  room.send('resync', late ? { late } : {});
+  room.send('resync', resyncLate ? { late: resyncLate } : {});
+  resyncLate = -1;
 }
 
 const netLog = (...a) => { const l = G.net.log || (G.net.log = []); if (l.length < 50) l.push(a.join(' ')); };
@@ -1030,7 +1049,7 @@ function reveal(mode, map, tie, bo, late) {
   const set = (a, b) => { box.querySelector('b').textContent = a; box.querySelector('span').textContent = b; };
   const sub = [map >= 0 ? MAP_LABEL[map] : '', tie & 1 ? 'tie, coin flip' : '', bo ? 'best of 3' : ''].filter(Boolean).join(' · ');
   box.classList.remove('hidden');
-  if (late) { set(VOTE_LABEL[mode], mode === 'coop' ? 'jumping in' : 'watching this round'); setTimeout(() => box.classList.add('hidden'), 2500); return; }
+  if (late) { set(VOTE_LABEL[mode], 'watching this round'); setTimeout(() => box.classList.add('hidden'), 2500); return; }
   let k = 0;
   const roll = !matchMedia('(prefers-reduced-motion: reduce)').matches && !bo;
   if (roll) {
@@ -1189,10 +1208,9 @@ function updateHudDom(dt) {
   const watching = myRole === 'watch';
   const showSpec = (G.spectate || G.watching) && (G.mode === 'coop' || introT > 0 || watching);
   spec.classList.toggle('hidden', !showSpec);
-  spec.classList.toggle('join', watching && G.mode === 'coop');
   if (showSpec) {
     const touch = document.body.classList.contains('touch');
-    const txt = watching && G.mode === 'coop' ? (touch ? 'Watching · tap here to jump in' : 'Watching · press Enter or click here to jump in')
+    const txt = watching && G.mode === 'coop' ? 'Watching this round · you play the next one'
       : watching && G.mode === 'fvw' ? 'Watching this round · you play the next one'
       : watching ? (touch ? 'Joined mid-round · you are a virus ☣ · tap a virus to infect' : 'Joined mid-round · you are a virus ☣ · press 1–5 to infect, T to switch')
       : virus && G.mode === 'fvw' ? (touch ? 'You are Windows 🪟 · pick a pop-up, then tap where it lands' : 'You are Windows 🪟 · click to drop pop-ups and updates on the fish · T switches fish')
@@ -1284,7 +1302,15 @@ function pollPing() {
   });
 }
 /** Now, moved back by the trip the server's messages take to reach us (half the best recent round trip), so tick clocks match the server's. */
-const clockNow = () => performance.now() - Math.min(200, rtts.length ? Math.min(...rtts) / 2 : 0);
+const oneWay = () => Math.min(200, rtts.length ? Math.min(...rtts) / 2 : 0);
+const clockNow = () => performance.now() - oneWay();
+
+/** The server's tick for our world, once a second: step our clock onto it if we fell behind (a late start, a pause) or ran well ahead. */
+function onClock(m) {
+  if (!m || !Number.isFinite(m.t) || view || !netOn || G.state !== 'play') return;
+  const off = m.t + oneWay() / TICK_MS - (performance.now() - netT0 - pausedMs) / TICK_MS;
+  if (off > 2 || off < -8) netT0 -= (off > 0 ? off : off / 2) * TICK_MS;
+}
 
 function pingTag() {
   const lvl = !pingMs ? 0 : pingMs < 80 ? 3 : pingMs < 160 ? 2 : 1;
