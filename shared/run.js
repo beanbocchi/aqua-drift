@@ -20,7 +20,7 @@ export const SIM_HZ = 60;
 export const SIM_DT = 1 / SIM_HZ;
 export const SIM_W = 1280;
 export const BREEDS = ['electra', 'puffer', 'sword', 'cherub', 'goldie'];
-export const SKINS = ['classic', 'mint', 'rose', 'gold', 'violet', 'film', 'rain', 'prism'];
+export const SKINS = ['classic', 'mint', 'rose', 'gold', 'violet', 'film', 'rain', 'prism', 'orb'];
 
 export const MODS = [
   { id: 'vanilla', name: 'No updates today', desc: 'Everything is fine. For now.' },
