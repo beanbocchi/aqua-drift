@@ -63,13 +63,22 @@ export class BaseRoom extends Room {
     this.clock.setInterval(() => this.tick(0.05), 50);
   }
 
+  /** A name nobody else in the room has: "Coral" becomes "Coral 2". A reloaded tab keeps its own. */
+  freeName(base, tab) {
+    const used = new Set();
+    for (const [id, p] of this.state.players) if (!tab || this.extra.get(id)?.tab !== tab) used.add(p.name);
+    let name = base;
+    for (let k = 2; used.has(name); k++) name = `${base.slice(0, NAME_MAX - String(k).length - 1)} ${k}`;
+    return name;
+  }
+
   onJoin(client, options) {
     const taken = [...this.state.players.values()].map((p) => p.avatar);
     let avatar = num(options.avatar, 0, AVATARS - 1) | 0;
     if (taken.includes(avatar)) avatar = [...Array(AVATARS).keys()].find((a) => !taken.includes(a)) ?? avatar;
-    const p = new Player({ name: clean(options.name, NAME_MAX) || 'Guest', avatar, breed: BREEDS.includes(options.breed) ? options.breed : 'electra', skin: SKINS.includes(options.skin) ? options.skin : 'classic' });
-    // The same tab back after a reload: drop the seat its old session still holds, so it never shows up twice.
     const tab = typeof options.tab === 'string' ? options.tab.slice(0, 40) : '';
+    const p = new Player({ name: this.freeName(clean(options.name, NAME_MAX) || 'Guest', tab), avatar, breed: BREEDS.includes(options.breed) ? options.breed : 'electra', skin: SKINS.includes(options.skin) ? options.skin : 'classic' });
+    // The same tab back after a reload: drop the seat its old session still holds, so it never shows up twice.
     if (tab) for (const e of this.extra.values()) if (e.tab === tab && e.rc) { e.rc.reject?.(); e.rc = null; }
     this.state.players.set(client.sessionId, p);
     this.extra.set(client.sessionId, { lastChat: 0, lastNudge: 0, attacker: null, got: {}, w: null, view: '', tab, rc: null });

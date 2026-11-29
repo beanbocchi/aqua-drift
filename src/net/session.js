@@ -148,7 +148,7 @@ export function openMessenger(code = '') {
 const tabId = (() => {
   try { return sessionStorage.getItem('aquaDrift.tab') || (sessionStorage.setItem('aquaDrift.tab', Math.random().toString(36).slice(2, 12)), sessionStorage.getItem('aquaDrift.tab')); } catch { return ''; }
 })();
-const joinOpts = () => ({ name: profile.name || 'Guest', avatar: profile.avatar, breed: myBreed(), skin: settings.skin, tab: tabId || '' });
+const joinOpts = () => ({ name: profile.name || seaName(), avatar: profile.avatar, breed: myBreed(), skin: settings.skin, tab: tabId || '' });
 // Closing or reloading the tab leaves the room for good, so the fish disappears at once.
 addEventListener('pagehide', () => { if (room) { leaving = true; room.leave(true).catch(() => {}); } });
 export function sendSkin(skin) { if (room) room.send('skin', { skin }); }
@@ -172,7 +172,10 @@ async function connect(kind, code = '') {
     status('');
   } catch (e) {
     room = null;
-    status(kind === 'join' ? 'No room with that code, or it is already full or playing.' : `Could not reach the server (${e.message || e}).`);
+    // The server answers with a numeric code; a failed request has none.
+    const reached = typeof e?.code === 'number';
+    status(!reached ? 'Could not reach the server. Check your connection and try again.'
+      : kind === 'join' ? 'No room with that code, or it is full.' : 'The server could not open a room. Try again in a moment.');
   }
   busy = false;
 }
@@ -1320,9 +1323,16 @@ function pingTag() {
   return t;
 }
 
+const pauseBtn = $('pauseBtn');
 export function updateSession(dt) {
   pollPing();
+  const shared = online() && G.mode !== 'sea';
+  if (pauseBtn.title !== (shared ? 'Leave round (Esc)' : 'Pause (P)')) {
+    pauseBtn.title = shared ? 'Leave round (Esc)' : 'Pause (P)';
+    pauseBtn.setAttribute('aria-label', shared ? 'Leave round' : 'Pause game');
+  }
   if (!online()) {
+    askLeave(null);
     if (markEls.size) updateEdgeMarks();
     if (!hud.classList.contains('hidden')) { hud.classList.add('hidden'); document.body.classList.remove('online'); }
     return;
@@ -1334,6 +1344,16 @@ export function updateSession(dt) {
   syncFile();
   autoWatch(dt);
   updateHudDom(dt);
+}
+
+/** Opens or closes the leave-round box; returns whether it was open. */
+function askLeave(on = true) {
+  const box = $('leaveAsk'), open = !box.classList.contains('hidden');
+  if (!on && !open) return false;
+  if (!on && box.contains(document.activeElement)) document.activeElement.blur();
+  box.classList.toggle('hidden', !on);
+  if (on) $('leaveNo').focus({ preventScroll: true });
+  return open;
 }
 
 function endSession(msg) {
@@ -1384,6 +1404,9 @@ export async function leaveSession() {
 
 export function bindSession() {
   hooks.netUi = netUi;
+  hooks.askLeave = askLeave;
+  $('leaveNo').addEventListener('click', () => askLeave(false));
+  $('leaveYes').addEventListener('click', () => { askLeave(false); leaveRoom(); });
   pollOnline();
   setInterval(() => { if (!document.hidden && (G.state === 'menu' || !$('msn').classList.contains('hidden'))) pollOnline(); }, 8000);
   bindSea();

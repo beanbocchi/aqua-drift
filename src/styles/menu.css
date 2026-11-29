@@ -58,6 +58,7 @@ h2 { font-size: clamp(34px, 8vw, 46px); margin-bottom: 8px; }
 .sticker:focus-visible { outline: 2px dotted #c22a00; outline-offset: 2px; }
 .sticker span { font-size: 12px; font-weight: 900; line-height: 1.05; color: #c22a00; text-transform: uppercase; }
 @keyframes sticker { 50% { transform: rotate(8deg) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .sticker, .tag.swap { animation: none; } }
 
 .menu-actions { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; }
 .menu-actions.col { flex-direction: column; }
@@ -107,14 +108,19 @@ h2 { font-size: clamp(34px, 8vw, 46px); margin-bottom: 8px; }
 .pill-btn b { color: #0a6aa8; margin-left: 4px; }
 .pill-btn:hover { filter: brightness(1.06); }
 
-.menu-card { padding-top: 26px; }
+.menu-card {
+  padding-top: 26px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.7) 49%, rgba(255, 255, 255, 0.6) 50%, rgba(255, 255, 255, 0.7) 100%);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+}
 .menu-label { margin: 18px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #0a6aa8; opacity: 0.8; }
 .menu-card .menu-actions { margin-top: 14px; }
 .online-line { margin: 8px 0 0; text-align: center; font-size: 12.5px; font-weight: 600; color: #1d5f8c; }
 .online-line::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d8ffc8, #3fbf3f 60%, #1f7a1f); box-shadow: 0 0 6px rgba(80, 220, 80, 0.7); }
 .menu-card .aero-btn { padding: 14px 64px; font-size: 22px; }
 .menu-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 12px; margin-top: 16px; }
-.menu-links .link-btn { font-size: 12.5px; }
+.menu-links .link-btn { font-size: 12.5px; padding-inline: 6px; border-radius: 999px; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0)); }
 .link-btn {
   appearance: none; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600;
   color: #1a5fb4; padding: 4px 1px; border-radius: 3px; cursor: pointer;
@@ -131,10 +137,11 @@ h2 { font-size: clamp(34px, 8vw, 46px); margin-bottom: 8px; }
 .howto.hidden { display: none; }
 .howto b { color: #0a6aa8; }
 .howto b.bad { color: #c4180c; }
-.menu-foot { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.55); }
+.menu-foot { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.55); background: radial-gradient(closest-side, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0)); }
+.menu-foot .tag { opacity: 0.85; }
 .best { margin: 0; font-weight: 600; color: var(--ink); }
 .best span { font-weight: 800; }
-.thanks { margin: 4px 0 0; font-size: 11px; color: var(--ink); opacity: 0.6; }
+.thanks { margin: 4px 0 0; font-size: 11px; color: var(--ink); opacity: 0.8; }
 .thanks a { color: #1a5fb4; font-weight: 600; text-decoration: none; }
 .thanks a:hover { text-decoration: underline; }
 

@@ -261,7 +261,8 @@ function tickResume(n) {
 }
 
 export function togglePause() {
-  if (G.mode !== 'solo' && G.mode !== 'sea') return;
+  // A shared round can't stop for one player: P, Esc and the button offer to leave instead. Losing focus does nothing.
+  if (G.mode !== 'solo' && G.mode !== 'sea') { if (G.state === 'play' && document.hasFocus() && !document.hidden) hooks.askLeave(); return; }
   if (G.state === 'play') {
     G.state = 'paused';
     hooks.netPause(true);
@@ -286,6 +287,7 @@ export function toggleMute() {
 export const modalOpen = () => feedOpen() || taskMgrOpen() || calOpen() || noteOpen() || helpOpen() || stickyOpen() || galleryOpen() || systemOpen() || ieOpen() || binOpen() || mailOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
 
 export function closeDialogs() {
+  if (hooks.askLeave(null)) return true;
   if (taskMgrOpen()) { openTaskMgr(false); return true; }
   if (calOpen()) { openCal(false); return true; }
   if (noteOpen()) { openNote(false); return true; }

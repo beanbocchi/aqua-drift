@@ -362,6 +362,76 @@ function bindWindowDrag() {
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 }
 
+// ---------- Modal focus: every dialog overlay makes the rest inert, holds Tab, and hands focus back on close ----------
+const NOT_MODAL = new Set(['menu', 'pause', 'crash', 'boot', 'msn']);
+const KEEP_LIVE = new Set(['toasts', 'narrator', 'rotate', 'fishTip']);
+const FOCUSABLE = 'button, [href], input:not([type=hidden]), select, textarea, [tabindex]';
+const modals = [];
+let inerted = [], lastIn = { to: null, from: null };
+const visible = (n) => n.isConnected && (n.checkVisibility ? n.checkVisibility({ visibilityProperty: true }) : n.getClientRects().length > 0);
+const tabbables = (root) => [...root.querySelectorAll(FOCUSABLE)].filter((n) => n.tabIndex >= 0 && !n.disabled && !n.closest('[inert]') && visible(n));
+const usable = (n) => n && n !== document.body && !n.closest('[inert]') && visible(n);
+
+function syncModals() {
+  const open = [...document.querySelectorAll('body > .overlay:not(.hidden)')].filter((o) => !NOT_MODAL.has(o.id) && o.querySelector('.win'));
+  const closed = [];
+  for (let i = modals.length - 1; i >= 0; i--) if (!open.includes(modals[i].el)) closed.push(...modals.splice(i, 1));
+  let opened = null;
+  for (const el of open) {
+    if (modals.some((m) => m.el === el)) continue;
+    const ae = document.activeElement;
+    let opener = el.contains(ae) ? (lastIn.to === ae ? lastIn.from : null) : ae;
+    const via = closed.find((m) => !opener || opener === document.body || m.el.contains(opener));
+    if (via) opener = via.opener;
+    modals.push({ el, opener });
+    opened = el;
+  }
+  for (const m of modals) { const c = closed.find((x) => x.el.contains(m.opener)); if (c) m.opener = c.opener; }
+  for (const n of inerted) n.inert = false;
+  inerted = [];
+  const top = modals[modals.length - 1];
+  if (top) for (const n of document.body.children) if (n !== top.el && !n.inert && !KEEP_LIVE.has(n.id) && n.getAttribute('role') !== 'alertdialog') { n.inert = true; inerted.push(n); }
+  if (opened && opened === top.el) {
+    if (!top.el.contains(document.activeElement)) {
+      const t = tabbables(top.el);
+      (t.find((n) => !n.classList.contains('win-x')) || t[0])?.focus();
+    }
+  } else if (closed.length) {
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && !closed.some((m) => m.el.contains(ae))) return;
+    const back = closed.map((m) => m.opener).find(usable);
+    if (back) back.focus();
+    else if (top) tabbables(top.el)[0]?.focus();
+  }
+}
+
+function bindModals() {
+  document.addEventListener('focusin', (e) => { lastIn = { to: e.target, from: e.relatedTarget }; }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || !modals.length) return;
+    const root = modals[modals.length - 1].el, t = tabbables(root), ae = document.activeElement;
+    if (!t.length) { e.preventDefault(); return; }
+    const ahead = root.contains(ae) && t.some((n) => n !== ae && ae.compareDocumentPosition(n) & (e.shiftKey ? 2 : 4));
+    if (!ahead) { e.preventDefault(); t[e.shiftKey ? t.length - 1 : 0].focus(); }
+  }, true);
+  new MutationObserver((list) => {
+    if (list.some((m) => m.target.parentElement === document.body && m.target.classList.contains('overlay'))) syncModals();
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+}
+
+// "Skip to game": the first stop in the menu, visible only while focused.
+function bindSkipLink() {
+  const a = document.createElement('a');
+  a.href = '#playBtn';
+  a.className = 'sr-only glass pill-btn';
+  a.textContent = 'Skip to game';
+  a.style.cssText = 'position:fixed;top:12px;left:50%;translate:-50% 0;z-index:50;text-decoration:none';
+  a.addEventListener('focus', () => a.classList.remove('sr-only'));
+  a.addEventListener('blur', () => a.classList.add('sr-only'));
+  a.addEventListener('click', (e) => { e.preventDefault(); ui.playBtn.focus(); });
+  ui.menu.prepend(a);
+}
+
 function bindUiSounds() {
   let over = null, at = 0;
   document.addEventListener('pointerdown', (e) => { if (e.target.closest?.(CLICKABLE)) sfx.click(); }, true);
@@ -379,6 +449,8 @@ export function bindUi(h) {
   bindSettings();
   bindUiSounds();
   bindWindowDrag();
+  bindModals();
+  bindSkipLink();
   ui.playBtn.addEventListener('click', h.start);
   $('achBtn').addEventListener('click', () => openAchievements(true));
   $('achClose').addEventListener('click', () => openAchievements(false));

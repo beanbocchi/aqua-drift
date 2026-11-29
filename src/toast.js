@@ -44,3 +44,9 @@ function next() {
 }
 
 new MutationObserver(() => { if (cur && !cur.isConnected) { clearTimeout(timer); next(); } }).observe(box, { childList: true });
+
+/** Drops the toasts that only make sense on the menu (marked with data-menu) once a round starts. */
+export function dropMenuToasts() {
+  for (let i = queue.length - 1; i >= 0; i--) if (queue[i].dataset.menu) queue.splice(i, 1);
+  if (cur && cur.dataset.menu) cur.remove();
+}

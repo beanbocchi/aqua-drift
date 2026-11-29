@@ -42,29 +42,50 @@ function showTip(card, id, ms = 0) {
 function hideTip() { if (tip) tip.hidden = true; tipId = ''; stopDemo(); }
 const cardOf = (box, id) => box.children[rosterOf(box).indexOf(id)];
 
+function build(box) {
+  box.innerHTML = '';
+  const roster = rosterOf(box);
+  for (const id of roster) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = FISH[id].team ? 'fish-card team' : 'fish-card';
+    b.dataset.id = id;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-describedby', 'fishTip');
+    b.innerHTML = `<img src="${src(id)}" alt=""><b>${FISH[id].name}</b><span>${FISH[id].role}</span>`;
+    b.addEventListener('click', (e) => {
+      const shown = tipId === id || e.pointerType === 'touch';
+      choose(id);
+      if (shown) showTip(cardOf(box, id), id, e.pointerType === 'touch' ? 2500 : 0);
+    });
+    b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') showTip(b, id); });
+    b.addEventListener('pointerleave', hideTip);
+    b.addEventListener('focus', () => { if (b.matches(':focus-visible')) showTip(b, id); });
+    b.addEventListener('blur', hideTip);
+    box.appendChild(b);
+  }
+  box.onkeydown = (e) => {
+    const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+    if (!d || !e.target.closest('.fish-card')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const i = roster.indexOf(e.target.dataset.id);
+    const id = roster[(i + d + roster.length) % roster.length];
+    choose(id);
+    cardOf(box, id).focus();
+  };
+}
+
 function render() {
   const cur = myBreed();
   for (const box of pickers()) {
-    box.innerHTML = '';
-    for (const id of rosterOf(box)) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = FISH[id].team ? 'fish-card team' : 'fish-card';
-      b.setAttribute('role', 'radio');
-      b.setAttribute('aria-checked', String(id === cur));
-      b.setAttribute('aria-describedby', 'fishTip');
-      b.innerHTML = `<img src="${src(id)}" alt=""><b>${FISH[id].name}</b><span>${FISH[id].role}</span>`;
-      b.addEventListener('click', (e) => {
-        const shown = tipId === id || e.pointerType === 'touch';
-        choose(id);
-        if (shown) showTip(cardOf(box, id), id, e.pointerType === 'touch' ? 2500 : 0);
-      });
-      b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') showTip(b, id); });
-      b.addEventListener('pointerleave', hideTip);
-      b.addEventListener('focus', () => { if (b.matches(':focus-visible')) showTip(b, id); });
-      b.addEventListener('blur', hideTip);
-      box.appendChild(b);
-    }
+    if (box.childElementCount !== rosterOf(box).length) build(box);
+    const has = rosterOf(box).includes(cur);
+    [...box.children].forEach((b, i) => {
+      const on = b.dataset.id === cur;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on || (!has && i === 0) ? 0 : -1;
+    });
   }
 }
 

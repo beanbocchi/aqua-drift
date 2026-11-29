@@ -141,7 +141,7 @@
     <button type="button" class="dicon" data-d="feedback" title="Tell the developer what you think"><i><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="dfbB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f9ff"/><stop offset=".5" stop-color="#5cc4f2"/><stop offset="1" stop-color="#1673c4"/></linearGradient><radialGradient id="dfbO" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff8d0"/><stop offset=".5" stop-color="#ffc83a"/><stop offset="1" stop-color="#d98a00"/></radialGradient></defs><path d="M8 7h32q5 0 5 5v17q0 5-5 5H22l-9 8 1-8H8q-5 0-5-5V12q0-5 5-5z" fill="url(#dfbB)" stroke="#0e5a9a" stroke-width="1.1"/><path d="M10 14h28M10 20h28M10 26h17" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/><path d="M8 8.5h32q4 0 4 4v4Q24 13 4 19v-6.5q0-4 4-4z" fill="#fff" opacity=".35"/><circle cx="38" cy="35" r="7" fill="url(#dfbO)" stroke="#a86400" stroke-width=".8"/><path d="M35 35.2l2.2 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Feedback</span></button>
     <button type="button" class="dicon" data-d="fish" title="Start swimming"><i><img src="assets/fish.png" alt=""></i><span>Aqua Drift.exe</span></button>
   </nav>
-  <aside id="sidebar" aria-hidden="true">
+  <aside id="sidebar" aria-label="Gadgets">
     <div class="gadget clock" title="Open the calendar"><i class="h"></i><i class="m"></i><i class="s"></i><b></b></div>
     <div class="gadget weather" title="Switch between °C and °F"><span class="w-ico"></span><div><b class="w-temp"></b><span class="w-place"></span><small class="w-cond"></small></div></div>
     <div class="gadget cpu"><div class="dial"><i></i><span>CPU</span><b class="cpu-v">0%</b></div><div class="dial ram"><i></i><span>RAM</span><b class="ram-v">0%</b></div></div>
@@ -216,6 +216,15 @@
 <div id="deadBar" class="glass hidden" role="status" aria-live="polite"></div>
 <div id="edgeMarks" aria-hidden="true"></div>
 <div id="bsod" class="hidden" role="alert" aria-label="Your fish ran into a problem and needs to restart"><canvas id="bsodCanvas"></canvas></div>
+<div id="leaveAsk" class="bin-ask hidden" role="alertdialog" aria-labelledby="leaveAskTitle" aria-describedby="leaveAskText" style="position: fixed; z-index: 45; background: none; pointer-events: none;">
+  <div class="win" style="pointer-events: auto;">
+    <div class="win-title"><span id="leaveAskTitle">Leave round</span></div>
+    <div class="win-body">
+      <p class="bin-ask-row"><i aria-hidden="true">🚪</i><span id="leaveAskText">The round keeps going without you. Leave the room?</span></p>
+      <div class="win-actions"><button class="win-btn" id="leaveYes">Leave</button><button class="win-btn primary" id="leaveNo">Stay</button></div>
+    </div>
+  </div>
+</div>
 <div id="crash" class="overlay hidden">
   <div class="win" role="dialog" aria-labelledby="crashTitle">
     <div class="win-title"><span>Aqua Drift</span><button class="win-x" id="crashX" aria-label="Close to main menu">✕</button></div>

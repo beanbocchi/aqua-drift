@@ -215,7 +215,7 @@ export function bindDesktop(h) {
   box.addEventListener('keydown', (e) => {
     const b = e.target.closest('.dicon');
     if (!b) return;
-    if (e.key === 'Enter') { e.stopPropagation(); open[b.dataset.d](); return; }
+    if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); open[b.dataset.d](); return; }
     const d = DIRS[e.key];
     if (!d) return;
     e.stopPropagation();

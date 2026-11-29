@@ -20,7 +20,7 @@ import { clamp, store } from './util.js';
 import { UPDATE } from './config.js';
 import { zoneByIdx } from './level.js';
 import { bindSession, updateSession, openMessenger, pendingRoomCode, netBeforeTick, netAfterTick, netWant, debugRoom, leaveSession } from './net/session.js';
-import { toast } from './toast.js';
+import { toast, dropMenuToasts } from './toast.js';
 import { glassBurst, takeHitStop } from './effects.js';
 import { bindScreensaver } from './screensaver.js';
 import { bindGadgets, bindDesktop } from './gadgets.js';
@@ -131,6 +131,7 @@ skipBoot = runBoot(ready, () => {
     setTimeout(() => {
       const el = toast('Updates were installed', UPDATE.notes, 'balloon', 11, '🛡️');
       if (!el) return;
+      el.dataset.menu = '1';
       el.classList.add('clicky');
       el.addEventListener('click', () => { el.remove(); if (G.state === 'menu' && !modalOpen()) openNote(true); });
     }, 1800);
@@ -209,7 +210,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && (G.state === 'play' || G.state === 'paused') && !G.spectate && !G.watching) document.title = 'Your fish is holding its breath…';
 });
 
-let wasBasic = false, wasFlip = false, wasOc = false, updPct = -1;
+let wasBasic = false, wasFlip = false, wasOc = false, updPct = -1, wasPlay = false;
 const winUpd = document.getElementById('winUpd');
 function frame(now) {
   const raw = (now - last) / 1000;
@@ -234,6 +235,8 @@ function frame(now) {
   updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack(), G.state === 'play' && G.level ? zoneByIdx(G.zoneIdx).key : null,
     G.state === 'play' && !G.spectate && !G.watching && G.air < 0.25 ? 1 - G.air / 0.25 : 0);
   if (G.state === 'play') updateHud();
+  if (G.state === 'play' && !wasPlay) dropMenuToasts();
+  wasPlay = G.state === 'play';
   const basic = (G.state === 'play' || G.state === 'paused') && !G.spectate && G.basic > 0;
   if (basic !== wasBasic) document.body.classList.toggle('basic', (wasBasic = basic));
   const flip = G.state === 'play' && !G.spectate && G.fx.flip > 0;

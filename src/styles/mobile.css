@@ -9,7 +9,7 @@
   .roster { scale: 0.68; transform-origin: left center; left: 8px; }
   #duelHud[data-mode="sea"] .roster { top: 60px; left: auto; right: 8px; transform-origin: top right; }
   #chat { scale: 0.72; transform-origin: top right; right: 8px; width: 300px; }
-  .feed { scale: 0.75; transform-origin: top center; top: 6px; }
+  .feed { scale: 0.75; transform-origin: top center; top: 62px; }
   .spectate { font-size: 14px; padding: 7px 16px; max-width: 80vw; }
   .trolls { scale: 0.72; transform-origin: bottom center; bottom: calc(var(--sb) + 4px); }
   .ability-btn { scale: 0.78; transform-origin: bottom right; right: 8px; bottom: calc(var(--sb) + 6px); }
@@ -19,7 +19,8 @@
   #toasts { scale: 0.72; transform-origin: bottom right; right: 8px; }
   #narrator { scale: 0.6; transform-origin: bottom left; left: 4px; }
   #deadBar { scale: 0.8; transform-origin: bottom center; bottom: calc(var(--sb) + 6px); }
-  #edgeMarks { scale: 0.8; transform-origin: top left; }
+  #edgeMarks { top: 30px; }
+  .edge-mark { scale: 0.8; transform-origin: 0 0; }
   #countdown { scale: 0.7; }
 
   .overlay { padding: 8px; }
@@ -36,7 +37,11 @@
   .menu-card .howto { grid-area: howto; align-self: start; }
   .menu-card .menu-foot { grid-area: foot; }
   body:has(.overlay:not(.hidden)) #narrator { display: none; }
-  body.touch #hud ~ #toasts { bottom: calc(var(--sb) + 112px); }
+  body.touch:has(#hud:not(.hidden)) #toasts { bottom: calc(var(--sb) + 112px); }
+  body:has(.overlay:not(.hidden) .win) #toasts { visibility: hidden; }
+  body.touch:has(#hud:not(.hidden)) #narrator { bottom: calc(var(--sb) + 58px); }
+  body.touch .icon-btn { scale: none; width: 44px; height: 44px; }
+  body.touch #pauseBtn { right: 58px; }
   .menu-card h1 { font-size: 42px; }
   .menu-card .edition { font-size: 11px; }
   .menu-card .menu-label { margin: 0 0 4px; }
@@ -57,7 +62,29 @@
   .dp.big { width: 52px; height: 52px; }
   .msn-me { gap: 10px; }
   .msn-modes { margin: 8px 0; }
-  #msn .win { width: min(720px, 100%); }
+  #msn .win { width: min(720px, 100%); max-height: calc(100dvh - 16px); }
+  .win-actions { margin: 10px -12px 0; padding: 6px 12px; }
+  .msn[data-view="room"] section[data-view="room"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  #msn section[data-view="room"] > * { grid-column: 1 / -1; }
+  #msn section[data-view="room"] > .msn-send,
+  #msn section[data-view="room"] > .win-actions {
+    grid-column: auto; position: sticky; bottom: 0; z-index: 1; align-items: center;
+    margin-top: 8px; background: #f0f0f0; border-top: 1px solid #dfdfdf;
+  }
+  #msn .msn-send { margin-left: -14px; padding: 6px 0 6px 14px; }
+  #msn section > .win-actions { margin: 8px -14px 0 0; padding: 6px 14px 6px 8px; flex-wrap: nowrap; }
+  #msn .msn-room { gap: 6px; }
+  #msn .msn-modes { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+  #msn .msn-mode { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 12px; border-radius: 999px; }
+  #msn .msn-mode b { font-size: 12.5px; white-space: nowrap; }
+  #msn .msn-mode .voters { min-height: 0; }
+  #msn .msn-contacts { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; margin: 8px 0; }
+  #msn .contact { padding: 4px 8px; }
+  #msn .contact .dp { width: 30px; height: 30px; border-radius: 7px; }
+  #msn .fish-pick.compact { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; padding: 7px 4px 6px; margin: 0; scrollbar-width: thin; }
+  #msn .fish-pick.compact .fish-card { flex: 0 0 78px; }
+  #wallWin .win { max-height: calc(100dvh - 16px); }
+  #wallWin .wall-grid { max-height: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
   .msn-paths { gap: 6px; margin-top: 8px; }
   .msn-path { padding: 8px 10px; }
   .win-title { min-height: 26px; }

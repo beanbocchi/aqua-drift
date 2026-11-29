@@ -129,7 +129,6 @@
   border: 1px solid #e3e9ef;
   border-radius: 6px;
   background: #f7f9fb;
-  opacity: 0.7;
 }
 .ach-row.got { opacity: 1; background: linear-gradient(#fffdf2, #fff4cc); border-color: #f0d68a; }
 .ach-orb {
@@ -208,7 +207,10 @@ body.snapping::after { content: ''; position: fixed; inset: 0; background: #fff;
 .ctx [data-c=gadgets].on::before { content: '✓'; position: absolute; right: 8px; color: #1e3287; }
 .ctx hr { border: 0; border-top: 1px solid #e0e0e0; border-bottom: 1px solid #fff; margin: 3px 2px 3px 30px; }
 #wallWin { z-index: 40; }
-#wallWin .win-body { display: grid; gap: 8px; }
+#wallWin .win-body { display: grid; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#wallWin .win { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
+#wallWin .win-title { flex: none; }
+#wallWin .win-actions { position: sticky; bottom: 0; z-index: 1; }
 .wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 10px; margin: 4px 0; max-height: 58vh; overflow-y: auto; padding: 2px; }
 .wall { all: unset; display: grid; gap: 4px; justify-items: center; padding: 5px; border: 1px solid transparent; border-radius: 3px; font-size: 12px; color: #1e3287; cursor: pointer; text-align: center; }
 .wall:hover { background: #e5f3fb; border-color: #bce4f9; }
@@ -243,6 +245,8 @@ body.nogadgets #sidebar { display: none; }
 .ach-reward { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11px; color: #6a4d00; }
 .ach-reward::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 18%, transparent 40%), var(--sw); border: 1px solid rgba(0, 60, 110, 0.35); }
 .ach-row:not(.got) .ach-reward { color: #4a6278; }
+.ach-row:not(.got) .ach-name { color: #34485e; }
+.ach-row:not(.got) .ach-desc { color: #4a6278; }
 
 /* High scores (Win7 game statistics) */
 #hsWin { z-index: 40; }
@@ -470,7 +474,7 @@ body.fxflip:not(.flip3d) #game { transform: perspective(1400px) rotateY(-14deg) 
 #ieRetry { margin-top: 6px; justify-self: start; }
 #ieRetry.hidden { display: none; }
 @media (max-width: 560px) { .site-cols { grid-template-columns: 1fr; } }
-.ach-date { font-size: 11px; color: #6f8aa3; margin-top: 1px; }
+.ach-date { font-size: 11px; color: #56708a; margin-top: 1px; }
 
 #tmWin { z-index: 45; }
 .win.tm { width: min(460px, 100%); }
@@ -487,3 +491,7 @@ body.fxflip:not(.flip3d) #game { transform: perspective(1400px) rotateY(-14deg) 
 .tm-msg { min-height: 1.45em; margin: 6px 0 0 !important; color: #1e3287; }
 .tm-status { padding: 3px 10px; font-size: 11.5px; color: #333; background: #f0f0f0; border-top: 1px solid #d5d5d5; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 body.noexplorer #hud, body.noexplorer #desktop, body.noexplorer #duelHud { visibility: hidden; }
+body.touch .link-btn, body.touch .win-btn { min-height: 44px; }
+body.touch .howto .link-btn { min-height: 0; }
+body.touch .win-title { height: 34px; }
+body.touch .win-x { width: 48px; height: 32px; }

@@ -23,6 +23,8 @@ export async function initStage(canvas) {
     background: 0x0a6aa8,
     autoStart: false,
     sharedTicker: false,
+    // Zone scenes wait hidden for minutes; the default 1 min GC would drop their geometry and rebuild it on the zone change.
+    gcMaxUnusedTime: 15 * 60e3,
   });
   app.ticker.stop();
   app.stage.addChild(layers.backdrop, layers.ambient, layers.world, layers.hud);

@@ -355,11 +355,14 @@ function syncControls(playing) {
   const items = document.body.classList.contains('touch') ? CONTROLS.touch : CONTROLS.key;
   const w = art.controlsWidth(items);
   controls.texture = baked(`controls:${items.length}:${Math.round(w)}`, w, 38, (g) => art.controlsCard(g, items, w));
-  controls.position.set(V.VW / 2, PADDLE_Y - 150);
+  // Just above the launch hint, clear of the fish waiting on the thumb.
+  controls.position.set(V.VW / 2, VH * 0.55 - 48);
   controls.alpha = Math.min(1, left / 0.6);
 }
 
 function syncHint(playing) {
+  // The Windows side of Fish vs Windows has no fish to steer.
+  if (document.body.dataset.role === 'win') playing = false;
   syncControls(playing);
   const f0 = G.fishes[0];
   hint.visible = playing && G.state === 'play' && f0 && !f0.launched;

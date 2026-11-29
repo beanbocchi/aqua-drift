@@ -107,7 +107,6 @@
 .msn-send { display: flex; gap: 8px; margin-top: 8px; }
 .msn-send input { flex: 1; min-width: 0; }
 
-body.online:not(.sea) #pauseBtn { display: none; }
 #duelHud { position: absolute; inset: 0; pointer-events: none; }
 #duelHud.hidden { display: none; }
 .trolls {
@@ -324,3 +323,7 @@ body[data-role="win"] #swimBtn { display: none; }
 .msn-ready { min-width: 96px; font-weight: 700; }
 .msn-ready[hidden] { display: none; }
 .msn-ready[aria-pressed="true"] { color: #fff; border-color: #2a7a2a; background: linear-gradient(#a8ea8e, #4cb23a 48%, #2f9a22 52%, #63c94e); text-shadow: 0 1px 1px rgba(0, 60, 0, 0.6); }
+#msn .win { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
+#msn .win-title { flex: none; }
+#msn .win-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#msn section > .win-actions { position: sticky; bottom: 0; z-index: 1; }

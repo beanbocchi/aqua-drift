@@ -15,7 +15,8 @@ export function bindInput(h) {
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return;
     const k = e.key.toLowerCase();
-    if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k) || (k === 'tab' && G.state === 'crashed')) e.preventDefault();
+    const onControl = G.state !== 'play' && !!e.target.closest?.('button, a, select, textarea') && e.target.matches(':focus-visible');
+    if ((k === ' ' && !onControl) || (k.startsWith('arrow') && !e.target.closest?.('select, textarea'))) e.preventDefault();
     G.keys.add(k);
     if (e.repeat) return;
     if (G.state === 'play' && k === ' ') { if (G.fishes[0]?.launched) h.ability(); else h.stroke(); return; }
@@ -31,9 +32,9 @@ export function bindInput(h) {
         else if ((k === 'arrowleft' || k === 'arrowright') && !e.target.closest?.('input, select, .win')) h.cycleFish(k === 'arrowleft' ? -1 : 1);
         break;
       case 'crashed':
-        if (k === 'enter' || k === ' ') h.restart();
+        if (k === 'enter' || k === ' ') { if (!onControl) { e.preventDefault(); h.restart(); } }
         else if (k === 'r') h.restore();
-        else if (k === 'tab') h.watch();
+        else if (k === 'n') h.watch();
         else if (k === 's') h.snip();
         else if (k === 'escape') h.toMenu();
         break;

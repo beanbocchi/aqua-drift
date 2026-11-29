@@ -194,4 +194,4 @@ export function sweighted(pool) {
 }
 
 /** Late-bound callbacks so game logic never imports the flow/UI layer. */
-export const hooks = { crash() {}, bossHit() {}, brick() {}, netUi() {}, watchCam: () => null, watchNext: () => null, seaSwim() {}, seaDied() {}, netPause() {}, uac() {}, restorePt() {}, slotDown() {}, airFly() {}, zone() {}, playSea: null };
+export const hooks = { crash() {}, bossHit() {}, brick() {}, netUi() {}, watchCam: () => null, watchNext: () => null, seaSwim() {}, seaDied() {}, netPause() {}, uac() {}, restorePt() {}, slotDown() {}, airFly() {}, zone() {}, askLeave() {}, playSea: null };

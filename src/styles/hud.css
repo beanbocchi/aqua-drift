@@ -42,7 +42,7 @@
 .meter-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .meter-head .label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meter-head .dist { flex: none; }
-.dist { white-space: nowrap; font-weight: 800; font-size: 14px; color: #fff; text-shadow: 0 1px 0 rgba(0, 70, 130, 0.6); font-variant-numeric: tabular-nums; }
+.dist { white-space: nowrap; font-weight: 800; font-size: 14px; color: var(--ink); text-shadow: 0 0 4px rgba(255, 255, 255, 0.85); font-variant-numeric: tabular-nums; }
 
 .bar {
   height: 12px;
@@ -121,7 +121,7 @@
     touch-action: none;
   }
   .swim-btn.on { box-shadow: 0 0 24px rgba(0, 220, 255, 0.9), inset 0 1px 0 #fff; }
-  #toasts { bottom: calc(var(--sb) + 96px); }
+  body:has(#hud:not(.hidden)) #toasts { bottom: calc(var(--sb) + 96px); }
 }
 
 @media (max-width: 700px) {
@@ -202,7 +202,7 @@
 .ability-btn.active { box-shadow: 0 0 0 3px #fff2a0, 0 0 26px rgba(255, 220, 90, 0.95); }
 @keyframes ab-ready { 50% { opacity: 1; } }
 body.online #toasts { bottom: calc(var(--sb) + 150px); }
-#hud.launched ~ #toasts { bottom: calc(var(--sb) + 80px); }
+#hud.launched:not(.hidden) ~ #toasts { bottom: calc(var(--sb) + 80px); }
 
 #deadBar {
   position: fixed; left: 50%; bottom: calc(var(--sb) + 14px); transform: translateX(-50%);
@@ -383,7 +383,7 @@ body.basic #hud .glass::after { display: none; }
 
 /* Space is dark: light ink on the HUD glass so labels stay readable */
 body[data-zone="orbit"]:not(.basic) #hud { --ink: #eaf7ff; --ink-soft: #b9e4ff; }
-body[data-zone="orbit"]:not(.basic) #hud .label, body[data-zone="orbit"]:not(.basic) #hud .icon-btn, body[data-zone="orbit"]:not(.basic) #hud .ability-btn { text-shadow: 0 1px 2px rgba(0, 20, 50, 0.85); }
+body[data-zone="orbit"]:not(.basic) #hud .label, body[data-zone="orbit"]:not(.basic) #hud .dist, body[data-zone="orbit"]:not(.basic) #hud .icon-btn, body[data-zone="orbit"]:not(.basic) #hud .ability-btn { text-shadow: 0 1px 2px rgba(0, 20, 50, 0.85); }
 body[data-zone="orbit"]:not(.basic) #hud .glass { background: linear-gradient(180deg, rgba(150, 200, 255, 0.42) 0%, rgba(60, 110, 180, 0.32) 49%, rgba(20, 50, 100, 0.34) 50%, rgba(50, 100, 170, 0.42) 100%); }
 body[data-zone="orbit"]:not(.basic):has(#hud:not(.hidden)) #toasts .toast.glass { --ink: #eaf7ff; --ink-soft: #b9e4ff; color: var(--ink); text-shadow: 0 1px 2px rgba(0, 20, 50, 0.85); background: linear-gradient(180deg, rgba(150, 200, 255, 0.42) 0%, rgba(60, 110, 180, 0.32) 49%, rgba(20, 50, 100, 0.34) 50%, rgba(50, 100, 170, 0.42) 100%); }
 #toasts .toast.clicky { pointer-events: auto; cursor: pointer; }
