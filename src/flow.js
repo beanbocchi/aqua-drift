@@ -7,7 +7,7 @@ import { resetRun, dropsIn } from './game.js';
 import { showDeadBar, hideDeadBar } from './deadbar.js';
 import { netCrash } from './netsim.js';
 import { zoneByIdx } from './level.js';
-import { addText, buzz } from './effects.js';
+import { addText, buzz, popBubble } from './effects.js';
 import { sfx, initAudio, isMuted, setMuted } from './audio.js';
 import { stats, saveStats, unlock } from './achievements.js';
 import { say, hush } from './narrator.js';
@@ -95,6 +95,8 @@ export function stopNetRun() {
 }
 
 export function crash(reason) {
+  const f = G.fishes[0];
+  if (reason === 'air' && f && !G.replay) { popBubble(f.x, f.y, f.r * (f.scale || 1)); sfx.pop(); }
   if (dropsIn()) { rest(reason); return; }
   if (G.mode !== 'solo') {
     netCrash();

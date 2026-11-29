@@ -5,3 +5,4 @@ export const updateEffects = () => {};
 export const splash = () => {};
 export const glassBurst = () => {};
 export const buzz = () => {};
+export const popBubble = () => {};

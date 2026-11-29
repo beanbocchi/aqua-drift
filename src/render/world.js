@@ -411,7 +411,7 @@ function syncParticles() {
       s = particles.next(tex.ring());
       s.tint = 0xffffff; s.rotation = 0;
       const k = Math.max(0, p.life) / p.max;
-      s.scale.set(p.size * (0.3 + k * 1.4) / 32, p.size * (0.3 + k * 1.4) / 32 * 0.32);
+      s.scale.set(p.size * (0.3 + k * 1.4) / 32, p.size * (0.3 + k * 1.4) / 32 * (p.flat || 0.32));
       s.position.set(p.x, p.y);
       s.alpha = p.life < 0 ? 0 : (1 - k) * 0.85;
       continue;

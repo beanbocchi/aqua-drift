@@ -46,6 +46,19 @@ export function splash(x, y) {
   }
 }
 
+/** The fish's bubble popping: a ring, flung droplets and a few soap-film shards. */
+export function popBubble(x, y, r) {
+  if (G.replay) return;
+  G.particles.push({ x, y, vx: 0, vy: 0, life: 0, max: 0.4, size: r * 1.7, kind: 'ring', rot: 0, vr: 0, color: '#ffffff', flat: 1 });
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * TAU + rand(-0.15, 0.15), s = rand(160, 340);
+    G.particles.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, life: 0, max: rand(0.35, 0.65), size: rand(2.5, 5), kind: 'drop', rot: 0, vr: 0, color: ['#ffffff', '#c9f3ff', '#8fe0ff'][i % 3] });
+  }
+  for (let i = 0; i < 4; i++) {
+    G.particles.push({ x: x + rand(-r, r) * 0.6, y: y + rand(-r, r) * 0.6, vx: rand(-60, 60), vy: rand(-120, -40), life: 0, max: rand(0.9, 1.4), size: rand(6, 11), kind: 'rainbow', rot: 0, vr: 0, color: '#ffffff' });
+  }
+}
+
 /** World-space text by default; `screen` text is fixed to the viewport. */
 export function addText(x, y, txt, color = '#ffffff', size = 24, screen = false) {
   if (G.replay) return;
