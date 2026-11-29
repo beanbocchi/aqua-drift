@@ -188,6 +188,7 @@ export const LINES = {
   orbs: ['all five orbs. i feel like a windows sidebar gadget'],
   overclock: ['overclocked! my fans are spinning and i do not even have fans', 'four gigahertz of pure fish'],
   prism: ['a rainbow brick! taste the spectrum'],
+  marquee: ['ah yes, the drag-select. very productive', 'selecting icons for no reason, the true 2007 experience'],
   rain: ['oh, rain on the glass. this is my favourite wallpaper', 'spring shower! the air smells like a screensaver'],
   winupd: ['configuring updates, do not turn off your fish. i would never', 'not the update screen, not now'],
   cleanup: ['disk cleanup is deleting the temporary internet files, and the bricks, apparently', 'ah yes, the sweet sound of a freshly cleaned hard drive'],

@@ -274,7 +274,11 @@ function bindMarquee(box, select) {
       b.classList.toggle('sel', r.right > x && r.left < x + w && r.bottom > y && r.top < y + h);
     }
   });
-  const end = () => { start = null; rect.classList.add('hidden'); };
+  const end = () => {
+    if (start?.on && box.querySelectorAll('.dicon.sel').length >= 3) say('marquee', { cooldown: 120000 });
+    start = null;
+    rect.classList.add('hidden');
+  };
   window.addEventListener('pointerup', end);
   window.addEventListener('blur', end);
 }
