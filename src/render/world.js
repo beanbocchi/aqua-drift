@@ -264,7 +264,7 @@ const bosses = new Binder(obstacles, (o) => {
   const hp = new Graphics();
   const upd = new Graphics();
   const updText = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '600', fontSize: 13, fill: '#1e395b' }, resolution: V.DPR * V.S });
-  updText.position.set(86, 108);
+  updText.position.set(86, BTN_Y - 42);
   updText.visible = false;
   const flash = new Graphics().roundRect(0, 0, BOSS_W, BOSS_H, 10).fill(0xffffff);
   const busy = new Container();
@@ -316,8 +316,8 @@ const bosses = new Binder(obstacles, (o) => {
       p.pct = pct;
       p.updText.text = `Installing update 246 of 247… ${pct}%`;
       const w = BOSS_W - 86 - 28;
-      p.upd.clear().roundRect(86, 128, w, 12, 3).fill({ color: 0x002244, alpha: 0.2 })
-        .roundRect(86, 128, Math.max(4, w * o.upd), 12, 3).fill(o.upd > 0.75 ? 0xff7a3c : 0x3fae1a);
+      p.upd.clear().roundRect(86, BTN_Y - 24, w, 12, 3).fill({ color: 0x002244, alpha: 0.2 })
+        .roundRect(86, BTN_Y - 24, Math.max(4, w * o.upd), 12, 3).fill(o.upd > 0.75 ? 0xff7a3c : 0x3fae1a);
     }
   } else if (p.pct !== -1) { p.pct = -1; p.upd.clear(); }
   if (p.shown !== o.hp) {

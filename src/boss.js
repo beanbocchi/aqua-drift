@@ -10,11 +10,11 @@ import { say } from './narrator.js';
 import { rand, TAU } from './util.js';
 import { bossGate } from '../shared/run.js';
 
-export const BOSS_W = 440, BOSS_H = 230, BTN_W = 112, BTN_H = 34;
+export const BOSS_W = 384, BOSS_H = 200, BTN_W = 112, BTN_H = 34, BTN_GAP = 10;
 const TOP = 140, ENTER = 1.2, LIFT = 36, KID_Y = TOP - LIFT + BOSS_H + 22;
 const PARRY = 0.2, PARRY_CD = 0.6, REF_SPEED = 640, KID_ID = 100000;
 
-export const btnX = (i) => (BOSS_W - 3 * BTN_W - 32) / 2 + i * (BTN_W + 16);
+export const btnX = (i) => (BOSS_W - 3 * BTN_W - 2 * BTN_GAP) / 2 + i * (BTN_W + BTN_GAP);
 export const BTN_Y = BOSS_H - BTN_H - 14;
 
 const coop = () => G.mode === 'coop';
@@ -122,7 +122,7 @@ function spawnKids(o, ph, uac) {
   if (style === 'uac') add(0, X + W / 2 - 170, KID_Y - 6, 340, 124, 1, { boss: o.kind });
   else if (style === 'bsod') {
     const n = ph === 1 ? 6 : 8, cols = 4, gap = 14, h = 24;
-    const w = Math.min(250, (W - 160) / cols - gap);
+    const w = Math.min(212, (W - 160) / cols - gap);
     for (let k = 0; k < n; k++) {
       const row = (k / cols) | 0, inRow = Math.min(cols, n - row * cols), c = k % cols;
       const x0 = X + (W - (inRow * w + (inRow - 1) * gap)) / 2;
@@ -131,7 +131,7 @@ function spawnKids(o, ph, uac) {
   } else {
     const tile = style === 'tile';
     const n = tile ? (ph === 1 ? 3 : 4) : (ph === 1 ? 2 : 3);
-    const w = tile ? 124 : 176, h = tile ? 70 : 84, dy = tile ? 12 : 0;
+    const w = tile ? 106 : 160, h = tile ? 60 : 84, dy = tile ? 12 : 0;
     for (let k = 0; k < n; k++) {
       const cx = X + W * (k + 1) / (n + 1);
       add(k, cx - w / 2, Math.min(SPAWN_FLOOR - h, KID_Y + (k % 2) * dy), w, h, 2, tile ? { sh: 1.6 + k * 0.8 } : { boss: o.kind });

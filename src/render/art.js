@@ -743,7 +743,7 @@ export function bossDialog(g, B, w, h, btn) {
   footer(g, c, c.y + c.h - (btn.y - 12));
   popupIcon(g, 'error', c.x + 38, c.y + 42, 21);
   g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillStyle = '#1e3287'; g.font = `400 18px ${FONT}`;
+  g.fillStyle = '#1e3287'; g.font = `400 17px ${FONT}`;
   g.fillText(B.lines[0], c.x + 78, c.y + 30, c.w - 92);
   g.fillStyle = '#1e395b'; g.font = `400 14.5px ${FONT}`;
   B.lines.slice(1).forEach((ln, i) => g.fillText(ln, c.x + 78, c.y + 56 + i * 22, c.w - 92));

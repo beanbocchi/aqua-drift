@@ -75,7 +75,7 @@ export async function startGame() {
     if (ok || G.state !== 'menu') return;
     toast('Working offline', 'The open sea is out of reach, so you are swimming alone.', 'bad', 4);
   }
-  G.mode = 'solo'; G.duelHold = 0; begin('Endless Run'); sfx.launch();
+  G.mode = 'solo'; G.duelHold = 0; setFixedWidth(SIM_W); begin('Endless Run'); sfx.launch();
 }
 
 export function restartRun() {
