@@ -6,3 +6,4 @@ export const splash = () => {};
 export const glassBurst = () => {};
 export const buzz = () => {};
 export const popBubble = () => {};
+export const hitStop = () => {};

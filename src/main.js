@@ -21,7 +21,7 @@ import { UPDATE } from './config.js';
 import { zoneByIdx } from './level.js';
 import { bindSession, updateSession, openMessenger, pendingRoomCode, netBeforeTick, netAfterTick, netWant, debugRoom, leaveSession } from './net/session.js';
 import { toast } from './toast.js';
-import { glassBurst } from './effects.js';
+import { glassBurst, takeHitStop } from './effects.js';
 import { bindScreensaver } from './screensaver.js';
 import { bindGadgets, bindDesktop } from './gadgets.js';
 import { bindDeadBar } from './deadbar.js';
@@ -35,6 +35,7 @@ import { bindMail } from './mail.js';
 import { bindWinFx } from './winfx.js';
 import { bindIE } from './iexplore.js';
 import { bindSystem } from './system.js';
+import { bindTaskMgr } from './taskmgr.js';
 import { bindGallery } from './gallery.js';
 import { bindSticky } from './sticky.js';
 import { bindHelp } from './help.js';
@@ -79,6 +80,7 @@ bindMail();
 bindWinFx();
 bindIE();
 bindSystem(openSettings);
+bindTaskMgr(togglePause);
 bindGallery();
 bindSticky(modalOpen);
 bindHelp(modalOpen);
@@ -168,6 +170,25 @@ function drawSmooth(a, dt) {
   if (f) { f.x = real.fx; f.y = real.fy; }
 }
 
+let titleAt = 0;
+/** The browser tab plays along: frozen, updating, gasping, or a boss that stopped working. */
+function tabTitle(now, pct) {
+  if (now - titleAt < 500) return;
+  titleAt = now;
+  const playing = G.state === 'play' && !G.spectate;
+  const t = !playing ? 'Aqua Drift'
+      : G.nr && G.nr.phase === 'frozen' ? 'fish.exe (Not Responding)'
+        : pct >= 0 ? `Configuring updates ${pct}% · Aqua Drift`
+          : G.boss && G.boss.B ? `${G.boss.B.title} has stopped working`
+            : G.air < 0.2 ? `${Math.round(G.air * 100)}% air · Aqua Drift` : 'Aqua Drift';
+  if (document.title !== t) document.title = t;
+}
+
+document.addEventListener('visibilitychange', () => {
+  titleAt = 0;
+  if (document.hidden && (G.state === 'play' || G.state === 'paused') && !G.spectate) document.title = 'Your fish is holding its breath…';
+});
+
 let wasBasic = false, wasFlip = false, wasOc = false, updPct = -1;
 const winUpd = document.getElementById('winUpd');
 function frame(now) {
@@ -184,7 +205,8 @@ function frame(now) {
     G.replay = false;
     acc = 0;
     alpha = Math.max(0, Math.min(1, want - G.tick));
-  } else if (G.state !== 'paused') {
+  } else if (G.state !== 'paused' && takeHitStop(raw)) alpha = acc / SIM_DT;
+  else if (G.state !== 'paused') {
     acc = Math.min(acc + raw, 0.25);
     while (acc >= SIM_DT) { acc -= SIM_DT; tick(); }
     alpha = acc / SIM_DT;
@@ -204,6 +226,7 @@ function frame(now) {
     if (pct >= 0) winUpd.querySelector('p').innerText = `Configuring updates: stage ${pct < 34 ? 1 : pct < 67 ? 2 : 3} of 3\n${pct}% complete\nDo not turn off your fish.`;
     updPct = pct;
   }
+  tabTitle(now, pct);
   updateAbilityButton();
   updateTips();
   updateSession(raw);

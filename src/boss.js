@@ -3,7 +3,7 @@ import { G, hooks, sr, srand, sweighted, breed, freshFx } from './state.js';
 import { V } from './view.js';
 import { addScore, addAir, destroyObs, spikes } from './scoring.js';
 import { spawnCapsule, spawnAir, zoneByIdx } from './level.js';
-import { burst, addText } from './effects.js';
+import { burst, addText, hitStop } from './effects.js';
 import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
 import { say } from './narrator.js';
@@ -85,7 +85,7 @@ function spawn() {
   const B = zone.boss;
   const o = {
     type: 'boss', kind: zone.key, B, x: G.camX + V.VW / 2 - BOSS_W / 2, y: -BOSS_H, w: BOSS_W, h: BOSS_H,
-    mov: null, flash: 0, hp, maxHp: hp, lvl: z, target: 1, t: 0, mt: 0, orbT: 2.5, ph: 0, mv: null, mvT: 3.5, hits: 0,
+    mov: null, flash: 0, hp, maxHp: hp, lvl: z, target: 1, t: 0, mt: 0, orbT: 2.5, ph: 0, mv: null, mvT: 3.5, hits: 0, clean: true,
   };
   G.level.obs.push(o);
   G.boss = o;
@@ -184,6 +184,7 @@ function forcedRestart() {
   G.fx = freshFx();
   G.air = Math.max(0.08, G.air - 0.25);
   G.nr = { phase: 'frozen', t: 0.6 };
+  if (G.boss) G.boss.clean = false;
   G.shake = Math.max(G.shake, 12);
   addText(V.VW / 2, 300, 'Restarting… 247 updates installed', '#ffd0a0', 30, true);
   sfx.error();
@@ -318,6 +319,7 @@ export function updateBoss(dt) {
       b.dead = true;
       if (spikes(b.x)) continue;
       G.nr = { phase: 'frozen', t: 0.55 };
+      o.clean = false;
       burst(b.x, PADDLE_Y, 14, ['#ffffff', '#ff8080'], 'spark');
       sfx.zap();
     } else if (b.y > VH + 40 || b.t > 9) b.dead = true;
@@ -401,9 +403,11 @@ function defeat(o) {
   const pts = addScore(1500);
   for (let k = 0; k < 8; k++) burst(o.x + rand(0, o.w), o.y + rand(0, o.h), 16, ['#ffffff', '#cfefff', '#8fd8ff', '#2a7bb0'], 'shard');
   addText(V.VW / 2, 230, `Problem solved! +${pts}`, '#d9ffb0', 40, true);
+  if (o.clean) { addText(V.VW / 2, 290, `No errors reported! +${addScore(300)}`, '#bff4ff', 28, true); unlock('clean'); }
   sfx.shatter(8);
   sfx.solved();
   G.shake = 18;
+  hitStop(0.14);
   spawnCapsule(o.x + o.w / 2, o.y + o.h, 1);
   unlock('boss');
   say('bossdown', { force: true });
@@ -523,6 +527,7 @@ const MOVE = {
         m.hit = 1;
         if (spikes(m.x)) return false;
         G.nr = { phase: 'frozen', t: 0.8 };
+        o.clean = false;
         addText(m.x - G.camX, PADDLE_Y - 60, 'Screen refreshed!', '#e6f6ff', 24, true);
         burst(m.x, PADDLE_Y, 18, ['#ffffff', '#bfe9ff'], 'spark');
         sfx.zap();

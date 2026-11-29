@@ -481,6 +481,18 @@
   </div>
 </div>
 
+<div id="tmWin" class="overlay hidden">
+  <div class="win tm" role="dialog" aria-labelledby="tmTitle">
+    <div class="win-title"><span id="tmTitle">Windows Task Manager</span><button class="win-x" id="tmClose" aria-label="Close">✕</button></div>
+    <div class="win-body">
+      <div class="tm-tabs" aria-hidden="true"><span>Applications</span><span class="on">Processes</span><span>Services</span><span>Performance</span><span>Networking</span></div>
+      <table class="tm-list"><thead><tr><th>Image Name</th><th>User Name</th><th>CPU</th><th>Memory (Private Working Set)</th></tr></thead><tbody></tbody></table>
+      <p class="tm-msg" id="tmMsg" aria-live="polite"></p>
+      <div class="win-actions"><button class="win-btn" id="tmEnd" disabled>End Process</button></div>
+    </div>
+    <div class="tm-status" id="tmStatus"></div>
+  </div>
+</div>
 <div id="sysWin" class="overlay hidden">
   <div class="win wide" role="dialog" aria-labelledby="sysTitle">
     <div class="win-title"><span id="sysTitle">System</span><button class="win-x" id="sysClose" aria-label="Close">✕</button></div>

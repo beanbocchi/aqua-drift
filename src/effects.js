@@ -16,6 +16,18 @@ export function burst(x, y, n, colors, kind) {
   }
 }
 
+let hold = 0;
+/** A few frames of freeze on a big impact. Solo only: shared worlds never hold their clock. */
+export function hitStop(s) {
+  if (G.replay || G.mode !== 'solo' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  hold = Math.max(hold, s);
+}
+export function takeHitStop(dt) {
+  if (hold <= 0) return false;
+  hold -= dt;
+  return true;
+}
+
 /** A short vibration on phones, only when the player is using touch. */
 export function buzz(ms) {
   if (settings.haptics) rumble(ms);

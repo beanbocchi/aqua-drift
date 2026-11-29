@@ -13,7 +13,7 @@ import { setMusicPaused } from './music.js';
 import { resetAirFly } from './airfly.js';
 import { deathNote } from './tips.js';
 import { stats, saveStats, unlock } from './achievements.js';
-import { say, hush, tipSay } from './narrator.js';
+import { say, hush, tipSay, silence } from './narrator.js';
 import {
   showOverlay, resetHud, refreshMenu, fillCrash, freshPauseLine, setSoundButtons,
   achievementsOpen, openAchievements, settingsOpen, openSettings,
@@ -28,6 +28,7 @@ import { binOpen, openBin } from './recycle.js';
 import { mailOpen, openMail } from './mail.js';
 import { ieOpen, openIE } from './iexplore.js';
 import { systemOpen, openSystem } from './system.js';
+import { taskMgrOpen, openTaskMgr } from './taskmgr.js';
 import { stickyOpen, openSticky } from './sticky.js';
 import { helpOpen, openHelp } from './help.js';
 import { noteOpen, openNote } from './notepad.js';
@@ -41,6 +42,7 @@ function begin(text, seed, zone = 0, map = 0) {
   initAudio();
   setMusicPaused(false);
   resetRun(seed, zone, map);
+  silence(false);
   G.dead = null;
   hideDeadBar();
   G.restores = 0;
@@ -275,9 +277,10 @@ export function toggleMute() {
 }
 
 /** Escape closes the achievements window first. Returns true if it handled the key. */
-export const modalOpen = () => calOpen() || noteOpen() || helpOpen() || stickyOpen() || galleryOpen() || systemOpen() || ieOpen() || binOpen() || mailOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
+export const modalOpen = () => taskMgrOpen() || calOpen() || noteOpen() || helpOpen() || stickyOpen() || galleryOpen() || systemOpen() || ieOpen() || binOpen() || mailOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
 
 export function closeDialogs() {
+  if (taskMgrOpen()) { openTaskMgr(false); return true; }
   if (calOpen()) { openCal(false); return true; }
   if (noteOpen()) { openNote(false); return true; }
   if (helpOpen()) { openHelp(false); return true; }

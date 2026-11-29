@@ -124,6 +124,8 @@ export const ACHIEVEMENTS = [
   { id: 'trick', name: 'Trick Shot', desc: 'Break 4 bricks before the bubble touches the scrollbar' },
   { id: 'pillar', name: 'Pressure Washer', desc: 'Let the current shatter a pillar' },
   { id: 'wall', name: 'People in Glass Houses', desc: 'Crack a pillar until it shatters' },
+  { id: 'taskmgr', name: 'End Process', desc: 'Find the Task Manager (Ctrl+Shift+Esc is taken, try typing it)' },
+  { id: 'clean', name: 'No Errors Reported', desc: 'Beat a boss without your scrollbar freezing once' },
   { id: 'butterfly', name: 'Butterfly Effect', desc: 'Catch 5 butterflies in one run' },
   { id: 'm1000', name: 'Defragmented', desc: 'Travel 1,000 m in one run' },
   { id: 'orbit', name: 'Glossy Orbit', desc: 'Reach the last zone' },
@@ -279,7 +281,7 @@ export const FISH = {
     name: 'Swordfish', role: 'Striker', r: 32, speed: 1.03, drain: 1, air: 1, score: 1, caps: 1, luck: 0, dmg: 2, nr: 1.6,
     pro: 'Double damage to glass and bosses', con: 'Small, fast bubble: hard to catch',
     passive: 'Pressure Point', passiveDesc: 'Bosses go Not Responding 60% sooner',
-    ab: 'dash', cost: 0.07, cd: 1.5, dur: 0.75, windup: 0.15, force: 4, abName: 'Dash', abDesc: 'Winds up, then rams glass. The push fades with every hit',
+    ab: 'dash', cost: 0.07, cd: 1.5, dur: 0.75, windup: 0.15, force: 5, abName: 'Dash', abDesc: 'Winds up, then rams glass. The push fades with every hit',
   },
   cherub: {
     name: 'Cherub', role: 'Breather', r: 33, speed: 1, drain: 1, air: 1.35, score: 0.86, caps: 1, luck: 0, angel: 0.3,

@@ -12,13 +12,17 @@ const queue = [];
 const lastSaid = {};
 let busy = false;
 let timer = 0;
+let quiet = false;
+
+/** Task Manager can end narrator.exe: quiet until the next run. */
+export function silence(on) { quiet = on; if (on) hush(); }
 
 /**
  * Say one random line of `key` (or every line in order with `all`).
  * Chatter is dropped while the buddy is already talking unless `force`.
  */
 export function say(key, { force = false, all = false, cooldown = 12000 } = {}) {
-  if (G.replay || !settings.narrator) return;
+  if (G.replay || !settings.narrator || quiet) return;
   const now = performance.now();
   if (!force && lastSaid[key] && now - lastSaid[key] < cooldown) return;
   if (!force && busy) return;
@@ -31,7 +35,7 @@ export function say(key, { force = false, all = false, cooldown = 12000 } = {}) 
 
 /** A how-to-play tip: one line plus a little picture of what to do. */
 export function tipSay(text, picKey, force = false) {
-  if (G.replay || !settings.narrator || (busy && !force)) return;
+  if (G.replay || !settings.narrator || quiet || (busy && !force)) return;
   if (force) { queue.length = 0; clearTimeout(timer); }
   queue.push({ text, pic: picKey });
   next();

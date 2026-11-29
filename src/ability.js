@@ -31,7 +31,7 @@ export function endDash() { if (dashK() > 0) { G.abOn = 0; G.dashF = 0; } }
 export function abilitySpeed() {
   if (G.abOn <= 0) return 1;
   const a = breed().ab;
-  if (a === 'dash') { const k = dashK(); return k === 0 ? 0.12 : 1 + 0.9 * k; }
+  if (a === 'dash') { const k = dashK(); return k === 0 ? 0.12 : 1 + 0.6 * k; }
   return a === 'hover' ? 0.28 : 1;
 }
 

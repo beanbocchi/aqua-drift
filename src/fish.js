@@ -8,7 +8,7 @@ import { destroyObs, addScore, addAir, crackPillar } from './scoring.js';
 import { hitBoss, hitUac } from './boss.js';
 import { hitDownload, hitScan, hitMonkey } from './web2.js';
 import { say } from './narrator.js';
-import { burst, addText, buzz } from './effects.js';
+import { burst, addText, buzz, hitStop } from './effects.js';
 import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
 import { clamp } from './util.js';
@@ -126,11 +126,21 @@ function hitRect(f, o) {
   }
 }
 
+let closeAt = -9;
+/** Caught on the very edge of the thumb: a little fanfare, nothing else. */
+function closeCall(x) {
+  if (G.replay || G.t - closeAt < 4) return;
+  closeAt = G.t;
+  addText(x, PADDLE_Y - 46, 'Close call!', '#fff2a0', 22);
+  sfx.ding();
+}
+
 /** A dash ram: deals what is left of the push and spends it. Returns true when the glass broke. */
 function smash(o, c, pw) {
   const dealt = Math.min(pw, o.hp ?? (G.mod.pillarHp || PILLAR_HP));
   G.dashF = Math.max(0, G.dashF - dealt);
   G.shake = Math.max(G.shake, 3 + dealt * 2);
+  hitStop(0.03 + dealt * 0.012);
   if (o.type === 'pillar') { crackPillar(o, c.cx, c.cy, c.oy, dealt); return !!o.dead; }
   o.hp -= dealt; o.flash = 1;
   if (o.hp <= 0) { destroyObs(o, c.oy, 'pierce'); return true; }
@@ -254,6 +264,7 @@ export function stepFish(f, dt) {
     f.y = Math.min(f.y, PADDLE_Y - f.r);
     f.sq = 1;
     G.paddle.glow = 1;
+    if (Math.abs(hit) > 0.93) closeCall(f.x);
     G.airHits = 0;
     sfx.paddle(hit, G.combo || 0);
     buzz(8);

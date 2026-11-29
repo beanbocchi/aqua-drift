@@ -122,9 +122,10 @@ export function updateCapsules(dt) {
     if (!got && !c.air) for (const f of G.fishes) if (Math.hypot(f.x - c.dx, f.y - c.y) < f.r + c.r) { got = true; break; }
     if (got && c.air) {
       c.dead = true;
+      const gasp = G.air < 0.08;
       addAir(AIR_DROP.value * breed().air * (c.gold ? 1.5 : 1), c.dx, PADDLE_Y - c.r);
       if (c.gold) addText(c.dx, PADDLE_Y - 40, `Golden bubble! +${addScore(150)}`, '#ffd76a', 26);
-      else addText(c.dx, PADDLE_Y - 40, '+Air', '#bff4ff', 24);
+      else addText(c.dx, PADDLE_Y - 40, gasp ? 'Last breath!' : '+Air', gasp ? '#fff2a0' : '#bff4ff', gasp ? 28 : 24);
       burst(c.dx, PADDLE_Y, 16, ['#ffffff', '#bff4ff', '#5fd8ff'], 'bubble');
       sfx.pearl();
       G.paddle.glow = 1;

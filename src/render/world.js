@@ -3,6 +3,7 @@ import { POWER, PILLAR_HP, VH, FISH_IMG, SKINS, ZONES, ZONE_LEN } from '../confi
 import { settings } from '../settings.js';
 import { G, breed } from '../state.js';
 import { dashPower } from '../ability.js';
+import { burst } from '../effects.js';
 import { V, viewTop } from '../view.js';
 import { offY, popupClose, zoneByIdx } from '../level.js';
 import { predictPath } from '../fish.js';
@@ -494,9 +495,39 @@ function makeFish(f) {
   const swirl = new Graphics();
   for (let i = 0; i < 2; i++) swirl.arc(0, 0, f.r + 7, i * Math.PI, i * Math.PI + 1.9).stroke({ width: 3, color: 0xffffff, alpha: 0.85, cap: 'round' });
   swirl.visible = false;
-  c.addChild(body, bubble, iri, iri2, ring, swirl, sayBg, say, emo);
-  c.parts = { body, flip, tilt, img, bubble, ring, swirl, iri, iri2, say, sayBg, emo };
+  const dizzy = new Graphics();
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3, x = Math.cos(a) * 20, y = Math.sin(a) * 6;
+    dizzy.star(x, y, 5, 5.5, 2.4).fill({ color: 0xfff2a0 }).stroke({ width: 1, color: 0xc08a00 });
+  }
+  dizzy.position.set(0, -f.r - 10);
+  dizzy.visible = false;
+  c.addChild(body, bubble, iri, iri2, ring, swirl, dizzy, sayBg, say, emo);
+  c.parts = { body, flip, tilt, img, bubble, ring, swirl, dizzy, iri, iri2, say, sayBg, emo };
+  c.mood = { hits: [], sq: 0, dizzy: 0, wiggle: 0, combo: 0, gasp: 0 };
   return c;
+}
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+/** Your fish reacts: shivers and gasps when air is low, wobbles while frozen, gets dizzy after a pinball streak, wiggles when the combo climbs. */
+function moodFish(c, f) {
+  const m = c.mood, p = c.parts, now = performance.now() / 1000;
+  if (f.sq > 0.95 && m.sq <= 0.95) { m.hits.push(now); if (m.hits.length > 6) m.hits.shift(); }
+  m.sq = f.sq;
+  if (m.hits.length >= 4 && now - m.hits[m.hits.length - 4] < 1.1) { m.dizzy = now + 1.3; m.hits.length = 0; }
+  const tier = Math.floor((G.combo || 0) / 5);
+  if (tier > m.combo) m.wiggle = now + 0.6;
+  m.combo = tier;
+  p.dizzy.visible = now < m.dizzy;
+  if (p.dizzy.visible) { p.dizzy.rotation = Math.sin(now * 3) * 0.25; p.dizzy.x = Math.sin(now * 9) * 4; }
+  if (calm.matches) return;
+  const low = G.state === 'play' && G.air < 0.15 ? 1 - G.air / 0.15 : 0;
+  if (low > 0) {
+    p.body.x += Math.sin(now * 70) * 1.6 * low;
+    if (now > m.gasp) { m.gasp = now + 0.8 - low * 0.4; burst(f.x + f.face * f.r * 0.5, f.y - 6, 2, ['#ffffff', '#cdefff'], 'bubble'); }
+  }
+  if (G.nr && G.nr.phase === 'frozen') p.tilt.rotation += Math.sin(now * 38) * 0.07;
+  if (now < m.wiggle) p.tilt.rotation += Math.sin(now * 32) * 0.18 * (m.wiggle - now) / 0.6;
 }
 
 function syncFish(c, f) {
@@ -510,6 +541,7 @@ function syncFish(c, f) {
   p.body.position.set(-f.vx * lag, -f.vy * lag + Math.sin(G.t * 5) * 1.2);
   p.flip.scale.x = f.face;
   p.tilt.rotation = f.tilt;
+  if (f === G.fishes[0] && !f.name) moodFish(c, f);
   if (p.img) {
     const fw = f.r * 1.95;
     p.img.height = fw * p.img.texture.height / p.img.texture.width;

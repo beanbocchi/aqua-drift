@@ -3,7 +3,7 @@ import { COMBO_TIME, PILLAR_HP, AIR_GAIN, AIR_DROP, RAINBOW, PADDLE_Y } from './
 import { G, sr, breed, hooks } from './state.js';
 import { V } from './view.js';
 import { spawnCapsule, spawnAir, offY } from './level.js';
-import { burst, addText, glassBurst } from './effects.js';
+import { burst, addText, glassBurst, hitStop } from './effects.js';
 import { sfx } from './audio.js';
 import { unlock, stats } from './achievements.js';
 import { say } from './narrator.js';
@@ -69,6 +69,7 @@ export function crackPillar(o, px, py, oy, dmg0 = 1) {
   sfx.crack(PILLAR_HP);
   sfx.shatter(7);
   G.shake = Math.max(G.shake, 12);
+  hitStop(0.06);
   unlock('wall');
   say('pillar', { cooldown: 25000 });
   spawnCapsule(px, py, 0.5);
