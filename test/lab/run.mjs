@@ -50,12 +50,17 @@ async function drones(srv, sc) {
   const rooms = await seat(srv, sc.players.length, sc.players, 'D');
   const ds = rooms.map((r, i) => drone(r, { stalls: sc.players[i].stalls || [] }));
   await startRound(rooms, sc.mode);
+  // A late joiner watches player 0: vin is the input stream a spectator replays, so its gaps are what watching looks like.
+  const net = sc.watcher || {};
+  const w = await join(srv.url, rooms[0].state.code, { name: 'Watcher', up: link(net), down: link(net) });
+  const wd = drone(w);
+  await wait(1000);
+  w.send('view', { id: rooms[0].sessionId });
   await wait(sc.secs * 1000);
-  ds.forEach((d) => d.stop());
-  rooms.forEach((r) => r.leave());
-  const g = stat();
-  for (const d of ds) for (const v of d.gaps.raw()) g.add(v);
-  return { vinGapP95: Math.round(g.sum().p95), vinGapMax: Math.round(g.sum().max) };
+  [...ds, wd].forEach((d) => d.stop());
+  [...rooms, w].forEach((r) => r.leave());
+  const g = wd.gaps.sum();
+  return { vinN: g.n, vinGapP95: Math.round(g.p95), vinGapMax: Math.round(g.max) };
 }
 
 async function load(srv, sc) {
@@ -105,8 +110,9 @@ async function spam(srv, sc) {
 }
 
 const RUN = { coop, drones, load, spam };
-// Each expect key: the row field it limits; every limit is a maximum.
-const checks = (row, exp) => Object.entries(exp).filter(([k, v]) => !(row[k] <= v)).map(([k, v]) => `${k} ${row[k]} > ${v}`);
+// Each expect key: the row field it limits; a number is a maximum, { min } a minimum.
+const checks = (row, exp) => Object.entries(exp).filter(([k, v]) => (v.min !== undefined ? !(row[k] >= v.min) : !(row[k] <= v)))
+  .map(([k, v]) => (v.min !== undefined ? `${k} ${row[k]} < ${v.min}` : `${k} ${row[k]} > ${v}`));
 
 // LAB_URL: run against a server that is already up (e.g. production); its /stats and CPU are not read.
 const remote = process.env.LAB_URL;

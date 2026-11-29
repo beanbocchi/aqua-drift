@@ -1,6 +1,6 @@
 // Lab scenarios, as data. Add one by appending to the list; `run.mjs <filter>` runs those whose name contains it.
 // net: per-player link, both directions (one-way ms). stalls: [[atSec, forSec]] the tab is hidden.
-// expect: limits on the result row (see run.mjs `checks`); a missing key is not checked.
+// expect: limits on the result row (see run.mjs `checks`): a number is a maximum, { min } a minimum; a missing key is not checked.
 // slow: runs only when the filter names it (e.g. `run.mjs soak`), not in the default pass.
 const clean = {};
 const home = { lag: 25, jitter: 15 };
@@ -16,8 +16,9 @@ export const scenarios = [
   // Four clients share one node process here, so their GC lands in each other's rollbacks: a looser rbP95.
   { name: 'coop4-mixed', kind: 'coop', secs: 30, players: [clean, home, far, mobile], expect: { ...coopOk, rbP95: 10, mateThumbP95: 90 } },
   { name: 'coop2-stall', kind: 'coop', secs: 25, players: [home, { ...home, stalls: [[8, 3]] }], expect: { desync: 0, resets: 0, rbP95: 6, ownJumpP95: 1 } },
-  { name: 'royale4', kind: 'drones', mode: 'royale', secs: 20, players: [home, home, mobile, far], expect: { loopP99: 30 } },
-  { name: 'sea6', kind: 'drones', mode: 'sea', secs: 20, players: [home, home, home, mobile, mobile, far], expect: { loopP99: 30 } },
+  // drones: a late joiner watches player 0 over `watcher`'s link; vinGap is how evenly the watched inputs arrive.
+  { name: 'royale4', kind: 'drones', mode: 'royale', secs: 20, players: [home, home, mobile, far], watcher: mobile, expect: { loopP99: 30, vinN: { min: 200 }, vinGapP95: 250 } },
+  { name: 'sea6', kind: 'drones', mode: 'sea', secs: 20, players: [home, home, home, mobile, mobile, far], expect: { loopP99: 30, vinN: { min: 200 }, vinGapP95: 250 } },
   { name: 'load-royale', kind: 'load', mode: 'royale', rooms: 12, per: 4, secs: 25, expect: { loopP99: 40, cpuPct: 90 } },
   { name: 'load-coop', kind: 'load', mode: 'coop', rooms: 12, per: 4, secs: 25, expect: { loopP99: 40, cpuPct: 90 } },
   // Abuse: one client floods a message at ~4000/s. The guards keep the server cool and pass almost nothing on.
