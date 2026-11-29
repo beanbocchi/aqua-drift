@@ -116,6 +116,7 @@
     <button type="button" class="dicon" data-d="music"><i>🎵</i><span>My Music</span></button>
     <button type="button" class="dicon" data-d="pics"><i>🖼️</i><span>Pictures</span></button>
     <button type="button" class="dicon" data-d="ie"><i>🌐</i><span>Internet</span></button>
+    <button type="button" class="dicon" data-d="mail"><i>📬</i><span>Windows Mail</span><b class="dbadge hidden"></b></button>
     <button type="button" class="dicon" data-d="fish"><i>🐠</i><span>Aqua Drift.exe</span></button>
   </nav>
   <aside id="sidebar" aria-hidden="true">
@@ -450,6 +451,20 @@
       </div>
     </div>
     <div class="bin-status"><span id="binCount"></span><button class="win-btn" id="binOk">Close</button></div>
+  </div>
+</div>
+
+<div id="mailWin" class="overlay hidden">
+  <div class="win wide mail" role="dialog" aria-labelledby="mailTitle">
+    <div class="win-title"><span id="mailTitle">Inbox - Windows Mail</span><button class="win-x" id="mailClose" aria-label="Close">✕</button></div>
+    <div class="bin-tools mail-tools"><button type="button" id="mailAll">Mark all as read</button><span id="mailCount"></span></div>
+    <div class="win-body mail-body">
+      <ul id="mailList" class="mail-list" role="listbox" aria-label="Messages"></ul>
+      <div class="mail-read">
+        <div id="mailHead" class="mail-head hidden"><b id="mailSubj"></b><span id="mailFrom"></span><small id="mailDate"></small></div>
+        <pre id="mailBody" class="mail-text"></pre>
+      </div>
+    </div>
   </div>
 </div>
 

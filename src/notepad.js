@@ -10,6 +10,7 @@ Version 2026-11-29f
   * Flip 3D troll: the game tilts for a few seconds
   * A glint of light sweeps across the glass bricks
   * Aurora screensaver, and rain on the menu on rainy days
+  * Windows Mail on the desktop. Check your inbox!
 
 Version 2026-11-29e
   * New capsule: Buddy Bubble signs in and circles your fish

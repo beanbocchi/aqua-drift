@@ -1,6 +1,6 @@
 import {
   VH, PADDLE_W, PADDLE_Y, ARROW_W, BASE_SPEED, MAX_SPEED_BONUS,
-  AIR_GAIN,
+  AIR_GAIN, RAINBOW,
   AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, ZONES,
 } from './config.js';
 import { G, primary, freshFx, freshInput, hooks, srand, breed } from './state.js';
@@ -387,7 +387,7 @@ function collectPickups(dt, f0) {
     if (G.fishes.some((f) => Math.hypot(p.x - f.x, py - f.y) < p.r + f.r)) {
       p.taken = true; G.score += 25; sfx.pearl(); addAir(AIR_GAIN.pearl);
       addText(p.x, py - 10, '+25', '#fff6b0', 20);
-      burst(p.x, py, 14, ['#ffffff', '#fff3a8', '#c9f3ff'], 'spark');
+      burst(p.x, py, 14, p.hue !== undefined ? ['#ffffff', RAINBOW[p.hue], RAINBOW[p.hue]] : ['#ffffff', '#fff3a8', '#c9f3ff'], 'spark');
     }
   }
   for (const bf of L.butterflies) {

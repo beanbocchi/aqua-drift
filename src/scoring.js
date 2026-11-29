@@ -1,5 +1,5 @@
 // Score, combo multiplier, and breaking obstacles.
-import { COMBO_TIME, PILLAR_HP, AIR_GAIN, AIR_DROP } from './config.js';
+import { COMBO_TIME, PILLAR_HP, AIR_GAIN, AIR_DROP, RAINBOW } from './config.js';
 import { G, sr, breed } from './state.js';
 import { V } from './view.js';
 import { spawnCapsule, spawnAir } from './level.js';
@@ -75,7 +75,7 @@ function prism(cx, cy) {
     G.level.pearls.push({ x: cx + Math.cos(a) * 78, y: cy + Math.sin(a) * 78, mov: null, taken: false, ph: i * 0.6, r: 13, hue: i });
   }
   addText(cx, cy - 34, 'Full spectrum!', '#fff7c2', 24);
-  burst(cx, cy, 24, ['#ff6b6b', '#ffb347', '#fff36b', '#7dff8a', '#6bd5ff', '#8d7bff', '#e07bff'], 'shard');
+  burst(cx, cy, 24, RAINBOW, 'shard');
   sfx.prism();
   unlock('prism');
 }

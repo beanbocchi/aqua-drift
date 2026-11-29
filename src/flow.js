@@ -23,6 +23,7 @@ import { galleryOpen, galleryBack, savePic } from './gallery.js';
 import { personalizeOpen, closePersonalize } from './personalize.js';
 import { scoresOpen, openScores } from './scores.js';
 import { binOpen, openBin } from './recycle.js';
+import { mailOpen, openMail } from './mail.js';
 import { ieOpen, openIE } from './iexplore.js';
 import { systemOpen, openSystem } from './system.js';
 import { stickyOpen, openSticky } from './sticky.js';
@@ -267,7 +268,7 @@ export function toggleMute() {
 }
 
 /** Escape closes the achievements window first. Returns true if it handled the key. */
-export const modalOpen = () => calOpen() || noteOpen() || helpOpen() || stickyOpen() || galleryOpen() || systemOpen() || ieOpen() || binOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
+export const modalOpen = () => calOpen() || noteOpen() || helpOpen() || stickyOpen() || galleryOpen() || systemOpen() || ieOpen() || binOpen() || mailOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
 
 export function closeDialogs() {
   if (calOpen()) { openCal(false); return true; }
@@ -278,6 +279,7 @@ export function closeDialogs() {
   if (systemOpen()) { openSystem(false); return true; }
   if (ieOpen()) { openIE(false); return true; }
   if (binOpen()) { openBin(false); return true; }
+  if (mailOpen()) { openMail(false); return true; }
   if (snipOpen()) { closeSnip(); return true; }
   if (personalizeOpen()) { closePersonalize(); return true; }
   if (scoresOpen()) { openScores(false); return true; }

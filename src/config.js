@@ -81,6 +81,8 @@ export const POPUPS = [
 ];
 
 /** Shown once to returning players after an update. */
+export const RAINBOW = ['#ff6b6b', '#ffb347', '#fff36b', '#7dff8a', '#6bd5ff', '#8d7bff', '#e07bff'];
+
 export const UPDATE = {
   v: '2026-11-29f',
   notes: 'New: rainbow prism bricks, spring showers on the glass, a Flip 3D troll and a Buddy Bubble capsule. Click here for the full list.',
@@ -122,6 +124,7 @@ export const ACHIEVEMENTS = [
   { id: 'solution', name: 'Checked Online', desc: 'Look for a solution online' },
   { id: 'crash10', name: 'Turn It Off and On Again', desc: 'Crash 10 times' },
   { id: 'basic', name: 'Back to Aero', desc: 'Survive the Basic color scheme' },
+  { id: 'inbox', name: 'Inbox Zero', desc: 'Read every message in Windows Mail' },
   { id: 'prism', name: 'Full Spectrum', desc: 'Break a rainbow prism brick' },
   { id: 'rain', name: 'Spring Shower', desc: 'Swim through a whole rain shower' },
   { id: 'pnp', name: 'Plug and Play', desc: 'Connect a game controller' },

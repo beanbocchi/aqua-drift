@@ -7,6 +7,7 @@ import { nowPlaying, musicLevels, setMusicPaused, stopCustom } from './music.js'
 import { ZONES } from './config.js';
 import { openBin } from './recycle.js';
 import { openIE } from './iexplore.js';
+import { openMail } from './mail.js';
 import { openSystem } from './system.js';
 import { openGallery, recentPics, galleryVer } from './gallery.js';
 import { say } from './narrator.js';
@@ -175,6 +176,7 @@ export function bindDesktop(h) {
     bin: () => openBin(true),
     music: () => document.getElementById('musicFile').click(),
     ie: () => openIE(true),
+    mail: () => openMail(true),
     pics: () => openGallery(true),
     fish: () => h.start(),
   };
