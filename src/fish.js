@@ -199,11 +199,22 @@ export function stepFish(f, dt) {
   for (const j of G.level.jumpers) hitJumper(f, j);
   screenWalls(f);
 
-  // scrollbar thumb (paddle)
+  // scrollbar thumb (paddle): a solid box. Landing on its top bounces with aim and cut;
+  // anything already level with it only gets knocked sideways, never lifted on top.
   const pw = G.paddle.w;
   const px = G.camX + G.paddle.x;
   const overPaddle = f.x >= px - f.r * 0.7 && f.x <= px + pw + f.r * 0.7;
-  if (f.vy > 0 && overPaddle && f.y + f.r >= PADDLE_Y && f.y + f.r <= PADDLE_Y + PADDLE_H + 16) {
+  const top = PADDLE_Y, bot = PADDLE_Y + PADDLE_H;
+  let nx = f.x - clamp(f.x, px, px + pw), ny = f.y - clamp(f.y, top, bot);
+  let d = Math.hypot(nx, ny), depth = f.r - d;
+  if (d === 0) {
+    const out = [[f.x - px, -1, 0], [px + pw - f.x, 1, 0], [bot - f.y, 0, 1]];
+    if (f.y - top <= 2) out.push([f.y - top, 0, -1]);
+    const [pen, ox, oy] = out.reduce((a, b) => (b[0] < a[0] ? b : a));
+    nx = ox; ny = oy; d = 1; depth = pen + f.r;
+  } else { nx /= d; ny /= d; }
+  const touching = depth > 0;
+  if (touching && ny < -0.7 && f.vy > 0) {
     const hit = clamp((f.x - (px + pw / 2)) / (pw / 2 + f.r * 0.4), -1, 1);
     const cut = clamp((G.paddle.v || 0) / PADDLE_KEY_SPEED, -1.2, 1.2);
     const a = clamp(hit + cut * CUT, -1.15, 1.15);
@@ -215,14 +226,25 @@ export function stepFish(f, dt) {
       burst(f.x, PADDLE_Y, 10, ['#ffffff', '#d6f6ff'], 'spark');
       if (B.cutAir) { addAir(B.cutAir); addText(f.x, PADDLE_Y - 36, 'Static +air', '#fff6a0', 18); }
     }
-    f.y = PADDLE_Y - f.r;
+    f.y = Math.min(f.y, PADDLE_Y - f.r);
     f.sq = 1;
     G.paddle.glow = 1;
     G.airHits = 0;
     sfx.paddle(hit, G.combo || 0);
     buzz(8);
     burst(f.x, PADDLE_Y, 6, ['#ffffff', '#bde6fd'], 'bubble');
-  } else if (G.fx.shield > 0 && f.vy > 0 && !overPaddle && f.y + f.r >= TRACK_Y - 6) {
+  } else if (touching && ny >= -0.7) {
+    f.x += nx * depth; f.y += ny * depth;
+    const rel = (f.vx - (G.paddle.v || 0)) * nx + f.vy * ny;
+    if (rel < 0) {
+      f.vx -= 2 * rel * nx; f.vy -= 2 * rel * ny;
+      normalizeSpeed(f);
+      f.spin = 0;
+      f.sq = 1;
+      sfx.wall();
+      burst(f.x - nx * f.r, f.y - ny * f.r, 6, ['#ffffff', '#bde6fd'], 'bubble');
+    }
+  } else if (!touching && G.fx.shield > 0 && f.vy > 0 && !overPaddle && f.y + f.r >= TRACK_Y - 6) {
     f.y = TRACK_Y - 6 - f.r;
     f.vy = -Math.abs(f.vy);
     normalizeSpeed(f);
