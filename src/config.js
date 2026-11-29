@@ -81,7 +81,7 @@ export const POPUPS = [
 /** Shown once to returning players after an update. */
 export const UPDATE = {
   v: '2026-11-29',
-  notes: 'New: Snipping Tool to share runs, bubble colors from achievements, a light gate at your best distance, and Personalize in Options.',
+  notes: 'New: Snipping Tool to share runs, bubble colors from achievements, a Now Playing gadget, a light gate at your best distance, and Personalize in Options.',
 };
 
 /** Bubble colors, unlocked by achievements. film: how strong the soap-film shimmer is. */
