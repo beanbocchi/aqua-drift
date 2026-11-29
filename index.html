@@ -311,6 +311,31 @@
   </div>
 </div>
 
+<div id="binWin" class="overlay hidden">
+  <div class="win wide bin" role="dialog" aria-labelledby="binTitle">
+    <div class="win-title"><span id="binTitle">Recycle Bin</span><button class="win-x" id="binClose" aria-label="Close">✕</button></div>
+    <div class="bin-addr"><span class="bin-nav">◀ ▶</span><span class="bin-crumb">🗑 › Recycle Bin</span></div>
+    <div class="bin-tools"><button type="button" id="binEmpty">Empty the Recycle Bin</button></div>
+    <div class="win-body bin-body">
+      <table class="bin-table">
+        <thead><tr><th>Name</th><th>Original Location</th><th>Size</th></tr></thead>
+        <tbody id="binRows"></tbody>
+      </table>
+      <p class="bin-none hidden" id="binNone">This folder is empty.</p>
+      <div class="bin-ask hidden" id="binAsk" role="alertdialog" aria-labelledby="binAskTitle">
+        <div class="win">
+          <div class="win-title"><span id="binAskTitle">Delete Multiple Items</span></div>
+          <div class="win-body">
+            <p class="bin-ask-row"><i>🗑️</i><span id="binAskText"></span></p>
+            <div class="win-actions"><button class="win-btn primary" id="binYes">Yes</button><button class="win-btn" id="binNo">No</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bin-status"><span id="binCount"></span><button class="win-btn" id="binOk">Close</button></div>
+  </div>
+</div>
+
 <div id="boot" class="overlay">
   <div class="glass card small boot-card">
     <div class="spinner" aria-hidden="true"></div>

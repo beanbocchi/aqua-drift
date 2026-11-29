@@ -21,6 +21,7 @@ import { toast } from './toast.js';
 import { snipOpen, closeSnip } from './snip.js';
 import { personalizeOpen, closePersonalize } from './personalize.js';
 import { scoresOpen, openScores } from './scores.js';
+import { binOpen, openBin } from './recycle.js';
 
 function begin(text, seed, zone = 0) {
   initAudio();
@@ -227,9 +228,10 @@ export function toggleMute() {
 }
 
 /** Escape closes the achievements window first. Returns true if it handled the key. */
-export const modalOpen = () => snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
+export const modalOpen = () => binOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
 
 export function closeDialogs() {
+  if (binOpen()) { openBin(false); return true; }
   if (snipOpen()) { closeSnip(); return true; }
   if (personalizeOpen()) { closePersonalize(); return true; }
   if (scoresOpen()) { openScores(false); return true; }

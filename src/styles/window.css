@@ -243,3 +243,28 @@ body.nogadgets #sidebar { display: none; }
 .hs-table td:nth-child(3), .hs-table td:nth-child(4), .hs-table th:nth-child(3), .hs-table th:nth-child(4) { text-align: right; }
 .hs-empty { text-align: center !important; color: #4a6278; padding: 18px 6px !important; font-style: italic; }
 .hs-mine { margin-top: 10px !important; color: #1e3287; font-weight: 600; }
+
+/* Recycle Bin explorer */
+#binWin { z-index: 40; }
+.bin { position: relative; }
+.bin-addr { display: flex; align-items: center; gap: 8px; padding: 2px 4px 6px; }
+.bin-nav { color: #2a5d8a; font-size: 11px; letter-spacing: 2px; }
+.bin-crumb { flex: 1; padding: 3px 8px; font-size: 12px; color: #000; background: rgba(255, 255, 255, 0.85); border: 1px solid #8ea4bb; border-radius: 2px; }
+.bin-tools { padding: 4px 8px; background: linear-gradient(#f5fafd, #dde9f4); border: 1px solid #a9bdd1; border-bottom: 0; border-radius: 3px 3px 0 0; }
+.bin-tools button { all: unset; font-size: 12px; color: #1e395b; padding: 3px 8px; border: 1px solid transparent; border-radius: 3px; cursor: pointer; }
+.bin-tools button:hover:not(:disabled) { border-color: #a8d8eb; background: linear-gradient(#f2f9fd, #e1f1fb); }
+.bin-tools button:disabled { color: #9aa8b5; cursor: default; }
+.bin .bin-body { border-radius: 0; min-height: 200px; position: relative; }
+.bin-table { width: 100%; border-collapse: collapse; font-size: 12px; color: #000; }
+.bin-table th { text-align: left; font-weight: 400; color: #4c607a; padding: 3px 6px; border-right: 1px solid #e5eaf0; border-bottom: 1px solid #e5eaf0; }
+.bin-table td { padding: 3px 6px; white-space: nowrap; }
+.bin-table td i { font-style: normal; margin-right: 6px; }
+.bin-table tbody tr { cursor: default; }
+.bin-table tbody tr:hover, .bin-table tbody tr:focus { background: #e5f3fb; outline: 1px solid #bce4f9; }
+.bin-table td:nth-child(3), .bin-table th:nth-child(3) { text-align: right; }
+.bin-none { text-align: center; color: #6d7f91; padding: 30px 0; }
+.bin-status { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 0; font-size: 12px; color: #1e395b; }
+.bin-ask { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(255, 255, 255, 0.35); }
+.bin-ask .win { width: min(360px, 92%); }
+.bin-ask-row { display: flex; gap: 12px; align-items: center; }
+.bin-ask-row i { font-size: 32px; font-style: normal; }

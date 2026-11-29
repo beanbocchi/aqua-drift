@@ -5,6 +5,7 @@ import { serverUrl } from './net/session.js';
 import { sfx } from './audio.js';
 import { nowPlaying, musicLevels, setMusicPaused, stopCustom } from './music.js';
 import { ZONES } from './config.js';
+import { openBin } from './recycle.js';
 import { say } from './narrator.js';
 
 const HEADLINES = [
@@ -130,7 +131,6 @@ async function loadTop(box) {
   } catch { /* offline */ }
 }
 
-const BIN_LINES = ['The Recycle Bin is full of old pop-up ads.', 'Emptying… 3,402 cookies deleted. They were delicious.', 'Restored: one (1) slightly used scrollbar.', 'You cannot recycle a fish. Please stop.'];
 const IE_LINES = ['Internet Explorer cannot display the webpage. Have you tried swimming?', 'Your homepage has been changed to AquaSearch Toolbar™.', 'Downloading 56k of pure gloss… 3 hours remaining.'];
 
 /** Desktop icons: click selects, double-click (or tap on a selected icon) opens, like a real desktop. */
@@ -138,7 +138,7 @@ export function bindDesktop(h) {
   const box = document.getElementById('desktop');
   const open = {
     pc: () => h.openSettings(true),
-    bin: () => h.toast('Recycle Bin', pick(BIN_LINES), 'info', 4),
+    bin: () => openBin(true),
     music: () => document.getElementById('musicFile').click(),
     ie: () => h.toast('Internet Explorer', pick(IE_LINES), 'bad', 4),
     fish: () => h.start(),

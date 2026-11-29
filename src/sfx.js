@@ -210,6 +210,10 @@ export const sfx = {
   }),
   shutter: wrap(() => { wash(0, { dur: 0.04, vol: 0.16, type: 'highpass', f0: 2500, wet: 0.05 }); wash(0.07, { dur: 0.05, vol: 0.12, type: 'bandpass', f0: 1800, q: 1.5, wet: 0.08 }); bloop(0.07, 900, 600, { vol: 0.04, dur: 0.04, wet: 0.05 }); }),
   pop: wrap(() => { bloop(0, 1400, 2600, { vol: 0.16, dur: 0.05, wet: 0.3 }); wash(0, { dur: 0.08, vol: 0.1, type: 'highpass', f0: 3500, wet: 0.3 }); bell(0.04, note(9), { vol: 0.04, dur: 0.4 }); }),
+  crumple: wrap(() => {
+    for (let i = 0; i < 7; i++) wash(i * 0.045 + Math.random() * 0.02, { dur: 0.05 + Math.random() * 0.05, vol: 0.09, type: 'bandpass', f0: 1800 + Math.random() * 2600, q: 1.4, wet: 0.15 });
+    wash(0.34, { dur: 0.25, vol: 0.06, type: 'lowpass', f0: 900, wet: 0.3 });
+  }),
   click: wrap(() => { wash(0, { dur: 0.025, vol: 0.09, type: 'bandpass', f0: 3200, q: 2.5, wet: 0.05 }); bloop(0.004, 1900, 1400, { vol: 0.03, dur: 0.03, wet: 0.05 }); }),
   hover: wrap(() => bloop(0, 2600, 3100, { vol: 0.012, dur: 0.035, wet: 0.2 })),
   ding: wrap(() => { bell(0, mtof(83), { vol: 0.08, dur: 0.6, idx: 0.8 }); bell(0.09, mtof(88), { vol: 0.07, dur: 0.8, idx: 0.8 }); }),
