@@ -170,6 +170,12 @@ export function renderAchievements() {
     row.innerHTML = '<div class="ach-orb"></div><div><div class="ach-name"></div><div class="ach-desc"></div></div>';
     row.querySelector('.ach-name').textContent = achieved[a.id] ? a.name : '???';
     row.querySelector('.ach-desc').textContent = a.desc;
+    if (typeof achieved[a.id] === 'number' && achieved[a.id] > 1e12) {
+      const d = document.createElement('div');
+      d.className = 'ach-date';
+      d.textContent = 'Unlocked ' + new Date(achieved[a.id]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      row.lastChild.appendChild(d);
+    }
     const skin = SKINS.find((k) => k.ach === a.id);
     if (skin) {
       const r = document.createElement('div');

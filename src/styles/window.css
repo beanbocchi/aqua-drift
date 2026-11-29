@@ -458,3 +458,4 @@ body.fxflip:not(.flip3d) #game { transform: perspective(1400px) rotateY(-14deg) 
 #ieRetry { margin-top: 6px; justify-self: start; }
 #ieRetry.hidden { display: none; }
 @media (max-width: 560px) { .site-cols { grid-template-columns: 1fr; } }
+.ach-date { font-size: 11px; color: #6f8aa3; margin-top: 1px; }
