@@ -16,6 +16,7 @@ const DESC = {
   tiny: 'Shrinks your scrollbar. Never trust FREE.',
   reverse: 'Swaps left and right for a few seconds.',
   toolbar: 'Covers the top of the screen with a toolbar.',
+  flip: 'Tilts the whole game in 3D for a few seconds.',
   p2p: 'Starts a very legit music download.',
 };
 

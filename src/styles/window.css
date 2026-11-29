@@ -411,3 +411,6 @@ body.snaphint::before { content: ''; position: fixed; inset: 8px; z-index: 41; p
   font: 13px/1.35 Consolas, "Lucida Console", "DejaVu Sans Mono", monospace; white-space: pre; overflow: auto;
 }
 .win.max #noteText { height: calc(100vh - 90px); }
+body.fxflip:not(.flip3d) { background: radial-gradient(ellipse at 30% 20%, #6fd6ff, #0a5aa0 55%, #062a5c); }
+body.fxflip:not(.flip3d) #game { transform: perspective(1400px) rotateY(-14deg) rotateX(5deg) scale(0.86); box-shadow: 0 30px 90px rgba(0, 20, 50, 0.6); }
+@media (prefers-reduced-motion: reduce) { body.fxflip:not(.flip3d) #game { transform: scale(0.94); } }

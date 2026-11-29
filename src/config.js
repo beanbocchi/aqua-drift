@@ -59,12 +59,13 @@ export const POWER = {
   tiny:    { label: 'FREE mp3 Player!!', msg: 'lol scammed', color: '#ff3b3b', dur: 9, troll: true },
   reverse: { label: 'cute_fish.exe', msg: 'Controls reversed lol', color: '#ff7a1a', dur: 4, troll: true },
   air:     { label: 'Air bubble', msg: '+Air', color: '#5fd8ff', dur: 0 },
+  flip:    { label: 'Flip 3D', msg: 'Windows Flip 3D!', color: '#4a7cff', dur: 6, troll: true },
   toolbar: { label: 'Fish Toolbar', msg: 'Fish Toolbar installed', color: '#ff7a1a', dur: 12, troll: true },
   p2p:     { label: 'free_song.mp3', msg: 'Downloading free_song.mp3…', color: '#3aa83a', dur: 0 },
 };
 export const CAPSULE_POOL = [
   ['multi', 3], ['wide', 3], ['slow', 2], ['shield', 2], ['magnet', 2], ['pierce', 2],
-  ['shake', 1.4], ['buddy', 1.6], ['tiny', 2.2], ['toolbar', 2], ['p2p', 1.6],
+  ['shake', 1.4], ['buddy', 1.6], ['tiny', 2.2], ['toolbar', 2], ['flip', 1.4], ['p2p', 1.6],
 ];
 
 export const POPUPS = [

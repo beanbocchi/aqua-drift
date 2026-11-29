@@ -97,6 +97,10 @@ export function applyPower(kind, x, y) {
       say('toolbar', { cooldown: 30000 });
       toast('Fish Toolbar 6.0 installed', 'Thank you for choosing Fish Toolbar! It uninstalls itself in 12 s.', 'bad');
       break;
+    case 'flip':
+      G.fx.flip = P.dur;
+      toast('Windows Flip 3D', 'Your fish is now in three dimensions. Mostly.', 'bad');
+      break;
     default: G.fx[kind] = P.dur;
   }
 }

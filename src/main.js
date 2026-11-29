@@ -161,7 +161,7 @@ function drawSmooth(a, dt) {
   if (f) { f.x = real.fx; f.y = real.fy; }
 }
 
-let wasBasic = false, updPct = -1;
+let wasBasic = false, wasFlip = false, updPct = -1;
 const winUpd = document.getElementById('winUpd');
 function frame(now) {
   const raw = (now - last) / 1000;
@@ -187,6 +187,8 @@ function frame(now) {
   if (G.state === 'play') updateHud();
   const basic = (G.state === 'play' || G.state === 'paused') && !G.spectate && G.basic > 0;
   if (basic !== wasBasic) document.body.classList.toggle('basic', (wasBasic = basic));
+  const flip = G.state === 'play' && !G.spectate && G.fx.flip > 0;
+  if (flip !== wasFlip) document.body.classList.toggle('fxflip', (wasFlip = flip));
   const pct = (G.state === 'play' || G.state === 'paused') && !G.spectate && G.winupd > 0 ? Math.min(100, Math.round((1 - G.winupd / WINUPD) * 100)) : -1;
   if (pct !== updPct) {
     winUpd.classList.toggle('hidden', pct < 0);
