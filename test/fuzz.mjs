@@ -154,7 +154,7 @@ function run(cfg) {
       }
     } catch (e) { flag('exception(step)', ctx, { tick: s.tick, err: String(e.stack).slice(0, 600) }); return; }
     const ms = performance.now() - a;
-    if (TR && s.tick >= TR[0] && s.tick <= TR[1]) console.log('T' + s.tick, 'cam', s.camX.toFixed(1), 'dead', w.dead, 'flush', JSON.stringify(s.flush), 'spares', s.spares, JSON.stringify((shared ? s.slots : [s]).map((q) => ({ spec: q.spectate, rT: q.respawnT, gone: q.gone, why: q.why, air: +q.air.toFixed(3), f: q.fishes.map((f) => [f.x - s.camX, f.y, f.vx, f.vy, f.launched, f.sink, f.scale].map((v) => typeof v === 'number' ? +v.toFixed(1) : v)) }))));
+    if (TR && s.tick >= TR[0] && s.tick <= TR[1]) console.log(s.boss ? "B" + JSON.stringify([s.boss.x - s.camX, s.boss.y, s.boss.w, s.boss.h, s.boss.lift, s.boss.vain]) : "", 'T' + s.tick, 'cam', s.camX.toFixed(1), 'dead', w.dead, 'flush', JSON.stringify(s.flush), 'spares', s.spares, JSON.stringify((shared ? s.slots : [s]).map((q) => ({ spec: q.spectate, rT: q.respawnT, gone: q.gone, why: q.why, air: +q.air.toFixed(3), f: q.fishes.map((f) => [f.x - s.camX, f.y, f.vx, f.vy, f.launched, f.sink, f.scale].map((v) => typeof v === 'number' ? +v.toFixed(1) : v)) }))));
     if (ms > st.maxMs) { st.maxMs = ms; st.maxMsTick = s.tick; }
     if (!fin(s.camX) || !fin(s.runDistance)) flag('camera NaN', ctx, { tick: s.tick });
     if (s.flood && !fin(s.flood.h)) flag('flood NaN', ctx, {});

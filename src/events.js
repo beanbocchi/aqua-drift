@@ -228,14 +228,17 @@ export function checkToilets() {
 function startFlush(toi, ty) {
   toi.taken = true;
   G.flush = { t: 0, x: toi.x, y: ty };
-  for (const f of allFish()) {
-    f.ph0 = Math.atan2(f.y - ty, f.x - toi.x);
-    f.flushR = Math.max(30, Math.hypot(f.x - toi.x, f.y - ty));
-  }
+  for (const f of allFish()) swirl(f);
   sfx.flush();
   addText(toi.x, ty - 70, 'FLUSH!', '#ffffff', 36);
   unlock('flush');
   say('flush', { cooldown: 20000 });
+}
+
+function swirl(f) {
+  const fl = G.flush;
+  f.ph0 = Math.atan2(f.y - fl.y, f.x - fl.x);
+  f.flushR = Math.max(30, Math.hypot(f.x - fl.x, f.y - fl.y));
 }
 
 export function updateFlush(dt) {
@@ -243,6 +246,7 @@ export function updateFlush(dt) {
   fl.t += dt;
   const k = clamp(fl.t / 1.0, 0, 1);
   for (const f of allFish()) {
+    if (f.flushR == null) swirl(f);
     const ang = f.ph0 + k * TAU * 2.5;
     const rad = (1 - k) * f.flushR;
     f.x = fl.x + Math.cos(ang) * rad;
@@ -272,6 +276,7 @@ function finishFlush() {
   allFish().forEach((f, i) => {
     f.x = nx + i * 6; f.y = ny - i * 10;
     f.scale = 1;
+    f.flushR = f.ph0 = undefined;
     const a = -0.5 - i * 0.25;
     f.vx = Math.cos(a) * f.speed; f.vy = Math.sin(a) * f.speed;
   });

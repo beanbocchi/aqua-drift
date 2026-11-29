@@ -60,6 +60,13 @@ function reflect(f, c) {
   if (vn < 0) { f.vx -= 2 * vn * c.nx; f.vy -= 2 * vn * c.ny; }
 }
 
+/** The boss's top is no shelf: a bubble landing on it heads off the nearer side instead of bouncing in place. */
+function offTop(f, o, c) {
+  if (o.type !== 'boss' || c.ny > -0.7) return;
+  const side = f.x < o.x + o.w / 2 ? -1 : 1, sp = Math.hypot(f.vx, f.vy), min = sp * 0.5;
+  if (f.vx * side < min) { f.vx = side * min; f.vy = -Math.sqrt(sp * sp - min * min); }
+}
+
 const PUSH = 160;
 /** Dialogs give a little when the bubble hits them. */
 function shove(o, c) {
@@ -88,6 +95,7 @@ function hitRect(f, o) {
   if (striking() && f === primary() && (breakable(o) || o.type === 'boss')) {
     strikeHit(f, o, c.cx, c.cy, c.oy);
     reflect(f, c);
+    offTop(f, o, c);
     normalizeSpeed(f);
     return;
   }
@@ -106,7 +114,7 @@ function hitRect(f, o) {
   f.sq = 1;
   endDash();
 
-  if (o.type === 'boss') { hitBoss(o, c); return; }
+  if (o.type === 'boss') { offTop(f, o, c); hitBoss(o, c); return; }
   if (o.kid === 'uac') { hitUac(o); return; }
   if (o.type === 'dl') { hitDownload(o, c); return; }
   if (o.type === 'monkey') { hitMonkey(o, c); return; }
