@@ -1,4 +1,4 @@
-// node test/lab/run.mjs [filter] — runs the lab scenarios against a fresh local server (PORT, default 6890) and prints one row each.
+// node test/lab/run.mjs [filter] — runs the lab scenarios against a fresh local server (PORT, default 6890), or LAB_URL, and prints one row each.
 // Exit code 1 when any row breaks its scenario's `expect`. JSON=1 prints the rows as JSON too.
 import { scenarios } from './scenarios.mjs';
 import { startServer, join, link, roomCode, startRound, coopClient, drone, wait, stat } from './lab.mjs';
@@ -108,18 +108,23 @@ const RUN = { coop, drones, load, spam };
 // Each expect key: the row field it limits; every limit is a maximum.
 const checks = (row, exp) => Object.entries(exp).filter(([k, v]) => !(row[k] <= v)).map(([k, v]) => `${k} ${row[k]} > ${v}`);
 
-const srv = await startServer({ port });
+// LAB_URL: run against a server that is already up (e.g. production); its /stats and CPU are not read.
+const remote = process.env.LAB_URL;
+const srv = remote
+  ? { url: remote, stats: async () => ({ loop: {}, counts: {}, mem: 0 }), cpu: () => 0, stop: async () => {}, log: () => '' }
+  : await startServer({ port });
 const rows = [];
 let failed = 0;
 try {
-  for (const sc of scenarios.filter((s) => s.name.includes(filter) && (!s.slow || filter))) {
+  // Remote runs never load or flood someone else's server.
+  for (const sc of scenarios.filter((s) => s.name.includes(filter) && (!s.slow || filter) && !(remote && (s.kind === 'load' || s.kind === 'spam')))) {
     const mem0 = (await srv.stats(true)).mem;
     const t0 = Date.now();
     let row;
     try {
       row = await RUN[sc.kind](srv, sc);
       const st = await srv.stats();
-      Object.assign(row, { loopP99: st.loop.p99, loopMax: st.loop.max, mem: st.mem, memGrowth: st.mem - mem0, ...st.counts });
+      if (!remote) Object.assign(row, { loopP99: st.loop.p99, loopMax: st.loop.max, mem: st.mem, memGrowth: st.mem - mem0, ...st.counts });
     } catch (e) { row = { error: String(e.message || e).slice(0, 120) }; }
     const bad = row.error ? [row.error] : checks(row, sc.expect || {});
     if (bad.length) failed++;
