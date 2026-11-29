@@ -72,7 +72,12 @@ function status(text, ok = false) {
   s.classList.toggle('ok', ok);
 }
 
-const setView = (v) => { win.dataset.view = v; };
+const setView = (v) => {
+  win.dataset.view = v;
+  // In a room the ✕ leaves it, so say so instead of a bare "Close".
+  const x = $('msnClose'), label = v === 'room' ? 'Leave room' : 'Close';
+  x.title = label; x.setAttribute('aria-label', label);
+};
 const online = () => G.mode !== 'solo';
 const rules = () => MODES[G.mode] || {};
 const myP = () => room && room.state.players.get(room.sessionId);
@@ -112,11 +117,11 @@ function renderDps() {
   setDp($('msnMyDp'), profile.avatar);
 }
 
-let counts = null, onlineRetry = 0;
+let counts = null, onlineRetry = 0, unreachable = false;
 async function pollOnline() {
   const url = serverUrl();
   if (!url || Date.now() < onlineRetry) return;
-  try { counts = await (await fetch(url + '/online', { cache: 'no-store' })).json(); } catch { counts = null; onlineRetry = Date.now() + 60000; }
+  try { counts = await (await fetch(url + '/online', { cache: 'no-store' })).json(); unreachable = false; } catch { counts = null; unreachable = true; onlineRetry = Date.now() + 60000; }
   showCounts();
 }
 
@@ -126,13 +131,14 @@ function showCounts() {
   line.classList.toggle('hidden', !counts);
   if (counts) line.textContent = counts.sea || mp ? `${counts.sea | 0} in the open sea · ${mp} in multiplayer` : 'Nobody online right now. Dive in first!';
   const n = $('msnOnline');
-  if (n) { n.textContent = counts ? (mp ? `${mp} online now` : 'Nobody here yet. Be the first!') : ''; n.classList.toggle('on', mp > 0); }
+  if (n) { n.textContent = counts ? (mp ? `${mp} online now` : 'Nobody here yet. Be the first!') : unreachable ? 'Can’t reach the server right now.' : ''; n.classList.toggle('on', mp > 0); }
 }
 
 export function openMessenger(code = '') {
   initAudio();
   if (room) { showRoom(); return; }
   setView('signin');
+  onlineRetry = 0;
   pollOnline();
   $('msnName').value = profile.name;
   $('msnCode').value = code;
@@ -1220,7 +1226,7 @@ function updateHudDom(dt) {
       : G.mode === 'fvw' ? 'Crashed · Windows got you. Cheer for the other fish!'
       : virus ? (touch ? `You're out (#${me.place}) · now you're a virus ☣ · tap a virus to infect` : `You're out (#${me.place}) · now you're a virus ☣ · press 1–5 to infect, T to switch`)
       : me.respawn > 0 ? `You crashed · restoring in ${Math.ceil(me.respawn)} s`
-        : 'Out of restores · close the error dialog to bring everyone back';
+        : 'Out of restores · your team brings you back by beating the error dialog or catching a Restore Point';
     if (spec.textContent !== txt) spec.textContent = txt;
   }
   if ((rosterT -= dt) <= 0) { rosterT = 0.2; renderRoster(s, me); }

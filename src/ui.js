@@ -13,7 +13,7 @@ import { V } from './view.js';
 import { comboMult } from './scoring.js';
 import { zoneAt } from './level.js';
 import { achieved, unlock, unlockedCount, onUnlock } from './achievements.js';
-import { pick } from './util.js';
+import { pick, store } from './util.js';
 import { toast } from './toast.js';
 
 const $ = (id) => document.getElementById(id);
@@ -239,10 +239,13 @@ export function runBoot(ready, done) {
   const bar = $('bootBar'), pct = $('bootPct'), line = $('bootLine');
   let p = 0, li = 0, isReady = false, finished = false;
   const t0 = performance.now();
+  // The joke plays in full once; a returning player only waits for the real loading.
+  const minMs = store.get('aquaDrift.booted', false) ? 600 : 2000;
   ready.then(() => { isReady = true; });
   const finish = () => {
     if (finished) return;
     finished = true;
+    store.set('aquaDrift.booted', true);
     clearInterval(iv);
     pct.textContent = '100%'; bar.style.width = '100%';
     line.textContent = 'jk lol';
@@ -255,7 +258,7 @@ export function runBoot(ready, done) {
     pct.textContent = Math.floor(p) + '%';
     const want = Math.min(BOOT_LINES.length - 1, Math.floor(el / 300));
     if (want !== li) { li = want; line.textContent = BOOT_LINES[li]; }
-    if (isReady && el > 2000) finish();
+    if (isReady && el > minMs) finish();
   }, 40);
   line.textContent = BOOT_LINES[0];
   const skip = () => { if (isReady) finish(); };

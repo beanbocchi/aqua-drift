@@ -39,7 +39,7 @@ function render() {
     const tr = tb.insertRow(), td = tr.insertCell();
     td.colSpan = 4;
     td.className = 'hs-empty';
-    td.textContent = !board ? 'Connecting to the open sea…' : board.error ? 'The open sea is offline right now.' : 'No scores yet. Be the first fish!';
+    td.textContent = !board ? 'Connecting to the open sea…' : board.error ? 'Can’t reach the leaderboard right now.' : 'No scores yet. Be the first fish!';
   } else {
     list.forEach((r, i) => {
       const tr = tb.insertRow();
