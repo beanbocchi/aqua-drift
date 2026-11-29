@@ -35,7 +35,7 @@ function play(kind, seed) {
         want = L.x + err;
         const reach = Math.abs(want - pc) / 1200;
         const miss = reach > L.t + 0.05 && L.t < 0.6;
-        if (s.abT <= 0 && miss && (B.ab === 'hover' || B.ab === 'halo')) inp.ab = 1;
+        if (s.abT <= 0 && s.air > 0.3 + B.cost && miss && (B.ab === 'hover' || B.ab === 'halo')) inp.ab = 1;
       } else {
         let best = null;
         if (s.air < 0.75) for (const c of s.level.capsules) {
@@ -45,15 +45,15 @@ function play(kind, seed) {
         }
         if (best) want = best.bx;
       }
-      if (s.abT <= 0 && B.ab === 'dash' && f.vy < 0) {
+      if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'dash' && f.vy < 0) {
         const ahead = s.level.obs.filter((o) => !o.dead && (o.type === 'brick' || o.type === 'popup') && Math.abs(o.x + o.w / 2 - f.x) < 260 && Math.abs(o.y + o.h / 2 - f.y) < 220).length;
         if (ahead >= 3) inp.ab = 1;
       }
-      if (s.abT <= 0 && B.ab === 'puff' && f.vy < 0) {
+      if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'puff' && f.vy < 0) {
         const near = s.level.obs.filter((o) => !o.dead && (o.type === 'brick' || o.type === 'popup') && Math.hypot(o.x + o.w / 2 - f.x, o.y + o.h / 2 - f.y) < 200).length;
         if (near >= 3) inp.ab = 1;
       }
-      if (s.abT <= 0 && B.ab === 'wish') inp.ab = 1;
+      if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'wish') inp.ab = 1;
       if (inp.ab) uses++;
     }
     inp.px = Math.round(want);

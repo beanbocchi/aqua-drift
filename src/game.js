@@ -8,7 +8,7 @@ import { updateAbility, abilitySpeed } from './ability.js';
 import { updateWeb2 } from './web2.js';
 import { V } from './view.js';
 import { buildLevel, extendLevel, offY, zoneByIdx, shuffleZones } from './level.js';
-import { newFish, stepFish, normalizeSpeed } from './fish.js';
+import { newFish, stepFish, normalizeSpeed, updatePush } from './fish.js';
 import { updateCapsules } from './powers.js';
 import {
   updateEvents, updateJumpers, updateNotResponding, updateFlood, floodSurface,
@@ -372,6 +372,7 @@ function updatePlay(dt) {
     }
   }
   updateCapsules(wdt);
+  updatePush(wdt);
   updateJumpers(wdt);
   updateWeb2();
 }

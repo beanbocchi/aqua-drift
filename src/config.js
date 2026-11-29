@@ -264,29 +264,31 @@ export const FISH = {
   electra: {
     name: 'Electra', role: 'All-rounder', r: 33, speed: 1, drain: 1, air: 1, score: 1, caps: 1, luck: 0,
     pro: 'No weak spots', con: 'No strong spots',
-    ab: 'hover', cd: 13, dur: 1.0, abName: 'Bubble Brake', abDesc: 'Your fish nearly stops for a second',
+    ab: 'hover', cost: 0.1, cd: 2.5, dur: 1.0, abName: 'Bubble Brake', abDesc: 'Your fish nearly stops for a second',
   },
   puffer: {
     name: 'Puffer', role: 'Tank', r: 33, speed: 0.88, drain: 1.03, air: 1, score: 1, caps: 1, luck: 0,
     pro: 'Slow, steady bubble: easy to read', con: 'Breathes 3% faster',
-    ab: 'puff', cd: 14, dur: 0, abName: 'Puff', abDesc: 'Shatters all glass around the bubble',
+    ab: 'puff', cost: 0.2, cd: 4, dur: 0, abName: 'Puff', abDesc: 'Shatters all glass around the bubble',
   },
   sword: {
     name: 'Swordfish', role: 'Striker', r: 32, speed: 1.03, drain: 1, air: 1, score: 1, caps: 1, luck: 0, dmg: 2,
     pro: 'Double damage to glass and bosses', con: 'Small, fast bubble: hard to catch',
-    ab: 'dash', cd: 8, dur: 0.6, abName: 'Dash', abDesc: 'Charges ahead, piercing glass',
+    ab: 'dash', cost: 0.07, cd: 1.5, dur: 0.6, abName: 'Dash', abDesc: 'Charges ahead, piercing glass',
   },
   cherub: {
     name: 'Cherub', role: 'Breather', r: 33, speed: 1, drain: 1, air: 1.35, score: 0.86, caps: 1, luck: 0,
     pro: 'Air bubbles give 35% more', con: '-14% score',
-    ab: 'halo', cd: 32, dur: 4, abName: 'Halo', abDesc: 'A 4-second floor shield',
+    ab: 'halo', cost: 0.24, cd: 6, dur: 4, abName: 'Halo', abDesc: 'A 4-second floor shield',
   },
   goldie: {
     name: 'Goldie', role: 'Lucky', r: 33, speed: 1, drain: 1.0, air: 1, score: 1, caps: 1.4, luck: 0.5,
     pro: 'More capsules, and half the scams turn good', con: 'Wish never breaks glass',
-    ab: 'wish', cd: 15, dur: 0, abName: 'Wish', abDesc: 'Turns capsules good and pulls them to you',
+    ab: 'wish', cost: 0.14, cd: 4, dur: 0, abName: 'Wish', abDesc: 'Turns capsules good and pulls them to you',
   },
 };
 export const FISH_IDS = Object.keys(FISH);
+/** Abilities are paid for in air, but never below this much. */
+export const AB_FLOOR = 0.08;
 export const FISH_IMG = { electra: 'fish', puffer: 'fish-puffer', sword: 'fish-sword', cherub: 'fish-cherub', goldie: 'fish-goldie' };
 export const GOOD_CAPSULES = ['multi', 'wide', 'slow', 'shield', 'magnet', 'pierce', 'shake', 'buddy'];

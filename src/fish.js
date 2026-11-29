@@ -58,9 +58,30 @@ function reflect(f, c) {
   if (vn < 0) { f.vx -= 2 * vn * c.nx; f.vy -= 2 * vn * c.ny; }
 }
 
+const PUSH = 160;
+/** Dialogs give a little when the bubble hits them. */
+function shove(o, c) {
+  if (o.type !== 'popup' && o.type !== 'boss') return;
+  const k = o.type === 'boss' ? 0.8 : 1;
+  o.pvx = (o.pvx || 0) - c.nx * PUSH * k;
+  o.pvy = (o.pvy || 0) - c.ny * PUSH * k;
+}
+
+export function updatePush(dt) {
+  const d = Math.exp(-dt * 7);
+  for (const o of G.level.obs) {
+    if (!o.pvx && !o.pvy) continue;
+    if (o.type === 'boss') { o.kx = (o.kx || 0) + o.pvx * dt; o.ky = (o.ky || 0) + o.pvy * dt; }
+    else { o.x += o.pvx * dt; o.y += o.pvy * dt; }
+    o.pvx *= d; o.pvy *= d;
+    if (Math.abs(o.pvx) + Math.abs(o.pvy) < 1) o.pvx = o.pvy = 0;
+  }
+}
+
 function hitRect(f, o) {
   const c = contact(f, o);
   if (!c) return;
+  shove(o, c);
   if (breakable(o) && G.fx.pierce > 0) { destroyObs(o, c.oy, 'pierce'); return; }
   reflect(f, c);
   normalizeSpeed(f);

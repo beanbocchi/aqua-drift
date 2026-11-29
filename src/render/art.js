@@ -686,6 +686,35 @@ export function errorOrb(g, r) {
   circle(g, 0, 0, r); g.fill();
 }
 
+/** Windows Update nag that floats down from the update boss. */
+export function nagNote(g, w, h) {
+  g.save();
+  g.shadowColor = 'rgba(0,40,80,0.45)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
+  rrect(g, 0, 0, w, h, 7); g.fillStyle = '#f4f9ff'; g.fill();
+  g.restore();
+  g.fillStyle = linear(g, 0, 0, 0, 16, [[0, '#cfe6fb'], [1, '#9fc8ef']]);
+  rrect(g, 0, 0, w, 16, 7); g.fill(); g.fillRect(0, 9, w, 7);
+  rrect(g, 0, 0, w, h, 7); g.strokeStyle = 'rgba(20,60,110,0.7)'; g.lineWidth = 1; g.stroke();
+  g.font = `700 9px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = '#123'; g.fillText('Windows Update', 20, 8.5);
+  g.fillStyle = '#2f86d6'; g.beginPath(); g.arc(11, 8.5, 4, 0, TAU); g.fill();
+  g.font = `600 12px ${FONT}`; g.textAlign = 'center';
+  g.fillStyle = '#1e395b'; g.fillText('Restart now?', w / 2, 30);
+}
+
+/** A dandelion seed from Bliss.jpg's hills. */
+export function seedPuff(g, r) {
+  g.fillStyle = radial(g, 0, 0, 0, 0, 0, r * 1.6, [[0, 'rgba(255,70,140,0.75)'], [0.6, 'rgba(255,90,150,0.35)'], [1, 'rgba(255,90,150,0)']]);
+  circle(g, 0, 0, r * 1.6); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 1.2;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.stroke();
+    circle(g, Math.cos(a) * r, Math.sin(a) * r, 1.6); g.fillStyle = '#fff'; g.fill();
+  }
+  circle(g, 0, 0, r * 0.32); g.fillStyle = '#d0245e'; g.fill();
+}
+
 // ---------- 2007 internet hazards ----------
 function ieFrame(g, w, h, title, url) {
   g.save();

@@ -1,4 +1,5 @@
 // DOM layer: HUD, overlays, menu trolls, crash dialog, achievements, boot splash.
+import { shownAir } from './airfly.js';
 import {
   ACHIEVEMENTS, SKINS, POWER, ZONES, ZONE_LEN, TAGLINES, PAUSE_LINES, SOLUTIONS, BOOT_LINES,
   TRACK_Y, VH, TOOLBAR_H,
@@ -68,7 +69,7 @@ export function updateHud() {
   ui.hud.classList.toggle('tb', G.fx.toolbar > 0);
   ui.hud.classList.toggle('launched', !!(G.fishes[0] && G.fishes[0].launched));
   updateChips();
-  const air = Math.round(G.air * 100);
+  const air = Math.round(shownAir() * 100);
   if (air !== lastAir) {
     lastAir = air;
     ui.air.style.transform = `translateY(${100 - air}%)`;

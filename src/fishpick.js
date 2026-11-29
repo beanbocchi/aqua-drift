@@ -4,6 +4,7 @@ import { G, breed } from './state.js';
 import { myBreed } from './flow.js';
 import { sendBreed } from './net/session.js';
 import { store } from './util.js';
+import { canAfford } from './ability.js';
 
 const src = (id) => `assets/${FISH_IMG[id]}.png`;
 const pickers = () => document.querySelectorAll('.fish-pick');
@@ -18,7 +19,7 @@ function renderInfo() {
   const id = myBreed(), F = FISH[id];
   for (const box of document.querySelectorAll('.fish-info')) {
     box.innerHTML = `<div class="fi-row"><span class="up">▲ ${F.pro}</span><span class="down">▼ ${F.con}</span></div>
-      <div class="fi-ab"><kbd>E</kbd><b>${F.abName}</b> · ${F.abDesc} <i>${F.cd} s</i></div>`;
+      <div class="fi-ab"><kbd>E</kbd><b>${F.abName}</b> · ${F.abDesc} <i>−${Math.round(F.cost * 100)}% air</i></div>`;
   }
 }
 
@@ -64,10 +65,13 @@ export function updateAbilityButton() {
     abKey = k;
     btn.querySelector('.ab-fish').src = src(k);
     btn.querySelector('.ab-name').textContent = F.abName;
+    btn.querySelector('.ab-cost').textContent = `−${Math.round(F.cost * 100)}%`;
   }
+  const poor = !canAfford(F);
+  btn.classList.toggle('poor', poor);
   const cd = (G.abT / F.cd).toFixed(2);
   if (cd !== btn.cd) { btn.cd = cd; btn.style.setProperty('--cd', cd); }
-  btn.classList.toggle('ready', G.abT <= 0);
+  btn.classList.toggle('ready', G.abT <= 0 && !poor);
   btn.classList.toggle('active', G.abOn > 0);
 }
 

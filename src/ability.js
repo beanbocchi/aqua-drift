@@ -1,6 +1,6 @@
 // Fish class abilities (key E). Part of the shared simulation, so it runs on the server too.
 import { G, primary, breed, sweighted } from './state.js';
-import { CAPSULE_POOL, GOOD_CAPSULES, PADDLE_Y } from './config.js';
+import { CAPSULE_POOL, GOOD_CAPSULES, PADDLE_Y, AB_FLOOR } from './config.js';
 import { offY } from './level.js';
 import { destroyObs } from './scoring.js';
 import { burst, addText } from './effects.js';
@@ -8,8 +8,10 @@ import { sfx } from './audio.js';
 
 const GOOD = CAPSULE_POOL.filter(([k]) => GOOD_CAPSULES.includes(k));
 const PUFF_R = 190;
+let brokeAt = -9;
 
-export const abilityReady = () => G.abT <= 0;
+export const canAfford = (B = breed()) => G.air - B.cost >= AB_FLOOR;
+export const abilityReady = () => G.abT <= 0 && canAfford();
 
 export function abilitySpeed() {
   if (G.abOn <= 0) return 1;
@@ -42,6 +44,7 @@ function wish() {
 
 function activate(B, f) {
   G.abT = B.cd;
+  G.air -= B.cost;
   G.abOn = B.dur;
   if (B.ab === 'puff') puff(f);
   else if (B.ab === 'halo') G.fx.shield = Math.max(G.fx.shield, B.dur);
@@ -55,5 +58,7 @@ export function updateAbility(dt) {
   if (G.abT > 0) G.abT = Math.max(0, G.abT - dt);
   if (G.abOn > 0) G.abOn = Math.max(0, G.abOn - dt);
   const f = primary();
-  if (G.in.ab && G.abT <= 0 && f && f.launched && !G.flush && !G.spectate) activate(breed(), f);
+  if (!G.in.ab || G.abT > 0 || !f || !f.launched || G.flush || G.spectate) return;
+  if (canAfford()) { activate(breed(), f); return; }
+  if (G.t - brokeAt > 1) { brokeAt = G.t; addText(f.x, f.y - f.r - 30, 'Not enough air!', '#ffb0a0', 22); sfx.ding(); }
 }

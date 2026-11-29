@@ -6,7 +6,7 @@ import { V, viewTop } from '../view.js';
 import { offY, popupClose, zoneByIdx } from '../level.js';
 import { predictPath } from '../fish.js';
 import { clamp } from '../util.js';
-import { BOSS_W, BOSS_H, BTN_W, BTN_H, BTN_Y, btnX, bossBlackout } from '../boss.js';
+import { BOSS_W, BOSS_H, BTN_W, BTN_H, BTN_Y, btnX, bossBlackout, nrFade } from '../boss.js';
 import { DL_SLOTS, SCAN_BTN, MONKEY } from '../web2.js';
 import { buddyPos } from '../powers.js';
 import { app, layers } from './stage.js';
@@ -252,8 +252,16 @@ const bosses = new Binder(obstacles, (o) => {
   updText.position.set(86, 108);
   updText.visible = false;
   const flash = new Graphics().roundRect(0, 0, BOSS_W, BOSS_H, 10).fill(0xffffff);
-  c.addChild(...ghosts, body, white, glow, hp, upd, updText, flash);
-  c.parts = { body, ghosts, white, glow, hp, upd, updText, flash, shown: -1, pct: -1, nr: false, hist: [] };
+  const busy = new Container();
+  for (let i = 0; i < 14; i++) {
+    const a0 = (i / 14) * Math.PI * 1.5;
+    busy.addChild(new Graphics().arc(0, 0, 22, a0, a0 + Math.PI * 1.5 / 14 + 0.02).stroke({ width: 7, color: i > 9 ? 0xbff2ff : 0x2b8fe8, alpha: 0.15 + 0.85 * (i / 13), cap: 'round' }));
+  }
+  busy.addChild(new Graphics().circle(0, 0, 22).stroke({ width: 9, color: 0x0a4a8a, alpha: 0.12 }));
+  busy.position.set(BOSS_W / 2, BOSS_H / 2 + 6);
+  busy.visible = false;
+  c.addChild(...ghosts, body, white, glow, hp, upd, updText, busy, flash);
+  c.parts = { body, ghosts, white, glow, hp, upd, updText, busy, flash, shown: -1, pct: -1, nr: false, hist: [] };
   return c;
 }, (c, o) => {
   const p = c.parts;
@@ -265,13 +273,17 @@ const bosses = new Binder(obstacles, (o) => {
     p.glow.roundRect(x - 4, BTN_Y - 4, BTN_W + 8, BTN_H + 8, 7).stroke({ width: 4, color: 0x38c8ff, alpha: pulse })
       .roundRect(x, BTN_Y, BTN_W, BTN_H, 4).fill({ color: 0x8fe0ff, alpha: 0.35 * pulse });
   }
-  if (o.kind === 'lagoon' && o.ph > 0) {
-    if (!p.nr) {
-      p.nr = true;
-      p.body.texture = baked(`boss:${o.kind}:nr`, BOSS_W + 60, BOSS_H + 70, (g) => art.bossDialog(g, { ...o.B, title: `${o.B.title} (Not Responding)` }, BOSS_W, BOSS_H, bossBtn), { ox: 30, oy: 30 });
-      for (const s of p.ghosts) { s.texture = p.body.texture; s.visible = true; }
-    }
-    p.white.alpha = 0.28 + 0.06 * Math.sin(G.t * 3);
+  const fade = nrFade(o), nr = fade > 0;
+  if (nr !== p.nr) {
+    p.nr = nr;
+    p.body.texture = nr ? baked(`boss:${o.kind}:nr`, BOSS_W + 60, BOSS_H + 70, (g) => art.bossDialog(g, { ...o.B, title: `${o.B.title} (Not Responding)` }, BOSS_W, BOSS_H, bossBtn), { ox: 30, oy: 30 }) : bossTex(o.kind, o.B);
+  }
+  p.white.alpha = nr ? 0.62 * fade : o.vain > 0 ? 0.18 + 0.15 * Math.abs(Math.sin(G.t * 12)) : 0;
+  p.busy.visible = nr;
+  if (nr) { p.busy.rotation = G.t * 7; p.busy.alpha = fade; }
+  const ghosts = o.kind === 'lagoon' && o.ph > 0;
+  for (const s of p.ghosts) { if (s.texture !== p.body.texture) s.texture = p.body.texture; s.visible = ghosts; }
+  if (ghosts) {
     p.hist.push(o.x, o.y);
     if (p.hist.length > 40) p.hist.splice(0, p.hist.length - 40);
     p.ghosts.forEach((s, i) => {
@@ -300,7 +312,9 @@ const bosses = new Binder(obstacles, (o) => {
       .roundRect(70, -18, Math.max(6, w * k), 10, 5).fill(k > 0.35 ? 0x3fd17a : 0xff5050);
   }
   p.flash.alpha = o.flash * 0.6;
-  c.position.set(o.x, o.y);
+  p.body.alpha = o.glitch > 0 ? (Math.random() < 0.5 ? 0.25 : 0.9) : 1;
+  const j = o.glitch > 0 ? 14 : o.kind === 'orbit' && o.ph > 0 ? 2.5 : 0;
+  c.position.set(o.x + (j ? (Math.random() - 0.5) * 2 * j : 0), o.y + (j && o.glitch > 0 ? (Math.random() - 0.5) * 6 : 0));
 });
 
 const orbs = new SpritePool(orbLayer);
@@ -308,11 +322,13 @@ function syncOrbs() {
   orbs.begin();
   const t = baked('errorOrb', 64, 64, (g) => art.errorOrb(g, 15), { ox: 32, oy: 32 });
   for (const b of G.bossOrbs) {
-    const s = orbs.next(t);
+    const s = orbs.next(b.nag ? baked('nag', 128, 46, (g) => art.nagNote(g, 128, 46)) : b.seed ? baked('seed', 40, 40, (g) => art.seedPuff(g, 13), { ox: 20, oy: 20 }) : t);
     s.anchor.set(0.5);
     s.position.set(b.x, b.y);
-    s.rotation = b.t * 5;
-    s.tint = b.ref ? 0x66ffaa : 0xffffff;
+    s.rotation = b.nag ? Math.sin(b.t * 3) * 0.08 : b.seed ? Math.sin(b.t * 2) * 0.5 : b.t * 5;
+    s.scale.set(b.nag ? 1 : b.seed ? 1 : b.r / 15);
+    s.alpha = b.fake ? 0.45 + 0.4 * Math.abs(Math.sin(b.t * 17 + b.x)) : 1;
+    s.tint = b.ref ? 0x66ffaa : b.fake ? (Math.sin(b.t * 9) > 0 ? 0xff9cf5 : 0x9cf5ff) : b.hex ? 0x8fb4ff : 0xffffff;
   }
   orbs.end();
 }
@@ -324,6 +340,19 @@ function syncShade(playing) {
   const bo = bossBlackout();
   if (bo > 0) shade.rect(G.camX - 60, -60, V.VW + 120, VH + 120).fill({ color: 0x000814, alpha: 0.93 * bo });
   else if (o.panic) shade.rect(G.camX - 60, -60, V.VW + 120, VH + 120).fill({ color: 0x0018a8, alpha: 0.1 + 0.05 * Math.sin(G.t * 8) });
+  const m = o.mv;
+  if (m?.k === 'wall' && !m.fired) {
+    const a = 0.35 + 0.3 * Math.abs(Math.sin(G.t * 10));
+    shade.rect(G.camX + 10, 30, m.gap - 115 - G.camX - 10, 18).rect(m.gap + 115, 30, G.camX + V.VW - 10 - m.gap - 115, 18).fill({ color: 0x3fae1a, alpha: a });
+    shade.rect(m.gap - 115, 30, 230, 18).stroke({ width: 2, color: 0xffffff, alpha: a });
+  }
+  if (m?.k === 'beam') {
+    if (m.t < 1.1) shade.rect(m.x - 2, 0, 4, VH).fill({ color: 0xbfe9ff, alpha: 0.25 + 0.5 * Math.abs(Math.sin(G.t * 14)) });
+    else if (m.t < 1.55) {
+      const k = 1 - (m.t - 1.1) / 0.45;
+      shade.rect(m.x - 36, 0, 72, VH).fill({ color: 0xbfe9ff, alpha: 0.35 * k }).rect(m.x - 12, 0, 24, VH).fill({ color: 0xffffff, alpha: 0.8 * k });
+    }
+  }
 }
 
 const toilets = new Binder(pickups, () => {
