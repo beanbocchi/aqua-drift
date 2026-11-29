@@ -100,6 +100,7 @@ export function applyPower(kind, x, y) {
     case 'overclock':
       G.fx.overclock = P.dur;
       toast('CPU Meter', 'Overclocked to 4.0 GHz. Points ×2, but the screen scrolls faster.', 'info', 4, '🔥');
+      say('overclock', { cooldown: 30000 });
       break;
     case 'flip':
       G.fx.flip = P.dur;

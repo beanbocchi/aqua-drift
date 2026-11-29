@@ -409,7 +409,7 @@ function collectPickups(dt, f0) {
       addText(o.x, oy - 24, `Aqua Orb ${Math.min(5, G.runOrbs)}/5 +500`, '#bfe9ff', 25);
       burst(o.x, oy, 30, ['#ffffff', '#7fd4ff', '#2f8cff', '#b8ff9a'], 'spark');
       if (!G.replay) { stats.orbs = (stats.orbs || 0) + 1; saveStats(); }
-      if (G.runOrbs >= 5) unlock('orbs');
+      if (G.runOrbs === 5) { unlock('orbs'); say('orbs', { force: true }); } else say('orb', { cooldown: 20000 });
     }
   }
 }

@@ -78,6 +78,7 @@ function prism(cx, cy) {
   burst(cx, cy, 24, RAINBOW, 'shard');
   sfx.prism();
   unlock('prism');
+  say('prism', { cooldown: 30000 });
 }
 
 /** how: 'hit' | 'close' (hit the pop-up's X) | 'shake' | 'pierce' */
