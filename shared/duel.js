@@ -72,13 +72,13 @@ export const VOTE_MODES = ['royale', 'fvw', 'coop'];
 
 // One room for every mode: vote in the lobby, play, results, then the next round starts on the same votes.
 export const MATCH_MAX = 8;
-export const LOBBY_S = 5;
-export const AGAIN_S = 8;
 export const OVER_S = 6;
+/** Once someone is ready, the rest get this long; whoever is still not ready sits the round out. */
+export const READY_S = 20;
+/** A newcomer always gets at least this long to ready up. */
+export const JOIN_S = 10;
 export const BO_GAP_S = 4;
 export const BO_PLAYERS = 3;
-export const VOTE_GRACE_S = 15;
-export const SIT_S = 30;
 export const DROP_MS = 2000;
 
 export const KO_WINDOW = 15000;

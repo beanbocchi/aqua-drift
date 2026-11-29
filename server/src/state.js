@@ -34,6 +34,7 @@ export const Player = schema({
   bx: t.float32().default(0),
   by: t.float32().default(0),
   vote: t.string().default(''),
+  ready: t.boolean().default(false),
   map: t.int8().default(-1),
   sit: t.boolean().default(false),
   sw: t.uint8().default(0),

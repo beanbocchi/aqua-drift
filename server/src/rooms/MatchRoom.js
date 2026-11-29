@@ -1,7 +1,7 @@
 import { matchMaker } from '@colyseus/core';
 import { BaseRoom, num } from './BaseRoom.js';
 import {
-  MODES, VOTE_MODES, MATCH_MAX, LOBBY_S, AGAIN_S, OVER_S, BO_GAP_S, BO_PLAYERS, VOTE_GRACE_S, SIT_S, DROP_MS,
+  MODES, VOTE_MODES, MATCH_MAX, OVER_S, BO_GAP_S, BO_PLAYERS, READY_S, JOIN_S, DROP_MS,
   COUNTDOWN_MS, START_CHARGES,
 } from '../../../shared/duel.js';
 import { ZONE_COUNT } from '../../../shared/run.js';
@@ -24,19 +24,19 @@ function tally(votes, all) {
 }
 
 /**
- * The one multiplayer room. Lobby: everyone votes a mode and a map, and voting is being ready.
- * When every active player has voted, a short countdown starts the round; a newcomer pauses it until they vote.
- * In public rooms, whoever does not vote in time sits the round out so nobody can stall it.
- * After a round the same votes carry over and the next one starts on its own. Small Battle Royales are best of 3.
+ * The one multiplayer room. Lobby: everyone votes a mode and a map and presses Ready.
+ * When every active player is ready the round starts at once. Once anyone is ready a timer runs, and whoever
+ * is still not ready when it ends sits the round out, so an AFK player cannot stall the room.
+ * Votes carry over between rounds; Ready does not. Small Battle Royales are best of 3.
  */
 export class MatchRoom extends BaseRoom {
   winRounds = new Map();
-  again = false;
   rules = royale;
 
   messages = {
     ...this.messages,
     vote: (c, m) => this.vote(c.sessionId, m),
+    ready: (c, m) => this.ready(c.sessionId, !!(m && m.on)),
     cursor: (c, m) => {
       const p = this.state.players.get(c.sessionId);
       if (!p || p.role !== 'win' || !m) return;
@@ -66,9 +66,8 @@ export class MatchRoom extends BaseRoom {
   onJoin(client, options) {
     super.onJoin(client, options);
     const s = this.state, id = client.sessionId;
-    const p = s.players.get(id), e = this.extra.get(id);
-    e.voteBy = Date.now() + VOTE_GRACE_S * 1000 + (s.phase === 'over' ? OVER_S * 1000 : 0);
-    s.startIn = 0;
+    const p = s.players.get(id);
+    if (s.startIn && s.startIn < JOIN_S) s.startIn = JOIN_S;
     if (this.running()) {
       p.sit = true;
       if (this.cfg.dropIn) this.dropIn(id);
@@ -88,24 +87,30 @@ export class MatchRoom extends BaseRoom {
     if (Number.isInteger(m.map) && m.map >= -1 && m.map < ZONE_COUNT) p.map = m.map;
     const e = this.extra.get(id);
     if (e) e.afk = false;
-    if (s.phase === 'lobby') {
-      if (p.vote) p.sit = false;
-      else s.startIn = 0;
-    } else if (s.phase === 'play' && this.cfg.dropIn && p.sit && p.vote) this.dropIn(id);
+    if (s.phase === 'play' && this.cfg.dropIn && p.sit && p.vote) this.dropIn(id);
+  }
+
+  ready(id, on) {
+    const p = this.state.players.get(id), e = this.extra.get(id);
+    if (!p || this.state.phase !== 'lobby') return;
+    p.ready = on;
+    if (on) p.sit = false;
+    if (e) e.afk = false;
   }
 
   everySecond() {
     super.everySecond();
     const s = this.state;
     if (s.phase !== 'lobby') return;
-    const now = Date.now();
-    const here = [...s.players].filter(([, p]) => p.connected);
-    if (!s.code) for (const [id, p] of here) if (!p.vote && !p.sit && now > this.extra.get(id).voteBy) p.sit = true;
-    const voters = here.filter(([, p]) => !p.sit).map(([, p]) => p);
-    const go = voters.length > 0 && voters.every((p) => p.vote) && (voters.length >= 2 || voters[0].vote === 'coop');
-    if (!go) { s.startIn = 0; return; }
-    if (!s.startIn) { s.startIn = this.again ? AGAIN_S : LOBBY_S; return; }
-    if (--s.startIn === 0) this.start(false);
+    const active = [...s.players.values()].filter((p) => p.connected && !p.sit);
+    const ready = active.filter((p) => p.ready);
+    if (!ready.length) { s.startIn = 0; return; }
+    if (ready.length < active.length) {
+      if (!s.startIn) { s.startIn = READY_S; return; }
+      if (--s.startIn > 0) return;
+      for (const p of active) if (!p.ready) p.sit = true;
+    }
+    this.start(false);
   }
 
   roster() { return [...this.state.players].filter(([, p]) => p.connected && !p.sit).map(([id]) => id); }
@@ -134,7 +139,6 @@ export class MatchRoom extends BaseRoom {
     } else s.tie = 0;
     s.mode = this.mode;
     this.rules = RULES[this.mode];
-    this.again = false;
     s.phase = 'countdown';
     s.round++;
     s.seed = (Math.random() * 0x7fffffff) | 0;
@@ -149,7 +153,7 @@ export class MatchRoom extends BaseRoom {
     for (const [id, p] of s.players) {
       Object.assign(p, {
         alive: false, x: 0, y: 0, cam: 0, score: 0, dist: 0, air: 100, zone: 0,
-        charges: START_CHARGES, place: 0, kos: 0, respawn: 0, energy: 0, role: inRound.has(id) ? '' : 'watch', watch: '',
+        charges: START_CHARGES, place: 0, kos: 0, respawn: 0, energy: 0, role: inRound.has(id) ? '' : 'watch', watch: '', ready: false,
       });
       Object.assign(this.extra.get(id), { w: null, view: '' });
     }
@@ -197,7 +201,7 @@ export class MatchRoom extends BaseRoom {
   }
 
   toLobby() {
-    const s = this.state, now = Date.now();
+    const s = this.state;
     s.phase = 'lobby';
     s.winner = '';
     s.reason = '';
@@ -206,9 +210,8 @@ export class MatchRoom extends BaseRoom {
     s.boss.active = false;
     for (const [id, p] of s.players) {
       const e = this.extra.get(id);
-      Object.assign(p, { sit: false, role: '', alive: false, sw: 0, watch: '' });
-      if (e) { e.w = null; e.view = ''; e.voteBy = now + SIT_S * 1000; if (e.afk) p.vote = ''; }
+      Object.assign(p, { sit: false, ready: false, role: '', alive: false, sw: 0, watch: '' });
+      if (e) { e.w = null; e.view = ''; if (e.afk) p.vote = ''; }
     }
-    this.again = true;
   }
 }

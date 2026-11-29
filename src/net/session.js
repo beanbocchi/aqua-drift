@@ -738,12 +738,13 @@ function contactStatus(p, s) {
     if (s.mode === 'fvw' && p.role === 'win') return '🪟 Playing Windows';
     return p.place ? `Out · #${p.place}` : 'Out';
   }
-  if (s.phase === 'lobby' && p.sit && !p.vote) return 'Sitting out (vote to play)';
-  return voteText(p) || 'Choosing…';
+  if (s.phase === 'lobby' && p.sit) return 'Sitting out (press Ready to play)';
+  const v = voteText(p);
+  return p.ready ? `Ready${v ? ` · ${v}` : ''}` : v ? `Not ready · ${v}` : 'Choosing…';
 }
 
 function contact(p, mine, s) {
-  const c = el('div', 'contact' + (p.vote && s.phase === 'lobby' ? ' ready' : '') + (p.connected ? '' : ' away') + ((s.phase === 'play' && !p.alive) || p.sit ? ' out' : ''));
+  const c = el('div', 'contact' + (p.ready && s.phase === 'lobby' ? ' ready' : '') + (p.connected ? '' : ' away') + ((s.phase === 'play' && !p.alive) || p.sit ? ' out' : ''));
   const dp = el('div', 'dp');
   setDp(dp, p.avatar);
   const who = el('div', 'who');
@@ -801,18 +802,16 @@ function mapChip(i, s, me) {
 }
 
 function lobbyLine(s, me) {
-  if (s.phase === 'over') return s.bo ? 'Next round of the set starts in a moment…' : 'Back to the lobby in a moment. Your vote carries over.';
+  if (s.phase === 'over') return s.bo ? 'Next round of the set starts in a moment…' : 'Back to the lobby in a moment. Your vote carries over; press Ready to play again.';
   if (s.phase !== 'lobby') {
     const set = s.bo ? ` · best of 3, round ${[...s.players.values()].reduce((t, p) => t + p.sw, 0) + 1}` : '';
     return `${MODES[s.mode]?.label || ''}${s.map >= 0 ? ` · ${MAP_LABEL[s.map]}` : ''}${set}${s.mode === 'coop' && s.phase === 'play' ? ` · ♻ ${s.restores} restores` : ''}`;
   }
   const vs = voters(s);
-  if (s.startIn) return `Starting in ${s.startIn} s · you can still change your vote`;
-  if (!me || !me.vote) return me && me.sit ? 'You are sitting out. Pick a mode to play the next round.' : 'Pick a mode to get ready. The round starts when everyone has voted.';
-  const slow = vs.filter((p) => !p.vote);
-  if (slow.length) return `Waiting for ${slow.map((p) => p.name).join(', ')} to vote…`;
-  if (vs.length < 2) return 'Waiting for more players… or vote Co-op to play on your own.';
-  return 'Everyone has voted!';
+  const slow = vs.filter((p) => !p.ready).map((p) => p.name);
+  if (s.startIn) return me && !me.ready ? `Starting in ${s.startIn} s · press Ready or sit this round out` : `Starting in ${s.startIn} s · waiting for ${slow.join(', ')} (anyone not ready sits out)`;
+  if (!me || !me.ready) return vs.length < 2 ? 'Press Ready to play Co-op on your own, or wait for more players.' : 'Vote a mode and a map, then press Ready. The round starts when everyone is ready.';
+  return `Waiting for ${slow.join(', ')}…`;
 }
 
 function showRoom() {
@@ -836,6 +835,10 @@ function renderRoom(s) {
     modes.replaceChildren(...VOTES.map((k) => voteCard(k, s, me, Math.max(n, s.players.size))));
     $('msnMaps').replaceChildren(...[-1, ...ZONES.keys()].map((i) => mapChip(i, s, me)));
     $('msnModeInfo').textContent = me && me.vote ? MODE_INFO[me.vote] : 'Vote a mode and a map. Most votes wins; a tie is a coin flip.';
+    const rb = $('msnReady'), on = !!me && me.ready;
+    rb.textContent = on ? '✓ Ready' : 'Ready';
+    rb.title = on ? 'Click to cancel' : 'Start as soon as everyone is ready';
+    rb.setAttribute('aria-pressed', String(on));
   }
   const box = $('msnContacts');
   box.innerHTML = '';
@@ -1325,6 +1328,7 @@ export function bindSession() {
     inp.value = '';
   });
   $('msnNudge').addEventListener('click', () => { if (room) room.send('nudge'); });
+  $('msnReady').addEventListener('click', () => { const me = myP(); if (room && me) { room.send('ready', { on: !me.ready }); sfx.ding(); } });
   $('msnLeave').addEventListener('click', leaveRoom);
   $('msnClose').addEventListener('click', () => {
     if (room && rules().spectate && room.state.phase === 'play') showOverlay(null);
