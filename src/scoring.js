@@ -9,7 +9,12 @@ import { unlock, stats } from './achievements.js';
 import { say } from './narrator.js';
 
 export const comboTime = () => Math.max(1.5, COMBO_TIME - G.zoneIdx * 0.3);
-export const addAir = (a) => { G.air = Math.min(1, G.air + (a > 0 ? a * (G.mod.airGain || 1) : a)); };
+/** x, y: where the air was won (defaults to the fish); the client flies it into the thumb. */
+export const addAir = (a, x, y) => {
+  const b = G.air;
+  G.air = Math.min(1, G.air + (a > 0 ? a * (G.mod.airGain || 1) : a));
+  if (G.air > b) hooks.airFly(G.air - b, x, y);
+};
 
 export const comboMult = () => Math.min(8, 1 + Math.floor(G.combo / 3));
 

@@ -480,7 +480,6 @@ function makeFish(f) {
   const ring = new Graphics().circle(0, 0, f.r + 4).stroke({ width: 4, color: 0xff78dc });
   const film = () => { const s = sprite(baked(`film:${f.r}`, d, d, (g) => art.soapFilm(g, d / 2, d / 2, f.r + 1)), 0.5, 0.5); s.blendMode = 'screen'; return s; };
   const iri = film(), iri2 = film();
-  const air = new Graphics();
   const say = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '600', fontSize: 15, fill: '#0b4f7a', wordWrap: true, wordWrapWidth: 240, align: 'center' } });
   say.anchor.set(0.5, 1);
   say.resolution = V.DPR * V.S;
@@ -491,8 +490,8 @@ function makeFish(f) {
   const swirl = new Graphics();
   for (let i = 0; i < 2; i++) swirl.arc(0, 0, f.r + 7, i * Math.PI, i * Math.PI + 1.9).stroke({ width: 3, color: 0xffffff, alpha: 0.85, cap: 'round' });
   swirl.visible = false;
-  c.addChild(body, bubble, iri, iri2, ring, swirl, air, sayBg, say, emo);
-  c.parts = { body, flip, tilt, img, bubble, ring, swirl, iri, iri2, air, say, sayBg, emo };
+  c.addChild(body, bubble, iri, iri2, ring, swirl, sayBg, say, emo);
+  c.parts = { body, flip, tilt, img, bubble, ring, swirl, iri, iri2, say, sayBg, emo };
   return c;
 }
 
@@ -525,7 +524,6 @@ function syncFish(c, f) {
   p.iri2.alpha = Math.min(1, (0.22 + 0.1 * Math.sin(G.t * 0.9 + 2)) * sk.film);
   p.ring.visible = G.fx.pierce > 0 && !f.name;
   p.ring.alpha = 0.5 + 0.4 * Math.sin(G.t * 12);
-  syncAirArc(p.air, f);
   syncTalk(p, f, f.name ? f : f === G.fishes[0] ? G.talk : null);
 }
 
@@ -554,19 +552,6 @@ function syncTalk(p, f, src) {
   p.emo.scale.set(pop / (f.scale || 1));
   p.emo.position.set(f.r * 0.95, -f.r - 14 - age * 10);
   p.emo.alpha = Math.min(1, (2.5 - age) / 0.5);
-}
-
-/** Low air also shows as a draining arc around your own bubble, where your eyes already are. */
-function syncAirArc(g, f) {
-  const low = !f.name && G.state === 'play' && !G.spectate && G.air < 0.4;
-  g.visible = low;
-  if (!low) return;
-  const R = f.r + 10, a0 = -Math.PI / 2, k = clamp(G.air / 0.4, 0, 1);
-  const hot = G.air < 0.2;
-  g.clear()
-    .arc(0, 0, R, 0, Math.PI * 2).stroke({ width: 5, color: 0x00304f, alpha: 0.28 })
-    .arc(0, 0, R, a0, a0 + Math.PI * 2 * Math.max(0.02, G.air)).stroke({ width: 5, color: hot ? 0xff5a4a : 0x7fe8ff, cap: 'round' });
-  g.alpha = hot ? 0.65 + 0.35 * Math.sin(G.t * 14) : 0.55 + 0.45 * (1 - k);
 }
 
 const fishes = new Binder(fishLayer, makeFish, syncFish);

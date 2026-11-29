@@ -10,6 +10,7 @@ import { zoneByIdx } from './level.js';
 import { addText, buzz, popBubble } from './effects.js';
 import { sfx, initAudio, isMuted, setMuted } from './audio.js';
 import { setMusicPaused } from './music.js';
+import { resetAirFly } from './airfly.js';
 import { stats, saveStats, unlock } from './achievements.js';
 import { say, hush } from './narrator.js';
 import {
@@ -43,6 +44,7 @@ function begin(text, seed, zone = 0) {
   hideDeadBar();
   G.restores = 0;
   resetHud();
+  resetAirFly();
   G.state = 'play';
   showOverlay(null);
   stats.runs++;

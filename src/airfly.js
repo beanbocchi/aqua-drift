@@ -1,51 +1,35 @@
-// Caught air bubbles fly up into the air gauge; the gauge only fills when they land.
-import { G, hooks } from './state.js';
-import { V, canvas } from './view.js';
+// Air won up in the level flies down into the scrollbar thumb; the water there only rises when it lands.
+import { G, hooks, primary } from './state.js';
+import { PADDLE_Y } from './config.js';
+import { sfx } from './audio.js';
 
-const FLY_MS = 720;
+export const FLY_MS = 650;
+export const flights = [];
+export const airFx = { slosh: 0 };
 let pending = 0;
 
-/** Air the gauge should show: what is still flying has not landed yet. */
+/** Air the thumb should show: what is still flying has not landed yet. */
 export const shownAir = () => Math.max(0, G.air - pending);
 
-function fly(x, y, a) {
-  const orb = document.getElementById('airBar');
-  const to = orb?.getBoundingClientRect();
-  if (!to || !to.width || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const cr = canvas.getBoundingClientRect();
-  const x0 = cr.left + V.OX + (x - G.camX) * V.S, y0 = cr.top + V.OY + y * V.S;
-  const x1 = to.left + to.width / 2, y1 = to.top + to.height / 2;
-  const cx = (x0 + x1) / 2 + (x0 < x1 ? -1 : 1) * Math.min(220, Math.abs(x1 - x0) * 0.35), cy = Math.min(y0, y1) + (y0 - y1) * 0.15;
-  const el = document.createElement('div');
-  el.className = 'air-fly';
-  el.textContent = 'O₂';
-  document.body.appendChild(el);
-  const frames = [];
-  for (let i = 0; i <= 12; i++) {
-    const t = i / 12, u = 1 - t;
-    const px = u * u * x0 + 2 * u * t * cx + t * t * x1, py = u * u * y0 + 2 * u * t * cy + t * t * y1;
-    const s = i === 0 ? 0.6 : t < 0.15 ? 1.25 : 1.15 - t * 0.6;
-    frames.push({ transform: `translate(${px}px, ${py}px) translate(-50%, -50%) scale(${s.toFixed(3)})`, offset: t });
-  }
-  pending += a;
-  const anim = el.animate(frames, { duration: FLY_MS, easing: 'cubic-bezier(.45,0,.75,1)' });
-  let done = false;
-  const land = () => {
-    if (done) return;
-    done = true;
-    pending = Math.max(0, pending - a);
-    el.remove();
-    orb.classList.remove('gulp');
-    void orb.offsetWidth;
-    orb.classList.add('gulp');
-    setTimeout(() => orb.classList.remove('gulp'), 360);
-  };
-  anim.onfinish = land;
-  setTimeout(land, FLY_MS + 400);
-}
-
 export function bindAirFly() {
-  hooks.airFly = (x, y, a) => { if (!G.replay && !G.spectate) fly(x, y, a); };
+  hooks.airFly = (a, x, y) => {
+    if (G.replay || G.spectate) return;
+    if (x === undefined) { const f = primary(); x = f?.x; y = f?.y; }
+    if (x === undefined || y > PADDLE_Y - 70 || matchMedia('(prefers-reduced-motion: reduce)').matches) { airFx.slosh = 1; return; }
+    pending += a;
+    flights.push({ x: x - G.camX, y, a, at: performance.now() });
+  };
 }
 
-export function resetAirFly() { pending = 0; }
+export function stepAirFly(now, dt) {
+  airFx.slosh = Math.max(0, airFx.slosh - dt * 2.2);
+  for (let i = flights.length - 1; i >= 0; i--) {
+    if (now - flights[i].at < FLY_MS) continue;
+    pending = Math.max(0, pending - flights[i].a);
+    flights.splice(i, 1);
+    airFx.slosh = 1;
+    sfx.airIn();
+  }
+}
+
+export function resetAirFly() { flights.length = 0; pending = 0; airFx.slosh = 0; }

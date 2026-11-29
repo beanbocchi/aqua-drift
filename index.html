@@ -18,10 +18,7 @@
 
 <div id="hud" class="hidden">
   <div class="glass panel stats">
-    <div class="air-orb" id="airBar" role="meter" aria-label="Bubble air" aria-valuemin="0" aria-valuemax="100">
-      <div class="orb-water" id="air"><i></i><i></i><i></i></div>
-      <span class="orb-pct" id="airLabel">100%</span>
-    </div>
+    <div class="sr-only" id="airBar" role="meter" aria-label="Bubble air" aria-valuemin="0" aria-valuemax="100"></div>
     <div class="score"><span class="label">Score</span><span id="score">0</span></div>
     <div id="combo" class="combo hidden">×1</div>
   </div>
@@ -341,7 +338,7 @@
         </table>
       </section>
       <section id="helpAir"><h3>Why is my bubble shrinking?</h3>
-        <p>Your bubble slowly runs out of air. Catch falling <b>O₂ bubbles</b> with the scrollbar, break glass and collect <b>pearls</b> to refill it. When the music closes in, you are almost out.</p>
+        <p>Your bubble slowly runs out of air. Catch falling <b>O₂ bubbles</b> with the scrollbar, break glass and collect <b>pearls</b> to refill it. Your air is the water inside the scrollbar thumb. The white line in it shows what your fish's ability will cost; a red line shows how much you need first. When the music closes in and the screen edges glow red, you are almost out.</p>
       </section>
       <section id="helpCap"><h3>What do capsules do?</h3>
         <p>Broken glass sometimes drops a capsule. Catch it with the scrollbar or the bubble.</p>

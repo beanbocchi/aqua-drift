@@ -122,9 +122,7 @@ export function updateCapsules(dt) {
     if (!got && !c.air) for (const f of G.fishes) if (Math.hypot(f.x - c.dx, f.y - c.y) < f.r + c.r) { got = true; break; }
     if (got && c.air) {
       c.dead = true;
-      const a0 = G.air;
-      addAir(AIR_DROP.value * breed().air * (c.gold ? 1.5 : 1));
-      hooks.airFly(c.dx, PADDLE_Y - c.r, G.air - a0);
+      addAir(AIR_DROP.value * breed().air * (c.gold ? 1.5 : 1), c.dx, PADDLE_Y - c.r);
       if (c.gold) addText(c.dx, PADDLE_Y - 40, `Golden bubble! +${addScore(150)}`, '#ffd76a', 26);
       else addText(c.dx, PADDLE_Y - 40, '+Air', '#bff4ff', 24);
       burst(c.dx, PADDLE_Y, 16, ['#ffffff', '#bff4ff', '#5fd8ff'], 'bubble');

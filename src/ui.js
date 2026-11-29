@@ -20,7 +20,7 @@ const $ = (id) => document.getElementById(id);
 export const ui = {
   hud: $('hud'), menu: $('menu'), msn: $('msn'), pause: $('pause'), crash: $('crash'), ach: $('achWin'), boot: $('boot'),
   score: $('score'), combo: $('combo'), zoneLabel: $('zoneLabel'), stageLabel: $('stageLabel'), progress: $('progress'),
-  air: $('air'), airBar: $('airBar'), airLabel: $('airLabel'),
+  airBar: $('airBar'),
   chips: $('chips'), bestMenu: $('bestMenu'), achCount: $('achCount'), tagline: $('tagline'), pauseLine: $('pauseLine'),
   mute: $('muteBtn'), pauseBtn: $('pauseBtn'),
   playBtn: $('playBtn'), solutionBtn: $('solutionBtn'), restartBtn: $('restartBtn'),
@@ -72,10 +72,8 @@ export function updateHud() {
   const air = Math.round(shownAir() * 100);
   if (air !== lastAir) {
     lastAir = air;
-    ui.air.style.transform = `translateY(${100 - air}%)`;
     ui.airBar.setAttribute('aria-valuenow', air);
-    ui.airLabel.textContent = air + '%';
-    ui.airBar.classList.toggle('low', air < 25);
+    ui.airBar.textContent = air + '%';
   }
   if (shownScore !== G.score) {
     const d = G.score - shownScore;

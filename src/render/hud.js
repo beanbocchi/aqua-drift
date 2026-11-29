@@ -10,6 +10,10 @@ import { makeJumper, syncJumper, textBinder, causticTex } from './world.js';
 import * as art from './art.js';
 import { caustics } from './water.js';
 import { zoneAt } from '../level.js';
+import { shownAir, stepAirFly, flights, airFx, FLY_MS } from '../airfly.js';
+import { canAfford } from '../ability.js';
+import { sfx } from '../audio.js';
+import { AB_FLOOR } from '../config.js';
 
 const A = layers.ambient;
 const H = layers.hud;
@@ -37,6 +41,19 @@ const thumb = new NineSliceSprite({ texture: Texture.EMPTY, leftWidth: 6, rightW
 const hot = new NineSliceSprite({ texture: Texture.EMPTY, leftWidth: 6, rightWidth: 6, topHeight: 6, bottomHeight: 6 });
 let hotA = 0;
 const grip = new Sprite();
+const water = new Graphics();
+const flyLayer = new Container();
+const flyPool = new SpritePool(flyLayer);
+const vignette = new Sprite();
+const waterFill = new FillGradient({
+  type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, textureSpace: 'local',
+  colorStops: [{ offset: 0, color: 'rgba(150,235,255,0.95)' }, { offset: 0.45, color: 'rgba(20,175,240,0.9)' }, { offset: 1, color: 'rgba(0,90,190,0.95)' }],
+});
+const lowFill = new FillGradient({
+  type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, textureSpace: 'local',
+  colorStops: [{ offset: 0, color: 'rgba(255,220,210,0.8)' }, { offset: 0.45, color: 'rgba(255,110,90,0.7)' }, { offset: 1, color: 'rgba(200,30,20,0.8)' }],
+});
+let lastNow = 0, beatAt = -1e9;
 const frozen = new Graphics();
 const tip = new Container();
 const tipBox = new Sprite();
@@ -64,7 +81,7 @@ let rainT = -1;
 const screenTexts = new Container();
 const hint = new Sprite();
 hint.anchor.set(0.5, 0);
-H.addChild(peek, sweep, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, hot, grip, frozen, tip, flood, toolbar, rainBox, screenTexts, hint);
+H.addChild(vignette, peek, sweep, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, hot, water, grip, frozen, tip, flyLayer, flood, toolbar, rainBox, screenTexts, hint);
 const texts = textBinder(screenTexts);
 
 const floodFill = new FillGradient({
@@ -100,6 +117,82 @@ function layout() {
   peek.setSize(V.VW, VH - top);
 }
 
+/** Air is water inside the glass thumb, where the player is already looking. */
+function syncAir(P) {
+  const now = performance.now(), dt = Math.min(0.1, (now - (lastNow || now)) / 1000);
+  lastNow = now;
+  stepAirFly(now, dt);
+  const play = G.state === 'play';
+  const inRun = !!G.level && G.state !== 'menu' && G.state !== 'boot';
+  const air = shownAir(), low = play && air < 0.25;
+  const ix = P.x + 3, iy = PADDLE_Y + 3, iw = P.w - 6, ih = PADDLE_H - 6;
+  const lw = iw * air;
+  water.clear();
+  if (inRun) water.roundRect(ix, iy, iw, ih, 3).fill({ color: 0x002850, alpha: 0.12 });
+  if (inRun && lw > 1) {
+    const amp = 0.8 + airFx.slosh * 3.2, ex = ix + lw;
+    const pts = [ex - 3, iy];
+    for (let k = 0; k <= 5; k++) {
+      const y = iy + (ih * k) / 5;
+      pts.push(Math.min(ix + iw, Math.max(ix, ex + Math.sin(G.t * 7 + k * 1.3) * amp)), y);
+    }
+    pts.push(ex - 3, iy + ih);
+    water.roundRect(ix, iy, Math.max(3, lw - 2), ih, 3).fill(low ? lowFill : waterFill);
+    water.poly(pts).fill(low ? lowFill : waterFill);
+    water.rect(ix + 2, iy + 1, Math.max(0, lw - 5), 1.5).fill({ color: 0xffffff, alpha: 0.55 });
+    if (lw > 14) {
+      for (let k = 0; k < 3; k++) {
+        const bx = ix + 4 + (((k * 0.31 + G.t * 0.05 * (k + 1)) % 1) * (lw - 10));
+        const by = iy + ih - 2 - ((G.t * 0.9 + k * 0.37) % 1) * (ih - 4);
+        water.circle(bx, by, 1.1 + (k % 2) * 0.5).stroke({ width: 1, color: 0xffffff, alpha: 0.7 });
+      }
+    }
+  }
+  const B = breed();
+  if (play && B.cost && G.abT <= 0 && !(G.abOn > 0)) {
+    if (canAfford(B)) {
+      const cx = ix + iw * Math.max(0, air - B.cost);
+      water.rect(cx, iy, Math.max(0, ix + lw - cx), ih).fill({ color: 0xffffff, alpha: 0.28 });
+      water.rect(cx - 0.75, iy - 1, 1.5, ih + 2).fill({ color: 0xffffff, alpha: 0.95 });
+    } else {
+      const cx = ix + iw * Math.min(1, B.cost + AB_FLOOR);
+      water.rect(cx - 0.75, iy - 1, 1.5, ih + 2).fill({ color: 0xff4a3a, alpha: 0.9 });
+    }
+  }
+  water.alpha = low && !calm.matches ? 0.75 + 0.25 * Math.sin(G.t * 9) : 1;
+
+  const flyTex = baked('capsule:air:fly', 44, 44, (g) => art.capsule(g, 'air', 13), { ox: 22, oy: 22 });
+  flyPool.begin();
+  for (const f of flights) {
+    const t = Math.min(1, (now - f.at) / FLY_MS), e = 1 - Math.cos((t * Math.PI) / 2);
+    const x1 = ix + lw, y1 = PADDLE_Y + PADDLE_H / 2;
+    const cx = (f.x + x1) / 2 + Math.sign(x1 - f.x || 1) * -Math.min(140, Math.abs(x1 - f.x) * 0.3), cy = Math.min(f.y, y1) - 40;
+    const u = 1 - e;
+    const s = flyPool.next(flyTex);
+    s.anchor.set(0.5);
+    s.position.set(u * u * f.x + 2 * u * e * cx + e * e * x1, u * u * f.y + 2 * u * e * cy + e * e * y1);
+    s.scale.set(t < 0.15 ? 0.6 + t * 4 : 1.2 - t * 0.55);
+    s.alpha = 1;
+  }
+  flyPool.end();
+
+  const k = play ? Math.max(0, (0.25 - air) / 0.25) : 0;
+  vignette.visible = k > 0;
+  if (k > 0) {
+    vignette.texture = baked('lowVignette', 128, 128, (g) => {
+      const r = g.createRadialGradient(64, 64, 30, 64, 64, 92);
+      r.addColorStop(0, 'rgba(220,30,20,0)'); r.addColorStop(1, 'rgba(220,30,20,0.75)');
+      g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    });
+    vignette.position.set(0, viewTop());
+    vignette.setSize(V.VW, VH - viewTop());
+    const period = 1.1 - 0.45 * k;
+    if (now - beatAt > period * 1000) { beatAt = now; sfx.heartbeat(); }
+    const pulse = calm.matches ? 0.5 : Math.exp(-(now - beatAt) / 180);
+    vignette.alpha = (0.5 + 0.5 * k) * (0.6 + 0.4 * pulse);
+  }
+}
+
 function syncScrollbar() {
   trackCaus.tilePosition.set(-(G.camX || 0) * 0.5 + G.t * 10, Math.sin(G.t * 0.6) * 10);
   const P = G.paddle;
@@ -124,6 +217,8 @@ function syncScrollbar() {
     glow.scale.set(P.w / 100, 1);
     glow.alpha = P.glow;
   }
+
+  syncAir(P);
 
   const nr = G.nr.phase;
   frozen.clear();

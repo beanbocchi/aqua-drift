@@ -220,6 +220,9 @@ export const sfx = {
   }),
   butterfly: wrap(() => [5, 7, 8, 10, 11].forEach((k, i) => bell(i * 0.055, note(k), { vol: 0.06, dur: 0.8, ech: 0.35, pan: (i - 2) * 0.2 }))),
   gate: wrap(() => { pad(0, [mtof(62), mtof(66), mtof(69)], { vol: 0.045, a: 0.03, dur: 0.5 }); bell(0.02, note(8), { vol: 0.04, dur: 0.5 }); }),
+  airIn: wrap(() => { bloop(0, 420, 880, { vol: 0.09, dur: 0.07, wet: 0.35 }); bell(0.03, note(7), { vol: 0.03, dur: 0.3 }); }),
+  /** Low air: a soft lub-dub. */
+  heartbeat: wrap(() => { bloop(0, 120, 55, { vol: 0.3, dur: 0.12, wet: 0.08 }); bloop(0.17, 100, 48, { vol: 0.2, dur: 0.12, wet: 0.08 }); }),
   fall: wrap(() => {
     bloop(0, 700, 160, { vol: 0.16, dur: 0.5, wet: 0.5 });
     wash(0.05, { dur: 0.5, vol: 0.06, type: 'lowpass', f0: 900, f1: 200 });
