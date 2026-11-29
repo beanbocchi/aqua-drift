@@ -45,7 +45,8 @@ function begin(text, seed, zone = 0) {
   G.state = 'play';
   showOverlay(null);
   stats.runs++;
-  markPlayed();
+  const streak = markPlayed();
+  if (streak > 1) toast(`${streak} days in a row`, 'Welcome back! Your swimming streak keeps going.', 'balloon', 4, '📅');
   addText(V.VW / 2, 250, text, '#ffffff', 44, true);
   if (G.mod.id !== 'vanilla') toast('Patch notes: ' + G.mod.name, G.mod.desc, 'ach', 5);
 }

@@ -6,11 +6,17 @@ const pad = (n) => String(n).padStart(2, '0');
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 let shown = new Date(), tick = 0;
 
-/** Remember that the player swam today. */
+/** Remember that the player swam today. Returns the streak in days when today is new, else 0. */
 export function markPlayed() {
   const days = Array.isArray(stats.days) ? stats.days : (stats.days = []);
   const k = dayKey();
-  if (!days.includes(k)) { days.push(k); if (days.length > 400) days.shift(); }
+  if (days.includes(k)) return 0;
+  days.push(k);
+  if (days.length > 400) days.shift();
+  const have = new Set(days), d = new Date();
+  let n = 0;
+  while (have.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
 }
 
 function header() {
