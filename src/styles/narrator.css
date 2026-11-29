@@ -35,8 +35,15 @@
 #narrator.talk .head { animation: bob 0.45s ease-in-out 6 alternate; }
 @keyframes bob { to { transform: translateY(-4px) rotate(-4deg); } }
 
+.say { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 30px 8px; }
+.tip-pic {
+  position: static; width: 180px; height: 100px; border-radius: 7px;
+  border: 1px solid rgba(0, 40, 80, 0.65);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8), 0 8px 22px rgba(0, 30, 70, 0.45);
+}
+.tip-pic[hidden] { display: none; }
 .caption {
-  margin: 0 0 30px 8px;
+  margin: 0;
   max-width: min(430px, calc(100vw - 110px));
   font-size: clamp(14px, 2.1vw, 19px);
   font-weight: 800;

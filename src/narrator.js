@@ -3,9 +3,11 @@ import { LINES } from './config.js';
 import { settings } from './settings.js';
 import { pick } from './util.js';
 import { G } from './state.js';
+import { drawPic } from './render/tippics.js';
 
 const el = document.getElementById('narrator');
 const cap = el.querySelector('.caption');
+const pic = el.querySelector('.tip-pic');
 const queue = [];
 const lastSaid = {};
 let busy = false;
@@ -27,6 +29,15 @@ export function say(key, { force = false, all = false, cooldown = 12000 } = {}) 
   if (force || !busy) next();
 }
 
+/** A how-to-play tip: one line plus a little picture of what to do. */
+export function tipSay(text, picKey) {
+  if (G.replay || !settings.narrator || busy) return;
+  queue.push({ text, pic: picKey });
+  next();
+}
+
+export const talking = () => busy;
+
 export function hush() {
   queue.length = 0;
   clearTimeout(timer);
@@ -38,10 +49,13 @@ function next() {
   const line = queue.shift();
   if (!line) { busy = false; el.classList.remove('on'); return; }
   busy = true;
-  cap.textContent = line;
+  const text = typeof line === 'string' ? line : line.text;
+  cap.textContent = text;
+  pic.hidden = !line.pic;
+  if (line.pic) drawPic(pic, line.pic);
   el.classList.remove('talk');
   void el.offsetWidth;
   el.classList.add('on', 'talk');
-  const dur = Math.max(2400, line.split(' ').length * 360 + 1000);
+  const dur = Math.max(2400, text.split(' ').length * 360 + 1000) + (line.pic ? 1800 : 0);
   timer = setTimeout(next, dur);
 }

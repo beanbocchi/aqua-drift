@@ -4,7 +4,6 @@ import { G, hooks, sr, srand, breed } from './state.js';
 import { V } from './view.js';
 import { addText, burst } from './effects.js';
 import { sfx } from './audio.js';
-import { say } from './narrator.js';
 import { toast } from './toast.js';
 import { lerp, rand } from './util.js';
 
@@ -30,7 +29,6 @@ export function updateAir(dt) {
   if (G.air < 0.25 && (G.airWarn -= dt) <= 0) {
     G.airWarn = 1.1;
     sfx.airLow();
-    say('air', { cooldown: 30000 });
     if (!G.replay && !G.spectate && Date.now() - lowAirAt > 90000) {
       lowAirAt = Date.now();
       toast('Your bubble is running low', 'You might want to grab an air bubble soon.', 'balloon', 4, '🔋');

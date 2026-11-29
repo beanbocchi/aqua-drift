@@ -12,7 +12,6 @@ import { caustics } from './water.js';
 import { zoneAt } from '../level.js';
 import { shownAir, stepAirFly, flights, airFx, FLY_MS } from '../airfly.js';
 import { canAfford } from '../ability.js';
-import { sfx } from '../audio.js';
 import { AB_FLOOR } from '../config.js';
 
 const A = layers.ambient;
@@ -186,8 +185,7 @@ function syncAir(P) {
     });
     vignette.position.set(0, viewTop());
     vignette.setSize(V.VW, VH - viewTop());
-    const period = 1.1 - 0.45 * k;
-    if (now - beatAt > period * 1000) { beatAt = now; sfx.heartbeat(); }
+    if (now - beatAt > 1100) beatAt = now;
     const pulse = calm.matches ? 0.5 : Math.exp(-(now - beatAt) / 180);
     vignette.alpha = (0.5 + 0.5 * k) * (0.6 + 0.4 * pulse);
   }

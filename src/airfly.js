@@ -5,7 +5,7 @@ import { sfx } from './audio.js';
 
 export const FLY_MS = 650;
 export const flights = [];
-export const airFx = { slosh: 0 };
+export const airFx = { slosh: 0, caught: 0 };
 let pending = 0;
 
 /** Air the thumb should show: what is still flying has not landed yet. */
@@ -14,6 +14,7 @@ export const shownAir = () => Math.max(0, G.air - pending);
 export function bindAirFly() {
   hooks.airFly = (a, x, y) => {
     if (G.replay || G.spectate) return;
+    if (x !== undefined && y > PADDLE_Y - 70) airFx.caught++;
     if (x === undefined) { const f = primary(); x = f?.x; y = f?.y; }
     if (x === undefined || y > PADDLE_Y - 70 || matchMedia('(prefers-reduced-motion: reduce)').matches) { airFx.slosh = 1; return; }
     pending += a;

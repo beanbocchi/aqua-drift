@@ -26,6 +26,7 @@ import { bindScreensaver } from './screensaver.js';
 import { bindGadgets, bindDesktop } from './gadgets.js';
 import { bindDeadBar } from './deadbar.js';
 import { bindAirFly } from './airfly.js';
+import { updateTips } from './tips.js';
 import { bindSnip, snip } from './snip.js';
 import { bindPersonalize } from './personalize.js';
 import { bindScores } from './scores.js';
@@ -204,6 +205,7 @@ function frame(now) {
     updPct = pct;
   }
   updateAbilityButton();
+  updateTips();
   updateSession(raw);
   if (rendererReady) drawSmooth(alpha, raw);
   requestAnimationFrame(frame);
