@@ -35,14 +35,19 @@ function addPickup(level, x, y, mov = null) {
   else level.pearls.push({ ...base, r: 13 });
 }
 
+/** Every shared course piece gets the same id in every world built from the seed. */
+function nextId(level) {
+  const id = level.nid = (level.nid || 0) + 1;
+  return { id, dead: !!level.gone?.includes(id) };
+}
+
 function addBrick(level, x, y, w, h, hp, mov) {
   const r = level.rng;
   const plastic = zoneAt(x).key === 'house';
   const colors = plastic ? PLASTIC_COLORS : BRICK_COLORS;
-  const id = level.nid = (level.nid || 0) + 1;
   level.obs.push({
-    id, type: 'brick', x, y, w, h, hp, maxHp: hp, mov, flash: 0, seed: r() * 1000,
-    color: colors[(r() * colors.length) | 0], plastic, dead: !!level.gone?.includes(id),
+    ...nextId(level), type: 'brick', x, y, w, h, hp, maxHp: hp, mov, flash: 0, seed: r() * 1000,
+    color: colors[(r() * colors.length) | 0], plastic,
   });
 }
 
@@ -71,8 +76,8 @@ export function extendLevel(level, untilX) {
     const gapY = minY + r() * Math.max(0, maxY - minY);
     const x = level.nextX;
 
-    level.obs.push({ type: 'pillar', x, y: -600, w: PW, h: gapY + 600, mov, cap: 'bottom' });
-    level.obs.push({ type: 'pillar', x, y: gapY + gapH, w: PW, h: VH + 600 - (gapY + gapH), mov, cap: 'top' });
+    level.obs.push({ ...nextId(level), type: 'pillar', x, y: -600, w: PW, h: gapY + 600, mov, cap: 'bottom' });
+    level.obs.push({ ...nextId(level), type: 'pillar', x, y: gapY + gapH, w: PW, h: VH + 600 - (gapY + gapH), mov, cap: 'top' });
     level.gates.push({ x: x + PW, passed: false, gapY, gapH, mov });
 
     if (r() < Math.min(0.45 + difficulty * 0.045, 0.82)) {
@@ -98,7 +103,7 @@ export function extendLevel(level, untilX) {
       const w = 178, h = 104;
       const v = (r() * POPUPS.length) | 0;
       const py = TOP_MARGIN + 30 + r() * (VH - 420 - h);
-      level.obs.push({ type: 'popup', x: midX - w / 2, y: py, w, h, hp: 3, maxHp: 3, v, mov: null, flash: 0, seed: r() * 1000 });
+      level.obs.push({ ...nextId(level), type: 'popup', x: midX - w / 2, y: py, w, h, hp: 3, maxHp: 3, v, mov: null, flash: 0, seed: r() * 1000 });
       if (r() < 0.5) addPickup(level, midX, py + h + 60 + r() * 60);
     } else if (difficulty >= 2 && roll < 0.26) {
       level.toilets.push({ x: midX, y: TOP_MARGIN + 130 + r() * (VH - 540), taken: false, ph: r() * TAU });

@@ -206,7 +206,14 @@ body.online #pauseBtn { display: none; }
   font-size: 13px; color: #06375e;
   text-shadow: 0 0 6px #fff, 0 0 2px #fff;
 }
-.roster .rh { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+.roster .rh { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+.ping { margin-left: auto; display: inline-flex; align-items: flex-end; gap: 1.5px; text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; --pc: #2ea84a; }
+.ping i { width: 3px; border-radius: 1px; background: rgba(0, 60, 110, 0.22); }
+.ping i:nth-child(1) { height: 4px; } .ping i:nth-child(2) { height: 7px; } .ping i:nth-child(3) { height: 10px; }
+.ping.p1 { --pc: #d8342a; } .ping.p2 { --pc: #d88a00; }
+.ping.p1 i:nth-child(1), .ping.p2 i:nth-child(-n+2), .ping.p3 i { background: var(--pc); }
+.ping b { margin-left: 4px; font-weight: 700; color: var(--pc); }
+.ping.p0 b { color: inherit; opacity: 0.6; }
 .roster .r { display: grid; grid-template-columns: 20px 1fr auto; column-gap: 6px; align-items: center; }
 .roster .r .dp { width: 20px; height: 20px; border-radius: 5px; border-width: 1px; grid-row: span 2; }
 .roster .r .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -250,7 +257,7 @@ body.online #pauseBtn { display: none; }
   .troll kbd { display: none; }
 }
 
-#duelHud[data-mode="sea"] .roster { top: 96px; transform: none; }
+#duelHud[data-mode="sea"] .roster { top: 104px; transform: none; }
 
 #virusBar .troll.armed { outline: 2px solid #ffe36b; box-shadow: 0 0 14px #ffe36b; }
 body.placing #game { cursor: crosshair; }

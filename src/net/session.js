@@ -11,7 +11,7 @@ import { V } from '../view.js';
 import { startNetRun, stopNetRun, toMenu, myBreed } from '../flow.js';
 import { remoteBossHit } from '../boss.js';
 import { simStep } from '../game.js';
-import { queueEvent, applyNetEvent, summary, restoreWorld } from '../netsim.js';
+import { queueEvent, applyNetEvent, applyMirror, summary, restoreWorld } from '../netsim.js';
 import { showOverlay } from '../ui.js';
 import { addText } from '../effects.js';
 import { showDeadBar } from '../deadbar.js';
@@ -221,6 +221,7 @@ function bindRoom() {
   room.onMessage('spawn', onSpawn);
   room.onMessage('nudged', (m) => lobbyNudge(m.from));
   room.onMessage('ev', onEvent);
+  room.onMessage('mirror', (m) => { if (myRole === 'win' && m) applyMirror(m.k, m.d); });
   room.onMessage('snap', onSnap);
   room.onMessage('world', (m) => restore(m.s));
   room.onMessage('trollSent', (m) => { fired(m.kind); if (G.mode === 'royale') feedLine(`You → ${m.to}: ${trollById(m.kind).label}`, 'me'); });
@@ -828,6 +829,8 @@ function updateEdgeMarks() {
 let myRole = '';
 function startCountdown({ ms, seed, zone, breeds, roles }) {
   myRole = (roles && room && roles[room.sessionId]) || '';
+  sentWatch = '';
+  sentCursor = '';
   myT0 = 0;
   clearTrolls();
   ghostMap.clear();
@@ -922,6 +925,7 @@ function renderRoster(s, me) {
     : s.mode === 'royale'
     ? `Alive ${alive}/${list.length}${s.storm > 1.001 ? ` · speed ${Math.round(s.storm * 100)}%` : ''}`
     : `Team · ♻ ${s.restores} restore${s.restores === 1 ? '' : 's'}`;
+  head.appendChild(pingTag());
   box.appendChild(head);
   const lead = G.runDistance;
   let rows = list.slice(0, 7);
@@ -985,6 +989,53 @@ function updateCountdown(dt) {
   countdown.classList.toggle('hidden', !txt);
 }
 
+/** Fish vs Windows: Windows report who they watch and where their cursor is; fish see the cursors aimed at them. */
+let sentWatch = '', cursorAt = 0, sentCursor = '';
+const cursors = new Map();
+function syncWindows() {
+  const s = room && room.state;
+  if (!s || G.mode !== 'fvw' || s.phase !== 'play') { if (G.cursors.length) G.cursors = []; cursors.clear(); return; }
+  const now = performance.now();
+  if (myRole === 'win') {
+    if (watchId && watchId !== sentWatch) { sentWatch = watchId; room.send('watch', { id: watchId }); }
+    const key = `${Math.round(G.camX + G.pointer.x)},${Math.round(G.pointer.y)}`;
+    if (G.pointer.seen && key !== sentCursor && now - cursorAt > 80) {
+      cursorAt = now; sentCursor = key;
+      room.send('cursor', { x: Math.round(G.camX + G.pointer.x), y: Math.round(G.pointer.y) });
+    }
+    if (G.cursors.length) G.cursors = [];
+    return;
+  }
+  const list = [];
+  for (const [id, p] of s.players) {
+    if (p.role !== 'win' || p.watch !== room.sessionId || !p.connected) { cursors.delete(id); continue; }
+    let c = cursors.get(id);
+    if (!c) { c = { x: p.cx, y: p.cy, name: p.name }; cursors.set(id, c); }
+    const k = 1 - Math.exp(-(now - (c.at || now)) / 70);
+    c.at = now;
+    c.x += (p.cx - c.x) * k; c.y += (p.cy - c.y) * k;
+    list.push(c);
+  }
+  G.cursors = list;
+}
+
+let pingMs = 0, pingAt = 0;
+function pollPing() {
+  const now = performance.now();
+  if (!room || now - pingAt < 2000) return;
+  pingAt = now;
+  const r = room;
+  r.ping((ms) => { if (room === r && ms >= 0) pingMs = pingMs ? Math.round(pingMs * 0.6 + ms * 0.4) : ms; });
+}
+
+function pingTag() {
+  const lvl = !pingMs ? 0 : pingMs < 80 ? 3 : pingMs < 160 ? 2 : 1;
+  const t = el('span', `ping p${lvl}`);
+  t.title = 'Round trip to the game server';
+  t.append(el('i'), el('i'), el('i'), el('b', '', pingMs ? `${pingMs} ms` : '…'));
+  return t;
+}
+
 export function updateSession(dt) {
   if (!online()) {
     if (markEls.size) updateEdgeMarks();
@@ -995,7 +1046,9 @@ export function updateSession(dt) {
   interpolateGhosts(dt);
   updateEdgeMarks();
   if (virusMode() && G.spectate) followWatched();
+  syncWindows();
   syncFile();
+  pollPing();
   if (G.mode === 'coop' && G.boss && room && room.state.boss.active && room.state.boss.zone === G.boss.lvl) {
     const b = room.state.boss;
     Object.assign(G.boss, { hp: b.hp, maxHp: b.maxHp, target: b.target });

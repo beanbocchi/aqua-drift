@@ -22,6 +22,7 @@ const beadLayer = new Container();
 const fishLayer = new Container();
 const fx = new Container();
 const textLayer = new Container();
+const cursorLayer = new Container();
 const ribbon = new Graphics();
 ribbon.blendMode = 'add';
 const record = new Container();
@@ -33,7 +34,7 @@ const buddy = new Container();
 const buddyBody = new Sprite(), buddyFace = new Text({ text: '☺', style: { fontFamily: art.FONT, fontSize: 22, fontWeight: '700', fill: '#13652c' } });
 buddyBody.anchor.set(0.5); buddyFace.anchor.set(0.5, 0.55);
 buddy.addChild(buddyBody, buddyFace);
-L.addChild(obstacles, record, pickups, aim, beadLayer, ribbon, fishLayer, buddy, fx, textLayer);
+L.addChild(obstacles, record, pickups, aim, beadLayer, ribbon, fishLayer, buddy, fx, textLayer, cursorLayer);
 
 function syncBuddy(playing) {
   const b = playing ? buddyPos() : null;
@@ -362,8 +363,9 @@ function makeFish(f) {
   const ring = new Graphics().circle(0, 0, f.r + 4).stroke({ width: 4, color: 0xff78dc });
   const film = () => { const s = sprite(baked(`film:${f.r}`, d, d, (g) => art.soapFilm(g, d / 2, d / 2, f.r + 1)), 0.5, 0.5); s.blendMode = 'screen'; return s; };
   const iri = film(), iri2 = film();
-  c.addChild(body, bubble, iri, iri2, ring);
-  c.parts = { body, flip, tilt, img, bubble, ring, iri, iri2 };
+  const air = new Graphics();
+  c.addChild(body, bubble, iri, iri2, ring, air);
+  c.parts = { body, flip, tilt, img, bubble, ring, iri, iri2, air };
   return c;
 }
 
@@ -394,6 +396,20 @@ function syncFish(c, f) {
   p.iri2.alpha = Math.min(1, (0.22 + 0.1 * Math.sin(G.t * 0.9 + 2)) * sk.film);
   p.ring.visible = G.fx.pierce > 0 && !f.name;
   p.ring.alpha = 0.5 + 0.4 * Math.sin(G.t * 12);
+  syncAirArc(p.air, f);
+}
+
+/** Low air also shows as a draining arc around your own bubble, where your eyes already are. */
+function syncAirArc(g, f) {
+  const low = !f.name && G.state === 'play' && !G.spectate && G.air < 0.4;
+  g.visible = low;
+  if (!low) return;
+  const R = f.r + 10, a0 = -Math.PI / 2, k = clamp(G.air / 0.4, 0, 1);
+  const hot = G.air < 0.2;
+  g.clear()
+    .arc(0, 0, R, 0, Math.PI * 2).stroke({ width: 5, color: 0x00304f, alpha: 0.28 })
+    .arc(0, 0, R, a0, a0 + Math.PI * 2 * Math.max(0.02, G.air)).stroke({ width: 5, color: hot ? 0xff5a4a : 0x7fe8ff, cap: 'round' });
+  g.alpha = hot ? 0.65 + 0.35 * Math.sin(G.t * 14) : 0.55 + 0.45 * (1 - k);
 }
 
 const fishes = new Binder(fishLayer, makeFish, syncFish);
@@ -509,6 +525,18 @@ const syncText = (t, tx) => {
   t.alpha = Math.min(1, clamp(1 - tx.life / tx.max, 0, 1) * 2);
 };
 const worldTexts = new Binder(textLayer, makeText, syncText);
+
+const ARROW = [0, 0, 0, 22, 5, 17, 9, 26, 13, 24, 9, 16, 16, 16];
+const cursorViews = new Binder(cursorLayer, (c) => {
+  const v = new Container();
+  const g = new Graphics().poly(ARROW).fill({ color: 0xffffff }).stroke({ width: 1.6, color: 0x0a2a44, join: 'round' });
+  g.scale.set(1.35);
+  const tag = new Text({ text: c.name || 'Windows', style: { fontFamily: art.FONT, fontWeight: '700', fontSize: 14, fill: '#ffffff' }, resolution: V.DPR * V.S });
+  tag.position.set(26, 30);
+  const bg = new Graphics().roundRect(20, 27, tag.width + 12, tag.height + 6, 7).fill({ color: 0x1a6fc0, alpha: 0.85 }).stroke({ width: 1, color: 0xffffff, alpha: 0.7 });
+  v.addChild(bg, tag, g);
+  return v;
+}, (v, c) => { v.position.set(c.x, c.y); });
 export const textBinder = (parent) => new Binder(parent, makeText, syncText);
 
 const beads = new SpritePool(beadLayer);
@@ -538,7 +566,7 @@ function syncAim() {
   beads.end();
 }
 
-const binders = [ghosts, pillars, bricks, popups, downloads, monkeys, bosses, toilets, pearls, butterflies, orbs3, capsules, jumpers, fishes, worldTexts];
+const binders = [ghosts, pillars, bricks, popups, downloads, monkeys, bosses, toilets, pearls, butterflies, orbs3, capsules, jumpers, fishes, worldTexts, cursorViews];
 
 const trails = new WeakMap();
 let trailTick = -1;
@@ -632,6 +660,7 @@ export function syncWorld() {
     for (const g of G.ghosts) ghosts.bind(g);
     for (const f of G.fishes) fishes.bind(f);
     for (const tx of G.texts) if (!tx.screen) worldTexts.bind(tx);
+    for (const c of G.cursors) cursorViews.bind(c);
   }
   for (const b of binders) b.end();
   if (playing) syncRibbons([...G.ghosts.map((g) => [g, 0.4]), ...G.fishes.map((f) => [f, 1])]);

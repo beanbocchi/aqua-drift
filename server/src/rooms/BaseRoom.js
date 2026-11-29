@@ -156,7 +156,7 @@ export class BaseRoom extends Room {
     if (this.bricks.length) {
       const bricks = this.bricks;
       this.bricks = [];
-      for (const [bid, oid, hp, cam] of bricks) this.shareBrick(bid, oid, hp, cam);
+      for (const [bid, oid, hp, cam, cy] of bricks) this.shareBrick(bid, oid, hp, cam, cy);
     }
     const p = this.state.players.get(id);
     if (p && !p.alive && e.reviveAt && w.s.tick >= e.reviveAt && !w.s.spectate) { p.alive = true; p.air = 100; e.reviveAt = 0; }
@@ -309,7 +309,7 @@ export class BaseRoom extends Room {
       });
       const w = createWorld(s.seed, this.mode, zone, COUNTDOWN_MS, p.breed);
       w.onBossHit = (i, z) => this.hits.push([id, i, z]);
-      w.onBrick = (oid, hp, cam) => this.bricks.push([id, oid, hp, cam]);
+      w.onBrick = (oid, hp, cam, cy) => this.bricks.push([id, oid, hp, cam, cy]);
       Object.assign(this.extra.get(id), {
         nextCharge: CHARGE_EVERY, lastTroll: 0, lastIn: Date.now() + COUNTDOWN_MS, attacker: null, got: {}, behind: 0,
         w, seed: s.seed, buf: new Map(), last: null, delay: EV_DELAY, snapAt: 0, worldAt: 0, reviveAt: 0, t0: this.t0, tOff: 0,
@@ -426,13 +426,18 @@ export class BaseRoom extends Room {
 
   worldBossHit() {}
 
-  /** Glass is shared: a brick hit in one world is hit in every other world on the same course. */
-  shareBrick(id, oid, hp, cam) {
+  /** Course pieces are shared: a hit in one world lands in every other world on the same course. */
+  shareBrick(id, oid, hp, cam, cy) {
     const seed = this.extra.get(id)?.seed;
+    const d = Number.isFinite(cy) ? { id: oid, hp, cy } : { id: oid, hp };
     for (const [qid, e] of this.extra) {
       if (qid === id || !e.w || e.seed !== seed || Math.abs(e.w.s.camX - cam) > this.shareRange) continue;
-      this.event(qid, 'brick', { id: oid, hp });
+      this.event(qid, 'brick', d);
     }
+    this.mirror(id, 'brick', d);
   }
+
+  /** Players without a world (Windows in Fish vs Windows) still see what happens on the course they watch. */
+  mirror() {}
   virus() {}
 }

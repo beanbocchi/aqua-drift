@@ -41,6 +41,7 @@ export function crackPillar(o, px, py, oy) {
   // Impacts land on the edge; move them inside so the web shows.
   const ix = Math.min(Math.max(px - o.x, 8), o.w - 8);
   (o.cracks || (o.cracks = [])).push({ x: ix, y: py - oy, seed: (Math.random() * 1e9) | 0 });
+  if (o.id) hooks.brick(o.id, o.hp, Math.round(py - oy));
   const dmg = Math.round((maxHp - o.hp) * PILLAR_HP / maxHp);
   if (o.hp > 0) {
     addScore(15);
@@ -81,20 +82,26 @@ function prism(cx, cy) {
   say('prism', { cooldown: 30000 });
 }
 
-/** A teammate hit this brick in their world. hp 0 breaks it; a brick not built yet starts broken. */
-export function remoteBrick(id, hp) {
+/** Another fish hit this course piece in their world. hp 0 breaks it; a piece not built yet starts broken. */
+export function remoteBrick(id, hp, cy) {
   const L = G.level;
   if (!L || !Number.isInteger(id) || !Number.isInteger(hp)) return;
   const o = L.obs.find((b) => b.id === id);
   if (!o) { if (!hp && id > (L.nid || 0)) (L.gone || (L.gone = [])).push(id); return; }
-  if (o.dead || hp >= o.hp) return;
+  const pillar = o.type === 'pillar';
+  const cur = o.hp ?? (pillar ? G.mod.pillarHp || PILLAR_HP : 1);
+  if (o.dead || hp >= cur) return;
   o.flash = 1;
+  const cx = o.x + o.w / 2, oy = o.y + offY(o);
+  if (pillar && Number.isFinite(cy)) (o.cracks || (o.cracks = [])).push({ x: o.w / 2, y: Math.min(o.h - 8, Math.max(8, cy)), seed: (Math.random() * 1e9) | 0 });
   if (hp > 0) { o.hp = hp; return; }
+  o.hp = 0;
   o.dead = true;
-  const cx = o.x + o.w / 2, cy = o.y + offY(o) + o.h / 2;
-  burst(cx, cy, 14, o.plastic ? [o.color, '#ffffff'] : [o.color, '#ffffff', '#d8f7ff'], 'shard');
-  burst(cx, cy, 8, ['#c6ff9a', '#ffffff'], 'spark');
-  if (o.plastic) sfx.plastic(); else sfx.shatter(1);
+  const y = pillar && Number.isFinite(cy) ? oy + cy : oy + Math.min(o.h, 400) / 2;
+  const colors = o.type === 'brick' ? (o.plastic ? [o.color, '#ffffff'] : [o.color, '#ffffff', '#d8f7ff']) : ['#ffffff', '#cfefff', '#8fd8ff'];
+  burst(cx, y, pillar ? 24 : 14, colors, 'shard');
+  burst(cx, y, 8, ['#c6ff9a', '#ffffff'], 'spark');
+  if (o.plastic) sfx.plastic(); else sfx.shatter(pillar ? 4 : 1);
 }
 
 /** how: 'hit' | 'close' (hit the pop-up's X) | 'shake' | 'pierce' */

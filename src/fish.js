@@ -85,8 +85,8 @@ function hitRect(f, o) {
   }
   o.hp -= breed().dmg || 1; o.flash = 1;
   if (o.hp <= 0) destroyObs(o, c.oy, 'hit');
-  else if (o.id) hooks.brick(o.id, o.hp);
   else {
+    if (o.id) hooks.brick(o.id, o.hp);
     addScore(10);
     if (o.type === 'popup') sfx.ding(); else if (o.plastic) sfx.plastic(); else sfx.clink();
   }
@@ -130,7 +130,7 @@ function screenWalls(f) {
   for (const o of G.level.obs) {
     if (o.dead || o.type !== 'pillar' || o.x > f.x + f.r || o.x + o.w < f.x - f.r) continue;
     if (!contact(f, o)) continue;
-    for (const p of G.level.obs) if (p.type === 'pillar' && p.x === o.x) p.dead = true;
+    for (const p of G.level.obs) if (p.type === 'pillar' && p.x === o.x) { p.dead = true; if (p.id) hooks.brick(p.id, 0); }
     burst(o.x + o.w / 2, f.y, 40, ['#ffffff', '#cfefff', '#8fd8ff'], 'shard');
     sfx.shatter(5);
     G.shake = Math.max(G.shake, 10);

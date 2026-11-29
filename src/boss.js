@@ -82,7 +82,7 @@ export function updateBoss(dt) {
     if (b.home && b.y < PADDLE_Y - 140) b.vx += Math.max(-1, Math.min(1, (px + G.paddle.w / 2 - b.x) / 200)) * 160 * dt;
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.bounce && (b.x < G.camX + b.r || b.x > G.camX + V.VW - b.r)) { b.vx = -b.vx; b.x = Math.max(G.camX + b.r, Math.min(G.camX + V.VW - b.r, b.x)); sfx.wall(); }
-    if (b.y + b.r >= PADDLE_Y && b.x >= px - b.r && b.x <= px + G.paddle.w + b.r) {
+    if (!G.spectate && b.y + b.r >= PADDLE_Y && b.x >= px - b.r && b.x <= px + G.paddle.w + b.r) {
       b.dead = true;
       G.nr = { phase: 'frozen', t: 0.9 };
       burst(b.x, PADDLE_Y, 14, ['#ffffff', '#ff8080'], 'spark');

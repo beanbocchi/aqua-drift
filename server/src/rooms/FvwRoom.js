@@ -1,4 +1,5 @@
 import { RoyaleRoom } from './RoyaleRoom.js';
+import { num } from './BaseRoom.js';
 import { FVW_ROUND_S, FVW_RAM_MAX, FVW_RAM_START, FVW_RAM_EVERY, FVW_GUARD, fvwWindows } from '../../../shared/duel.js';
 
 /**
@@ -11,7 +12,29 @@ export class FvwRoom extends RoyaleRoom {
   virusGuard = FVW_GUARD;
   winRounds = new Map();
 
+  messages = {
+    ...this.messages,
+    watch: (c, m) => {
+      const p = this.state.players.get(c.sessionId), to = m && typeof m.id === 'string' ? m.id : '';
+      if (p && p.role === 'win' && this.state.players.get(to)?.role === 'fish') p.watch = to;
+    },
+    cursor: (c, m) => {
+      const p = this.state.players.get(c.sessionId);
+      if (!p || p.role !== 'win' || !m) return;
+      p.cx = num(m.x, -1000, 1e7);
+      p.cy = num(m.y, -400, 1400);
+    },
+  };
+
   canInfect(p) { return p.role === 'win'; }
+
+  /** Windows have no world of their own: they get every course hit, and the pop-ups dropped on the fish they watch. */
+  mirror(id, k, d) {
+    for (const [wid, p] of this.state.players) {
+      if (p.role !== 'win' || (k === 'virus' && p.watch !== id)) continue;
+      this.clientOf(wid)?.send('mirror', { k, d });
+    }
+  }
 
   onStart() {
     const ids = [...this.state.players.keys()];
@@ -22,6 +45,7 @@ export class FvwRoom extends RoyaleRoom {
     for (const [id, p] of this.state.players) {
       const win = wins.has(id);
       p.role = win ? 'win' : 'fish';
+      p.watch = '';
       this.roles[id] = p.role;
       if (win) {
         this.winRounds.set(id, (this.winRounds.get(id) || 0) + 1);

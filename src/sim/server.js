@@ -22,7 +22,7 @@ hooks.crash = (reason) => {
   cur.dead = reason || 'crash';
 };
 hooks.bossHit = (i) => { if (cur && cur.onBossHit) cur.onBossHit(i, G.boss ? G.boss.lvl : -1); };
-hooks.brick = (id, hp) => { if (cur && cur.onBrick) cur.onBrick(id, hp, G.camX); };
+hooks.brick = (id, hp, cy) => { if (cur && cur.onBrick) cur.onBrick(id, hp, G.camX, cy); };
 
 export function createWorld(seed, mode, zone, ms, breed = 'electra') {
   Object.assign(G, freshWorld());

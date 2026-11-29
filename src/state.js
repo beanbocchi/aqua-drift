@@ -65,6 +65,7 @@ export const SIM_KEYS = Object.keys(freshWorld());
 export const G = {
   ...freshWorld(),
   ghosts: [],                 // other players' fish
+  cursors: [],                // Windows cursors aimed at your fish
   net: { cam: 0, v: 0, at: 0, boss: { hp: 0, maxHp: 0, target: 1 } },
   replay: false,              // re-simulating after a server correction: no sound or effects
   best: store.get('aquaDrift.best', 0),

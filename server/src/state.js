@@ -27,6 +27,9 @@ export const Player = schema({
   respawn: t.float32().default(0),
   energy: t.uint8().default(0),
   role: t.string().default(''),
+  watch: t.string().default(''),
+  cx: t.float32().default(0),
+  cy: t.float32().default(0),
 }, 'Player');
 
 export const Boss = schema({

@@ -5,9 +5,9 @@
   .icon-btn { scale: 0.72; transform-origin: top right; top: 8px; }
   #muteBtn { right: 8px; }
   #pauseBtn { right: 66px; }
-  #chips { scale: 0.7; transform-origin: top left; top: 54px; left: 8px; }
+  #chips { scale: 0.7; transform-origin: top left; top: 60px; left: 8px; }
   .roster { scale: 0.68; transform-origin: left center; left: 8px; }
-  #duelHud[data-mode="sea"] .roster { top: 54px; transform-origin: top left; }
+  #duelHud[data-mode="sea"] .roster { top: 60px; transform-origin: top left; }
   #chat { scale: 0.72; transform-origin: top left; left: 8px; width: 300px; }
   .feed { scale: 0.75; transform-origin: top center; top: 6px; }
   .spectate { font-size: 14px; padding: 7px 16px; max-width: 80vw; }

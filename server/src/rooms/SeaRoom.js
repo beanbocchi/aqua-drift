@@ -44,7 +44,7 @@ export class SeaRoom extends BaseRoom {
     const cp = resume && e.cp && e.cp.seed === seed ? e.cp : null;
     const zone = cp ? cp.zone : 0;
     const w = createWorld(this.state.seed, 'sea', zone, 0, p.breed);
-    w.onBrick = (oid, hp, cam) => this.bricks.push([id, oid, hp, cam]);
+    w.onBrick = (oid, hp, cam, cy) => this.bricks.push([id, oid, hp, cam, cy]);
     if (cp) w.s.score = cp.score;
     e.cp = null;
     Object.assign(e, {

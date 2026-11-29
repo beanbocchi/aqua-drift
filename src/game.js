@@ -316,6 +316,7 @@ function updatePlay(dt) {
     if (G.in.moved) G.aim = clampAim(Math.atan2(G.in.py - f0.y, G.in.px - (f0.x - G.camX)));
     if (G.in.dir) G.aim = clampAim(G.aim + G.in.dir * 1.8 * dt);
     tryLaunch(f0);
+    if (G.boss) updateBoss(wdt);
     if (G.duelHold > 0 && (G.duelHold -= dt) <= 0) launch(f0);
     return;
   }

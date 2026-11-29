@@ -68,7 +68,9 @@ export class RoyaleRoom extends BaseRoom {
     ve.attacker = { id, t: now };
     const d = { kind: V.id, from: p.name };
     if (V.pos && Number.isFinite(m.x) && Number.isFinite(m.y)) { d.x = Math.round(m.x); d.y = Math.round(Math.min(VH - 300, Math.max(70, m.y))); }
+    if (V.pos) d.pid = -(this.pidSeq = (this.pidSeq || 0) + 1);
     this.event(to, 'virus', d);
+    this.mirror(to, 'virus', d);
     client.send('virusSent', { kind: V.id, to: victim.name });
   }
 }

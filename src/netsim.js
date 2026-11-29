@@ -36,19 +36,34 @@ function troll(kind) {
   else if (kind === 'scam') G.fx.tiny = Math.max(G.fx.tiny, 7);
 }
 
+/** A Windows pop-up or update lands in this world. rnd is the world's RNG, or Math.random for a watcher's copy. */
+function dropPopup(kind, d, rnd) {
+  const f = G.fishes[0], upd = kind === 'update';
+  const w = upd ? 270 : 178, h = upd ? 150 : 104;
+  const placed = Number.isFinite(d.x) && Number.isFinite(d.y);
+  if (!placed && !f) return;
+  const ahead = placed ? 0 : G.camX + V.VW * (0.7 + rnd() * 0.12);
+  const cx = placed ? Math.min(G.camX + V.VW - w / 2 - 20, Math.max(G.camX + w / 2 + 60, d.x)) : ahead;
+  const y = placed ? d.y - h / 2 : f.y < VH / 2 ? VH * 0.55 - h / 2 : 140;
+  const hp = upd ? 6 : 3;
+  const o = { type: 'popup', upd, x: cx - w / 2, y, w, h, hp, maxHp: hp, v: (rnd() * POPUPS.length) | 0, mov: null, flash: 1, seed: rnd() * 1000 };
+  if (Number.isInteger(d.pid)) o.id = d.pid;
+  G.level.obs.push(o);
+  burst(cx, y + h / 2, 18, upd ? ['#ffffff', '#9fd8ff', '#3b8be8'] : ['#ffffff', '#c6ff9a', '#7ad34a'], 'spark');
+  sfx.error();
+}
+
+/** What a Windows player sees of the fish they watch: course hits and the pop-ups they dropped. */
+export function applyMirror(k, d) {
+  if (!G.level || !d) return;
+  if (k === 'brick') remoteBrick(d.id, d.hp, d.cy);
+  else if (k === 'virus' && (d.kind === 'popup' || d.kind === 'update') && Number.isFinite(d.x)) dropPopup(d.kind, d, Math.random);
+}
+
 function virus(kind, d) {
   if (!alive()) return;
-  const ahead = G.camX + V.VW * (0.7 + sr() * 0.12);
   if (kind === 'popup' || kind === 'update') {
-    const f = G.fishes[0], upd = kind === 'update';
-    const w = upd ? 270 : 178, h = upd ? 150 : 104;
-    const placed = Number.isFinite(d.x) && Number.isFinite(d.y);
-    const cx = placed ? Math.min(G.camX + V.VW - w / 2 - 20, Math.max(G.camX + w / 2 + 60, d.x)) : ahead;
-    const y = placed ? d.y - h / 2 : f.y < VH / 2 ? VH * 0.55 - h / 2 : 140;
-    const hp = upd ? 6 : 3;
-    G.level.obs.push({ type: 'popup', upd, x: cx - w / 2, y, w, h, hp, maxHp: hp, v: (sr() * POPUPS.length) | 0, mov: null, flash: 1, seed: sr() * 1000 });
-    burst(cx, y + h / 2, 18, upd ? ['#ffffff', '#9fd8ff', '#3b8be8'] : ['#ffffff', '#c6ff9a', '#7ad34a'], 'spark');
-    sfx.error();
+    dropPopup(kind, d, sr);
   } else if (kind === 'capsule') {
     const x = G.camX + G.paddle.x + G.paddle.w / 2 + (sr() - 0.5) * 240;
     G.level.capsules.push({ x, y: 120, kind: 'tiny', r: 17, ph: sr() * 6.28, dx: x });
@@ -90,7 +105,7 @@ export function applyNetEvent(k, d) {
   else if (k === 'respawn') respawn();
   else if (k === 'jump') jumpToBoss();
   else if (k === 'die' && alive()) G.air = 1e-6;
-  else if (k === 'brick') remoteBrick(d.id, d.hp);
+  else if (k === 'brick') remoteBrick(d.id, d.hp, d.cy);
   if (!G.replay) hooks.netUi(k, d);
 }
 
@@ -99,6 +114,7 @@ export function netCrash() {
   G.spectate = true;
   G.fishes = [];
   G.fileT = 0;
+  G.nr = { phase: '', t: 0 };
   if (G.mode !== 'coop' && G.boss) { G.boss.dead = true; G.boss = null; G.bossOrbs = []; }
 }
 
