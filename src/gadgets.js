@@ -11,6 +11,7 @@ import { openMail } from './mail.js';
 import { openSystem } from './system.js';
 import { openGallery, recentPics, galleryVer } from './gallery.js';
 import { say } from './narrator.js';
+import { toast } from './toast.js';
 import { unlock, stats } from './achievements.js';
 
 const HEADLINES = [
@@ -210,6 +211,19 @@ export function bindDesktop(h) {
   box.addEventListener('dblclick', (e) => { const b = e.target.closest('.dicon'); if (b) { select(b); open[b.dataset.d](); } });
   box.addEventListener('keydown', (e) => { const b = e.target.closest('.dicon'); if (b && e.key === 'Enter') { e.stopPropagation(); open[b.dataset.d](); } });
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#desktop')) select(null); });
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && G.state === 'menu' && box.offsetParent && !e.target.closest('input, textarea, select, .win')) {
+      e.preventDefault();
+      box.querySelectorAll('.dicon').forEach((b) => b.classList.add('sel'));
+      return;
+    }
+    const sel = [...box.querySelectorAll('.dicon.sel')];
+    if (e.key !== 'Delete' || G.state !== 'menu' || !sel.length || e.target.closest('input, textarea, select, .win')) return;
+    const names = sel.map((b) => b.querySelector('span').textContent);
+    const what = names.length > 1 ? `these ${names.length} items` : names[0];
+    sfx.error();
+    toast('Access Denied', names.includes('Recycle Bin') && names.length === 1 ? 'The Recycle Bin cannot be recycled. Nice try.' : `You need permission from TrustedFish to delete ${what}.`, 'bad', 4.5, '🛡️');
+  });
   bindAeroShake();
   bindPeek();
   bindMarquee(box, select);
