@@ -12,12 +12,14 @@ import { toast } from './toast.js';
 import { adwareBurst } from './web2.js';
 import { rand, pick, pickWeighted, clamp, TAU } from './util.js';
 
+export const WINUPD = 5;
 const inHouse = () => zoneAt(G.camX + V.VW / 2).key === 'house';
 
 // ---------- Scheduler ----------
 export function updateEvents(dt) {
   if (G.basic > 0 && (G.basic -= dt) <= 0) { toast('Aero is back', 'The color scheme has been restored to Aqua Aero.', 'balloon', 4, '✨'); if (!G.replay) unlock('basic'); }
   if (G.cleanup) sweepCleanup(dt);
+  if (G.winupd > 0) G.winupd = Math.max(0, G.winupd - dt);
   const f = primary();
   if (!f || !f.launched || G.flush) return;
   G.eventT -= dt;
@@ -32,6 +34,7 @@ export function updateEvents(dt) {
   if (metres > 80) pool.push(['shower', 2]);
   if (metres > 150 && G.basic <= 0) pool.push(['basic', 1.2]);
   if (metres > 250 && !G.cleanup) pool.push(['cleanup', 1]);
+  if (metres > 300 && G.winupd <= 0) pool.push(['winupd', 1]);
   if (!triggerEvent(sweighted(pool))) G.eventT = 1.5;
 }
 
@@ -72,6 +75,11 @@ export function triggerEvent(kind) {
       toast('The color scheme has been changed to Aqua Basic', 'A running fish is not compatible with certain visual elements of Aero.', 'balloon', 7, 'ℹ️');
       sfx.ding();
       say('basic', { cooldown: 30000 });
+      return true;
+    case 'winupd':
+      G.winupd = WINUPD;
+      sfx.ding();
+      say('winupd', { cooldown: 30000 });
       return true;
     case 'cleanup':
       G.cleanup = { p: 0, n: 0 };

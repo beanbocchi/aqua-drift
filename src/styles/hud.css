@@ -395,3 +395,12 @@ body[data-zone="orbit"]:not(.basic) #hud .glass { background: linear-gradient(18
 body[data-zone="orbit"]:not(.basic):has(#hud:not(.hidden)) #toasts .toast.glass { --ink: #eaf7ff; --ink-soft: #b9e4ff; color: var(--ink); text-shadow: 0 1px 2px rgba(0, 20, 50, 0.85); background: linear-gradient(180deg, rgba(150, 200, 255, 0.42) 0%, rgba(60, 110, 180, 0.32) 49%, rgba(20, 50, 100, 0.34) 50%, rgba(50, 100, 170, 0.42) 100%); }
 #toasts .toast.clicky { pointer-events: auto; cursor: pointer; }
 #toasts .toast.clicky:hover { filter: brightness(1.04); }
+#winUpd {
+  position: absolute; left: 0; right: 0; top: 34%; height: 26%; z-index: 8; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; gap: 16px;
+  background: linear-gradient(rgba(10, 60, 140, 0), rgba(10, 60, 140, 0.55) 18%, rgba(10, 60, 140, 0.55) 82%, rgba(10, 60, 140, 0));
+  color: #fff; font-size: clamp(14px, 2.2vw, 22px); text-shadow: 0 1px 3px rgba(0, 20, 60, 0.8);
+}
+#winUpd p { margin: 0; white-space: pre-line; line-height: 1.4; }
+#winUpd i { width: 34px; height: 34px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, 0.25); border-top-color: #9fe3ff; animation: updspin 1s linear infinite; }
+@keyframes updspin { to { transform: rotate(360deg); } }

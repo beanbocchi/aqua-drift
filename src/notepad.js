@@ -10,6 +10,7 @@ Version 2026-11-29d
   * Sound schemes in Personalize: Aqua, Garden, Music Box, Quirky
   * The Photo Gallery menu works: Fix, Info, File, Make a Movie
   * Disk Cleanup sweeps bricks and pop-ups off the screen
+  * Configuring updates. Do not turn off your fish.
   * A 3-2-1 countdown when you resume
   * Shake a window to clear the desktop
   * Click the clock for a calendar that marks the days you swam

@@ -11,7 +11,7 @@ import { app, layers } from './render/stage.js';
 import { bindInput } from './input.js';
 import { bindUi, showOverlay, syncCssVars, updateHud, refreshMenu, runBoot, setSoundButtons, openSettings } from './ui.js';
 import { say } from './narrator.js';
-import { triggerEvent } from './events.js';
+import { triggerEvent, WINUPD } from './events.js';
 import { applyPower } from './powers.js';
 import {
   startGame, restartRun, restoreRun, crash, toMenu, togglePause, toggleMute, closeDialogs, modalOpen, watchNext,
@@ -161,7 +161,8 @@ function drawSmooth(a, dt) {
   if (f) { f.x = real.fx; f.y = real.fy; }
 }
 
-let wasBasic = false;
+let wasBasic = false, updPct = -1;
+const winUpd = document.getElementById('winUpd');
 function frame(now) {
   const raw = (now - last) / 1000;
   last = now;
@@ -186,6 +187,12 @@ function frame(now) {
   if (G.state === 'play') updateHud();
   const basic = (G.state === 'play' || G.state === 'paused') && G.basic > 0;
   if (basic !== wasBasic) document.body.classList.toggle('basic', (wasBasic = basic));
+  const pct = (G.state === 'play' || G.state === 'paused') && G.winupd > 0 ? Math.min(100, Math.round((1 - G.winupd / WINUPD) * 100)) : -1;
+  if (pct !== updPct) {
+    winUpd.classList.toggle('hidden', pct < 0);
+    if (pct >= 0) winUpd.querySelector('p').innerText = `Configuring updates: stage ${pct < 34 ? 1 : pct < 67 ? 2 : 3} of 3\n${pct}% complete\nDo not turn off your fish.`;
+    updPct = pct;
+  }
   updateAbilityButton();
   updateSession(raw);
   if (rendererReady) drawSmooth(alpha, raw);
