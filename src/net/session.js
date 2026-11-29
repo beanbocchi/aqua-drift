@@ -44,7 +44,7 @@ const profile = {
   name: store.get('aquaDrift.name', ''),
   avatar: store.get('aquaDrift.avatar', (Math.random() * AVATARS) | 0),
 };
-let client = null, room = null, leaving = false, busy = false, signedOut = false;
+let client = null, room = null, leaving = false, busy = false;
 let myT0 = 0;
 let lastPhase = '', goT = 0, rosterT = 0, wasAlive = true, koBy = '', watchId = null, introT = 0;
 const ghostMap = new Map();
@@ -126,7 +126,7 @@ function showCounts() {
   line.classList.toggle('hidden', !counts);
   if (counts) line.textContent = counts.sea || mp ? `${counts.sea | 0} in the open sea · ${mp} in multiplayer` : 'Nobody online right now. Dive in first!';
   const n = $('msnOnline');
-  if (n) n.textContent = counts ? (mp ? `${mp} online in multiplayer` : 'Nobody in multiplayer yet. Be the first!') : '';
+  if (n) { n.textContent = counts ? (mp ? `${mp} online now` : 'Nobody here yet. Be the first!') : ''; n.classList.toggle('on', mp > 0); }
 }
 
 export function openMessenger(code = '') {
@@ -145,8 +145,7 @@ export function openMessenger(code = '') {
   }
   status('');
   if (code) connect('join', code);
-  else if (profile.name && !signedOut) connect('quick');
-  else $('msnName').focus();
+  else if (!profile.name) $('msnName').focus();
 }
 
 const joinOpts = () => ({ name: profile.name || 'Guest', avatar: profile.avatar, breed: myBreed(), skin: settings.skin });
@@ -159,7 +158,6 @@ async function connect(kind, code = '') {
   if (busy || room || !url) return;
   code = code.toUpperCase();
   if ($('msnName').value.trim()) saveProfile();
-  signedOut = false;
   busy = true;
   status(kind === 'quick' ? 'Joining the public room…' : 'Signing in…', true);
   try {
@@ -175,18 +173,6 @@ async function connect(kind, code = '') {
     status(kind === 'join' ? 'No room with that code, or it is already full or playing.' : `Could not reach the server (${e.message || e}).`);
   }
   busy = false;
-}
-
-/** Leave this room for another one without going back to the sign-in screen. */
-async function switchRoom(kind, code = '') {
-  if (!room || busy) return;
-  leaving = true;
-  const old = room;
-  room = null;
-  stopWorlds();
-  try { await old.leave(true); } catch { /* gone */ }
-  await connect(kind, code);
-  if (!room) setView('signin');
 }
 
 async function moveTo({ roomId }) {
@@ -845,7 +831,6 @@ function renderRoom(s) {
   $('msnCodeLabel').classList.toggle('code', !pub);
   $('msnRoomKind').textContent = pub ? '' : 'Private room ';
   $('msnCopy').hidden = pub;
-  $('msnPrivate').textContent = pub ? 'Create private room' : 'Back to public room';
   const me = myP();
   const lobby = s.phase === 'lobby' || s.phase === 'over';
   $('msnVote').hidden = !lobby;
@@ -1294,10 +1279,9 @@ function jumpIn() {
   room.send('vote', { mode: me.vote || 'coop' });
 }
 
-/** Sign out of the room but stay in Messenger, so a name or picture can be changed. */
-async function signOut() {
+/** Leave the room but stay in Messenger, back at the quick match / private room choice. */
+async function leaveRoom() {
   await leaveSession();
-  signedOut = true;
   openMessenger();
 }
 
@@ -1334,11 +1318,9 @@ export function bindSession() {
     e.preventDefault();
     const code = input.value.trim();
     if (code.length !== CODE_LEN) { status(`Room codes have ${CODE_LEN} letters.`); return; }
-    if (room) switchRoom('join', code); else connect('join', code);
+    connect('join', code);
   };
   $('msnJoinForm').addEventListener('submit', joinCode($('msnCode')));
-  $('msnRoomJoin').addEventListener('submit', joinCode($('msnRoomCode')));
-  $('msnPrivate').addEventListener('click', () => { if (room) switchRoom(room.state.code ? 'quick' : 'create'); });
   $('spectate').addEventListener('click', jumpIn);
   $('msnForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1347,7 +1329,7 @@ export function bindSession() {
     inp.value = '';
   });
   $('msnNudge').addEventListener('click', () => { if (room) room.send('nudge'); });
-  $('msnLeave').addEventListener('click', signOut);
+  $('msnLeave').addEventListener('click', leaveRoom);
   $('msnClose').addEventListener('click', () => {
     if (room && rules().spectate && room.state.phase === 'play') showOverlay(null);
     else leaveSession();

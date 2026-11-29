@@ -44,7 +44,21 @@
 .msn-dps { display: flex; gap: 6px; flex-wrap: wrap; }
 .msn-dps .dp { width: 30px; height: 30px; border-radius: 7px; cursor: pointer; opacity: 0.75; }
 .msn-dps .dp[aria-checked="true"] { opacity: 1; outline: 2px solid #3d7bad; outline-offset: 1px; }
-.msn-actions { display: grid; gap: 8px; margin: 14px 0 4px; }
+.msn-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0 4px; }
+@media (max-width: 480px) { .msn-paths { grid-template-columns: 1fr; } }
+.msn-path {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px; border-radius: 6px;
+  border: 1px solid #c5d7e8; background: linear-gradient(#fbfdff, #eef5fb);
+  font: inherit; text-align: left; color: #1e395b;
+}
+.msn-path b { font-size: 16px; font-weight: 600; color: #1e3287; }
+.msn-path span { font-size: 12px; line-height: 1.4; color: #5a7590; }
+.msn-path .msn-count { margin-top: auto; padding-top: 4px; }
+.msn-path.quick { cursor: pointer; border-color: #8dbde9; background: linear-gradient(#f4fbff, #d3eafb); transition: box-shadow 0.15s, border-color 0.15s; }
+.msn-path.quick b::before { content: '➜'; margin-right: 6px; color: #2c9a2c; }
+.msn-path.quick:hover, .msn-path.quick:focus-visible { outline: none; border-color: #3d7bad; box-shadow: 0 0 0 1px #3d7bad, 0 0 10px rgba(61, 123, 173, 0.35); }
+.msn-path.quick:active { background: linear-gradient(#d3eafb, #f4fbff); }
 .msn-join { display: flex; gap: 8px; }
 .msn-join input { flex: 1; text-transform: uppercase; letter-spacing: 3px; font-weight: 700; min-width: 0; }
 .msn-status { min-height: 18px; margin: 8px 0; font-size: 12px; color: #b0302a; }
@@ -208,8 +222,6 @@ body.online #pauseBtn { display: none; }
 .msn-map .n { font-style: normal; font-weight: 700; font-size: 11px; color: #1e6b2e; }
 .msn-mode-info { margin: 6px 0 0; font-size: 12px; color: #5a7590; min-height: 1.45em; }
 .msn-result .bo { margin-top: 4px; font-weight: 600; color: #1e3287; }
-.msn .win-actions .msn-join { flex: 0 1 150px; }
-.msn .win-actions .msn-join input { width: 0; }
 .spectate.join { pointer-events: auto; cursor: pointer; }
 .reveal {
   position: fixed; left: 50%; top: 20%; transform: translateX(-50%);

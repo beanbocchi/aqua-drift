@@ -77,11 +77,18 @@
             <div class="msn-dps" id="msnDps" role="radiogroup" aria-label="Display picture"></div>
           </div>
         </div>
-        <p class="msn-info" id="msnOnline"></p>
-        <div class="msn-actions">
-          <button class="win-btn primary" id="msnQuick">Play online</button>
-          <button class="win-btn" id="msnCreate">Create private room</button>
-          <form class="msn-join" id="msnJoinForm"><input id="msnCode" maxlength="5" placeholder="CODE" autocomplete="off" aria-label="Room code"><button class="win-btn">Join</button></form>
+        <div class="msn-paths">
+          <button class="msn-path quick" id="msnQuick" type="button">
+            <b>Quick match</b>
+            <span>Hop into the public room and vote a mode with whoever is online.</span>
+            <i class="msn-count on" id="msnOnline"></i>
+          </button>
+          <div class="msn-path">
+            <b>Private room</b>
+            <span>Play with friends. Share the 5-letter code or the invite link.</span>
+            <button class="win-btn" id="msnCreate" type="button">Create room</button>
+            <form class="msn-join" id="msnJoinForm"><input id="msnCode" maxlength="5" placeholder="CODE" autocomplete="off" aria-label="Room code"><button class="win-btn">Join</button></form>
+          </div>
         </div>
       </section>
       <section data-view="room">
@@ -102,9 +109,7 @@
         <form class="msn-send" id="msnForm"><input id="msnInput" maxlength="160" placeholder="Type a message…" autocomplete="off" aria-label="Message"><button class="win-btn">Send</button></form>
         <div class="win-actions">
           <button class="win-btn" id="msnNudge">Nudge</button>
-          <button class="win-btn" id="msnPrivate">Create private room</button>
-          <form class="msn-join" id="msnRoomJoin"><input id="msnRoomCode" maxlength="5" placeholder="CODE" autocomplete="off" aria-label="Join a private room by code"><button class="win-btn">Join</button></form>
-          <button class="win-btn" id="msnLeave">Sign out</button>
+          <button class="win-btn" id="msnLeave">Leave room</button>
         </div>
       </section>
       <p class="msn-status" id="msnStatus"></p>

@@ -57,7 +57,7 @@
   .msn-me { gap: 10px; }
   .msn-modes { margin: 8px 0; }
   #msn .win { width: min(720px, 100%); }
-  .msn-actions { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 6px; align-items: stretch; }
-  .msn-actions .msn-join { margin: 0; }
+  .msn-paths { gap: 6px; margin-top: 8px; }
+  .msn-path { padding: 8px 10px; }
   .win-title { min-height: 26px; }
 }
