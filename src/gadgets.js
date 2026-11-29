@@ -147,7 +147,8 @@ function bindPlayer(bar) {
     const name = np.paused ? 'Paused' : (np.custom ? np.name : THEMES[np.name] || 'Aqua Drift theme');
     if (title.textContent !== name) { title.textContent = name; title.title = name; }
     playBtn.textContent = np.paused ? '▶' : '❚❚';
-    playBtn.setAttribute('aria-label', np.paused ? 'Play music' : 'Pause music');
+    const tip = np.paused ? 'Play music' : 'Pause music';
+    if (playBtn.title !== tip) { playBtn.title = tip; playBtn.setAttribute('aria-label', tip); }
     themeBtn.disabled = !np.custom;
     musicLevels(bins);
     g.clearRect(0, 0, cv.width, cv.height);
