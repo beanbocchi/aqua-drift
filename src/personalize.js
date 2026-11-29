@@ -13,7 +13,10 @@ const thumbs = new Map();
 
 function applyGadgets() { document.body.classList.toggle('nogadgets', !settings.gadgets); }
 
-function closeCtx() { $('ctxMenu').classList.add('hidden'); }
+function closeCtx() {
+  if ($('ctxMenu').contains(document.activeElement)) document.activeElement.blur();
+  $('ctxMenu').classList.add('hidden');
+}
 
 function openCtx(x, y) {
   const m = $('ctxMenu');
@@ -79,6 +82,7 @@ function renderSkins() {
 }
 
 function openPersonalize(on) {
+  if (!on && $('wallWin').contains(document.activeElement)) document.activeElement.blur();
   $('wallWin').classList.toggle('hidden', !on);
   if (!on) return;
   $('optGadgets').checked = settings.gadgets;

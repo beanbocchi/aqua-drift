@@ -224,3 +224,6 @@ body.nogadgets #sidebar { display: none; }
 .skin-sw:focus-visible { outline: 2px dotted #000; outline-offset: 2px; }
 .skin-sw:disabled { cursor: not-allowed; filter: grayscale(0.85); opacity: 0.55; }
 .win-actions .win-btn + .win-btn { margin-left: 6px; }
+.ach-reward { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11px; color: #6a4d00; }
+.ach-reward::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 18%, transparent 40%), var(--sw); border: 1px solid rgba(0, 60, 110, 0.35); }
+.ach-row:not(.got) .ach-reward { color: #4a6278; }

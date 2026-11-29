@@ -48,7 +48,11 @@ export async function snip() {
 const stampName = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}`; };
 const file = () => new File([blob], `Aqua Drift ${stampName()}.png`, { type: 'image/png' });
 export const snipOpen = () => !$('snipWin').classList.contains('hidden');
-export function closeSnip() { $('snipWin').classList.add('hidden'); }
+export function closeSnip() {
+  const w = $('snipWin');
+  if (w.contains(document.activeElement)) document.activeElement.blur();
+  w.classList.add('hidden');
+}
 
 export function bindSnip() {
   for (const id of ['snipBtn', 'pauseSnipBtn']) $(id)?.addEventListener('click', snip);

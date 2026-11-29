@@ -1,6 +1,6 @@
 // DOM layer: HUD, overlays, menu trolls, crash dialog, achievements, boot splash.
 import {
-  ACHIEVEMENTS, POWER, ZONES, ZONE_LEN, TAGLINES, PAUSE_LINES, SOLUTIONS, BOOT_LINES,
+  ACHIEVEMENTS, SKINS, POWER, ZONES, ZONE_LEN, TAGLINES, PAUSE_LINES, SOLUTIONS, BOOT_LINES,
   TRACK_Y, VH, TOOLBAR_H,
 } from './config.js';
 import { G, hooks } from './state.js';
@@ -25,7 +25,10 @@ export const ui = {
 };
 const OVERLAYS = ['menu', 'pause', 'crash', 'boot', 'msn'];
 
-export function show(el, on) { el.classList.toggle('hidden', !on); }
+export function show(el, on) {
+  if (!on && el.contains(document.activeElement)) document.activeElement.blur();
+  el.classList.toggle('hidden', !on);
+}
 
 /** Show one overlay (or none) and the HUD when a run is on screen. */
 export function showOverlay(name) {
@@ -161,6 +164,14 @@ export function renderAchievements() {
     row.innerHTML = '<div class="ach-orb"></div><div><div class="ach-name"></div><div class="ach-desc"></div></div>';
     row.querySelector('.ach-name').textContent = achieved[a.id] ? a.name : '???';
     row.querySelector('.ach-desc').textContent = a.desc;
+    const skin = SKINS.find((k) => k.ach === a.id);
+    if (skin) {
+      const r = document.createElement('div');
+      r.className = 'ach-reward';
+      r.style.setProperty('--sw', skin.css);
+      r.textContent = `Reward: ${skin.name} bubble`;
+      row.lastChild.appendChild(r);
+    }
     list.appendChild(row);
   }
   $('achSummary').textContent = `${unlockedCount()} of ${ACHIEVEMENTS.length} unlocked`;
