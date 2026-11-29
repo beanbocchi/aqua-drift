@@ -135,7 +135,7 @@ function syncScrollbar() {
   }
   if (tip.visible) {
     const txt = nr === 'frozen' ? 'Scrollbar (Not Responding)' : 'Scrollbar is busy…';
-    const tw = art.measure(txt, `600 13px ${art.FONT}`) + 40;
+    const tw = art.measure(txt, `400 12px ${art.FONT}`) + 40;
     tipBox.texture = baked(`tip:${txt}`, tw, 26, (g) => art.tooltip(g, txt, tw));
     tipSpin.texture = baked('spinner', 16, 16, (g) => art.spinner(g, 6), { ox: 8, oy: 8 });
     tipSpin.position.set(14, 13);

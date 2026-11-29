@@ -2,7 +2,7 @@
 
 All images are existing royalty-free photos. None were generated. They were only
 resized or cropped, and the fish photos' plain white backgrounds were removed so they
-have transparency (some were also mirrored to face right). Everything else (glass, gloss, light rays and the scrollbar
+have transparency (some were also mirrored to face right). The dolphin was cut out of its sky background. Everything else (glass, gloss, light rays and the scrollbar
 platform) is drawn live in code.
 
 | File | Source | License |
@@ -12,6 +12,7 @@ platform) is drawn live in code.
 | `assets/pillar.jpg` | "Nature Water" (bubbles), StockSnap: https://stocksnap.io/photo/nature-water-XVXG899NFJ | CC0 |
 | `assets/aurora.jpg` | "Polarlicht", U.S. Air Force photo by Senior Airman Joshua Strang, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Polarlicht.jpg | Public domain |
 | `assets/butterfly.png` | *Charaxes alticola* museum specimen, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Charaxes_alticola.jpg | CC0 |
+| `assets/dolphin.png` | "A breaching bottlenose dolphin off the Northumberland Coast" by Walter Baxter, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:A_breaching_bottlenose_dolphin_off_the_Northumberland_Coast_-_geograph.org.uk_-_8110818.jpg (cut out and color-graded; the cutout is shared under the same license) | CC BY-SA 2.0 |
 | `assets/fish-puffer.png` | *Canthigaster rostrata*, inflated, Smithsonian Institution, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Canthigaster_rostrata_inflated_SI.jpg | No known copyright restrictions |
 | `assets/fish-sword.png` | *Xiphias gladius* illustration, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Xiphias_gladius1.jpg | Public domain |
 | `assets/fish-cherub.png` | *Centropyge argi*, from Williams et al., PLOS ONE (2010), Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Centropyge_argi_-_pone.0010676.g102.png | CC BY 2.5 |

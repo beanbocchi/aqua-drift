@@ -16,6 +16,7 @@ export function loadAssets() {
     loadImage('fish', 'assets/fish.png'),
     ...['puffer', 'sword', 'cherub', 'goldie'].map((k) => loadImage('fish-' + k, `assets/fish-${k}.png`)),
     loadImage('butterfly', 'assets/butterfly.png'),
+    loadImage('dolphin', 'assets/dolphin.png'),
     loadImage('glass', 'assets/glass.jpg'),
     loadImage('pillar', 'assets/pillar.jpg'),
     loadImage('house', 'assets/aero-room.jpg'),

@@ -45,14 +45,23 @@ export function rainbowBubble(g, x, y, r) {
   circle(g, x, y, r * 0.96); g.stroke();
 }
 
+/** A floating glossy plastic tub. */
 export function basin(g, x, y, s, color) {
-  g.fillStyle = color;
   g.beginPath();
   g.moveTo(x - s, y); g.lineTo(x + s, y);
-  g.lineTo(x + s * 0.7, y + s * 0.45); g.lineTo(x - s * 0.7, y + s * 0.45);
-  g.closePath(); g.fill();
-  g.fillStyle = 'rgba(255,255,255,0.35)';
-  g.beginPath(); g.ellipse(x, y, s, s * 0.16, 0, 0, TAU); g.fill();
+  g.lineTo(x + s * 0.74, y + s * 0.36); g.quadraticCurveTo(x + s * 0.7, y + s * 0.45, x + s * 0.6, y + s * 0.45);
+  g.lineTo(x - s * 0.6, y + s * 0.45); g.quadraticCurveTo(x - s * 0.7, y + s * 0.45, x - s * 0.74, y + s * 0.36);
+  g.closePath();
+  g.fillStyle = color; g.fill();
+  g.fillStyle = linear(g, x - s, 0, x + s, 0, [[0, 'rgba(0,0,0,0.25)'], [0.3, 'rgba(255,255,255,0.35)'], [0.42, 'rgba(255,255,255,0.05)'], [1, 'rgba(0,0,0,0.3)']]);
+  g.fill();
+  g.beginPath(); g.ellipse(x, y, s, s * 0.16, 0, 0, TAU);
+  g.fillStyle = color; g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.45)'; g.fill();
+  g.beginPath(); g.ellipse(x, y + s * 0.02, s * 0.86, s * 0.11, 0, 0, TAU);
+  g.fillStyle = 'rgba(0,30,60,0.28)'; g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = Math.max(1, s * 0.03);
+  g.beginPath(); g.ellipse(x, y, s * 0.98, s * 0.15, 0, Math.PI * 1.05, Math.PI * 1.6); g.stroke();
 }
 
 /** Pillars are drawn from cached parts: a seamless middle tile and a rounded, capped end. */
@@ -237,55 +246,145 @@ function popupIcon(g, kind, x, y, s) {
   g.restore();
 }
 
-export function popup(g, o, cb, P = POPUPS[o.v]) {
-  const { w, h } = o;
+/** Win7 caption-button tab hanging from the top edge; rounded only at the bottom like the real one. */
+function captionTab(g, x, y1, w, kind, s = 1) {
+  const r = Math.min(4 * s, w / 3);
+  g.beginPath();
+  g.moveTo(x, 0); g.lineTo(x + w, 0); g.lineTo(x + w, y1 - r);
+  g.quadraticCurveTo(x + w, y1, x + w - r, y1); g.lineTo(x + r, y1);
+  g.quadraticCurveTo(x, y1, x, y1 - r); g.closePath();
+  const off = kind === 'off';
+  g.fillStyle = kind === 'close'
+    ? linear(g, 0, 0, 0, y1, [[0, '#eab0a2'], [0.45, '#d76a52'], [0.5, '#c4381c'], [1, '#da6a40']])
+    : off ? 'rgba(235,245,252,0.35)'
+    : linear(g, 0, 0, 0, y1, [[0, 'rgba(255,255,255,0.75)'], [0.45, 'rgba(225,240,252,0.55)'], [0.5, 'rgba(160,200,235,0.45)'], [1, 'rgba(200,230,252,0.6)']]);
+  g.fill();
+  g.strokeStyle = kind === 'close' ? 'rgba(80,0,0,0.6)' : 'rgba(0,40,80,0.45)'; g.lineWidth = 1; g.stroke();
   g.save();
-  g.shadowColor = 'rgba(0,40,80,0.35)'; g.shadowBlur = 18; g.shadowOffsetY = 5;
-  rrect(g, 0, 0, w, h, 8);
-  g.fillStyle = 'rgba(160,210,240,0.85)'; g.fill();
+  const mx = x + w / 2, my = y1 / 2, k = Math.min(y1 * 0.22, 4.5 * s);
+  g.strokeStyle = off ? 'rgba(80,110,140,0.45)' : '#fff'; g.lineWidth = Math.max(1.4, 2 * s); g.lineCap = 'round';
+  if (!off) { g.shadowColor = kind === 'close' ? 'rgba(80,0,0,0.9)' : 'rgba(0,40,80,0.8)'; g.shadowBlur = 2.5 * s; }
+  g.beginPath();
+  if (kind === 'min') { g.moveTo(mx - k, my + k * 0.7); g.lineTo(mx + k, my + k * 0.7); }
+  else if (kind === 'max') { g.rect(mx - k, my - k * 0.75, k * 2, k * 1.5); }
+  else { g.moveTo(mx - k, my - k * 0.8); g.lineTo(mx + k, my + k * 0.8); g.moveTo(mx + k, my - k * 0.8); g.lineTo(mx - k, my + k * 0.8); }
+  g.stroke();
   g.restore();
-  g.fillStyle = linear(g, 0, 0, 0, h, [[0, 'rgba(255,255,255,0.75)'], [0.22, 'rgba(200,235,250,0.4)'], [1, 'rgba(120,190,230,0.3)']]);
-  g.fill();
-  g.strokeStyle = 'rgba(10,40,70,0.75)'; g.lineWidth = 1; g.stroke();
-  rrect(g, 1.5, 1.5, w - 3, h - 3, 7);
-  g.strokeStyle = 'rgba(255,255,255,0.7)'; g.stroke();
-
-  g.font = `600 11px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.save(); g.shadowColor = '#ffffff'; g.shadowBlur = 6;
-  g.fillStyle = '#0a2236'; g.fillText(P.title, 9, 13, w - 60);
-  g.restore();
-
-  rrect(g, cb.x, cb.y, cb.w, cb.h, 4);
-  g.fillStyle = linear(g, 0, cb.y, 0, cb.y + cb.h, [[0, '#f0b3a5'], [0.45, '#d9634a'], [0.5, '#c4381c'], [1, '#e07a4c']]);
-  g.fill();
-  g.strokeStyle = 'rgba(90,10,0,0.7)'; g.stroke();
-  g.strokeStyle = '#ffffff'; g.lineWidth = 2;
-  const mx = cb.x + cb.w / 2, my = cb.y + cb.h / 2;
-  g.beginPath(); g.moveTo(mx - 4, my - 4); g.lineTo(mx + 4, my + 4); g.moveTo(mx + 4, my - 4); g.lineTo(mx - 4, my + 4); g.stroke();
-
-  const bx = 6, by = 26, bw = w - 12, bh = h - 32;
-  g.fillStyle = '#ffffff'; g.fillRect(bx, by, bw, bh);
-  g.strokeStyle = 'rgba(10,40,70,0.35)'; g.lineWidth = 1; g.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-  popupIcon(g, P.icon, bx + 20, by + 24, 11);
-  g.fillStyle = '#1e395b';
-  g.font = `500 10.5px ${FONT}`; g.textAlign = 'left';
-  P.lines.forEach((ln, i) => g.fillText(ln, bx + 38, by + 16 + i * 15, bw - 44));
-  rrect(g, bx + bw - 52, by + bh - 22, 46, 17, 3);
-  g.fillStyle = linear(g, 0, by + bh - 22, 0, by + bh - 5, [[0, '#f2f2f2'], [0.5, '#e6e6e6'], [0.51, '#d6d6d6'], [1, '#cfcfcf']]);
-  g.fill();
-  g.strokeStyle = '#3c7fb1'; g.stroke();
-  g.fillStyle = '#000'; g.textAlign = 'center';
-  g.fillText(P.ok || 'OK', bx + bw - 29, by + bh - 13);
 }
 
-/** A boss's child dialog: no close button, just in the way. */
+/** Title text with the white halo Aero puts behind captions on glass. */
+function glowTitle(g, txt, x, y, px, max) {
+  g.font = `400 ${px}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.save();
+  g.shadowColor = 'rgba(255,255,255,1)'; g.shadowBlur = px * 0.7; g.fillStyle = 'rgba(255,255,255,0.9)';
+  g.fillText(txt, x, y, max); g.fillText(txt, x, y, max);
+  g.restore();
+  g.fillStyle = '#000'; g.fillText(txt, x, y, max);
+}
+
+/** Win7 glass frame like the CSS .win. close: {x, y, w, h, off?}; extra: also draw minimize/maximize. */
+function aeroFrame(g, w, h, title, { bar = 22, pad = 5, close, extra = false, s = 1 } = {}) {
+  const R = 7 * s;
+  g.save();
+  g.shadowColor = 'rgba(0,30,70,0.5)'; g.shadowBlur = 18 * s; g.shadowOffsetY = 6 * s;
+  rrect(g, 0, 0, w, h, R); g.fillStyle = 'rgba(140,195,235,0.95)'; g.fill();
+  g.restore();
+  g.save();
+  rrect(g, 0, 0, w, h, R); g.clip();
+  g.fillStyle = linear(g, 0, 0, 0, h, [[0, 'rgba(205,236,252,1)'], [Math.min(0.9, bar / h), 'rgba(125,188,232,1)'], [1, 'rgba(150,205,240,1)']]);
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,0.16)';
+  for (const [x0, sw] of [[0.08, 0.05], [0.16, 0.025], [0.52, 0.07], [0.62, 0.03]]) {
+    g.beginPath(); g.moveTo(w * x0, 0); g.lineTo(w * (x0 + sw), 0); g.lineTo(w * (x0 + sw) - h * 0.6, h); g.lineTo(w * x0 - h * 0.6, h); g.closePath(); g.fill();
+  }
+  g.restore();
+  rrect(g, 0.5, 0.5, w - 1, h - 1, R); g.strokeStyle = 'rgba(0,40,80,0.7)'; g.lineWidth = 1; g.stroke();
+  rrect(g, 1.5, 1.5, w - 3, h - 3, R - 1); g.strokeStyle = 'rgba(255,255,255,0.6)'; g.stroke();
+  let right = w - 6 * s;
+  if (close) {
+    captionTab(g, close.x, close.y + close.h, close.w, close.off ? 'off' : 'close', s);
+    right = close.x;
+    if (extra) {
+      const bw = 26 * s;
+      captionTab(g, close.x - bw, close.y + close.h, bw, 'max', s);
+      captionTab(g, close.x - bw * 2, close.y + close.h, bw, 'min', s);
+      right -= bw * 2;
+    }
+  }
+  glowTitle(g, title, pad + 4 * s, bar / 2 + 1, 11.5 * s, right - pad - 12 * s);
+  const c = { x: pad, y: bar, w: w - pad * 2, h: h - bar - pad };
+  g.fillStyle = '#fff'; g.fillRect(c.x, c.y, c.w, c.h);
+  g.strokeStyle = 'rgba(0,40,80,0.4)'; g.strokeRect(c.x - 0.5, c.y - 0.5, c.w + 1, c.h + 1);
+  return c;
+}
+
+/** The grey command strip at the bottom of a Win7 dialog. */
+function footer(g, c, fh) {
+  const y = c.y + c.h - fh;
+  g.fillStyle = '#f0f0f0'; g.fillRect(c.x, y, c.w, fh);
+  g.fillStyle = '#dfdfdf'; g.fillRect(c.x, y, c.w, 1);
+  return y;
+}
+
+function w7Button(g, x, y, bw, bh, label, px, primary) {
+  rrect(g, x + 0.5, y + 0.5, bw - 1, bh - 1, 3);
+  g.fillStyle = linear(g, 0, y, 0, y + bh, [[0, '#f2f2f2'], [0.5, '#ebebeb'], [0.5, '#dddddd'], [1, '#cfcfcf']]);
+  g.fill();
+  g.strokeStyle = primary ? '#3c7fb1' : '#707070'; g.lineWidth = 1; g.stroke();
+  rrect(g, x + 1.5, y + 1.5, bw - 3, bh - 3, 2);
+  g.strokeStyle = primary ? 'rgba(72,214,248,0.9)' : 'rgba(255,255,255,0.8)'; g.stroke();
+  g.fillStyle = '#000'; g.font = `400 ${px}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(label, x + bw / 2, y + bh / 2 + 0.5, bw - 8);
+}
+
+export function popup(g, o, cb, P = POPUPS[o.v]) {
+  const { w, h } = o;
+  const c = aeroFrame(g, w, h, P.title, { close: cb.w ? cb : { x: w - 46, y: 0, w: 40, h: 17, off: true } });
+  const fy = footer(g, c, 27);
+  popupIcon(g, P.icon, c.x + 19, c.y + (fy - c.y) / 2, 11);
+  g.fillStyle = '#1e395b'; g.font = `400 10.5px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  const top = c.y + (fy - c.y) / 2 - (P.lines.length - 1) * 6.5;
+  P.lines.forEach((ln, i) => g.fillText(ln, c.x + 36, top + i * 13, c.w - 42));
+  w7Button(g, c.x + c.w - 62, fy + 4, 56, 19, P.ok || 'OK', 10.5, true);
+}
+
+/** A boss's child dialog: its close button is greyed out, it's just in the way. */
 export function modalKid(g, w, h, title) {
-  popup(g, { w, h }, { x: -99, y: -99, w: 0, h: 0 }, { title, lines: ['Another window is open.', 'Close me first.'], icon: 'warn' });
+  popup(g, { w, h }, { x: 0, y: 0, w: 0, h: 0 }, { title, lines: ['Another window is open.', 'Close me first.'], icon: 'warn' });
+}
+
+/** The four-pane Windows security shield. */
+function uacShield(g, x, y, s) {
+  g.save(); g.translate(x, y);
+  g.beginPath();
+  g.moveTo(0, -s); g.quadraticCurveTo(s * 0.55, -s * 0.7, s * 0.9, -s * 0.78);
+  g.quadraticCurveTo(s * 0.95, s * 0.5, 0, s); g.quadraticCurveTo(-s * 0.95, s * 0.5, -s * 0.9, -s * 0.78);
+  g.quadraticCurveTo(-s * 0.55, -s * 0.7, 0, -s); g.closePath();
+  g.save(); g.clip();
+  g.fillStyle = '#2f6fd6'; g.fillRect(-s, -s, s, s);
+  g.fillStyle = '#f5c518'; g.fillRect(0, -s, s, s);
+  g.fillStyle = '#f5c518'; g.fillRect(-s, 0, s, s);
+  g.fillStyle = '#2f6fd6'; g.fillRect(0, 0, s, s);
+  g.fillStyle = linear(g, 0, -s, 0, s * 0.2, [[0, 'rgba(255,255,255,0.7)'], [1, 'rgba(255,255,255,0)']]); g.fillRect(-s, -s, s * 2, s);
+  g.restore();
+  g.strokeStyle = 'rgba(40,40,60,0.75)'; g.lineWidth = 1; g.stroke();
+  g.restore();
 }
 
 export function uacDialog(g, w, h) {
-  popup(g, { w, h }, { x: -99, y: -99, w: 0, h: 0 }, { title: 'User Account Control', lines: ['Allow Fish to close this dialog?', 'Needs two admins at once.', 'Both of you: hit me!'], icon: 'warn', ok: 'Allow' });
-  g.fillStyle = 'rgba(255,214,60,0.9)'; g.fillRect(6, 26, w - 12, 4);
+  const c = aeroFrame(g, w, h, 'User Account Control', { close: { x: w - 46, y: 0, w: 40, h: 17, off: true } });
+  const bh = 30;
+  g.fillStyle = linear(g, 0, c.y, 0, c.y + bh, [[0, '#fde89a'], [1, '#f2b93b']]);
+  g.fillRect(c.x, c.y, c.w, bh);
+  uacShield(g, c.x + 17, c.y + bh / 2, 10);
+  g.fillStyle = '#1e1e1e'; g.font = `400 12px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText('Allow Fish to close this dialog?', c.x + 34, c.y + bh / 2 + 0.5, c.w - 44);
+  const fy = footer(g, c, 27);
+  g.fillStyle = '#1e395b'; g.font = `400 10.5px ${FONT}`;
+  g.fillText('Needs two admins at once.', c.x + 34, c.y + bh + 10, c.w - 44);
+  g.fillText('Both of you: hit me!', c.x + 34, c.y + bh + 24, c.w - 44);
+  w7Button(g, c.x + c.w - 128, fy + 4, 58, 19, 'Yes', 10.5, true);
+  w7Button(g, c.x + c.w - 64, fy + 4, 58, 19, 'No', 10.5, false);
 }
 
 /** A small copy of the Bliss wallpaper. */
@@ -327,23 +426,36 @@ export function restoreCapsule(g, r) {
 export function toilet(g) {
   g.fillStyle = radial(g, 0, 0, 0, 0, 0, 90, [[0, 'rgba(255,230,120,0.5)'], [1, 'rgba(255,200,80,0)']]);
   circle(g, 0, 0, 90); g.fill();
-  const porcelain = (y0, y1) => linear(g, 0, y0, 0, y1, [[0, '#ffffff'], [0.6, '#e2eef6'], [1, '#a9c3d6']]);
-  g.strokeStyle = 'rgba(40,80,120,0.55)'; g.lineWidth = 1.4;
-  rrect(g, -36, -48, 22, 46, 5); g.fillStyle = porcelain(-48, 0); g.fill(); g.stroke();
-  rrect(g, -39, -52, 28, 7, 3); g.fill(); g.stroke();
+  g.fillStyle = radial(g, 8, 40, 0, 8, 40, 26, [[0, 'rgba(0,50,90,0.3)'], [1, 'rgba(0,50,90,0)']]);
+  g.beginPath(); g.ellipse(8, 40, 26, 5, 0, 0, TAU); g.fill();
+  const side = (x0, x1) => linear(g, x0, 0, x1, 0, [[0, '#d9e8f2'], [0.22, '#ffffff'], [0.55, '#eef5fa'], [1, '#a8c2d6']]);
+  const edge = 'rgba(40,80,120,0.5)';
+  g.lineWidth = 1.2;
+  rrect(g, -36, -48, 22, 46, 5); g.fillStyle = side(-36, -14); g.fill(); g.strokeStyle = edge; g.stroke();
+  rrect(g, -39, -53, 28, 7, 3); g.fillStyle = side(-39, -11); g.fill(); g.stroke();
+  rrect(g, -15, -42, 7, 3, 1.5);
+  g.fillStyle = linear(g, 0, -42, 0, -39, [[0, '#ffffff'], [0.5, '#9aa9b6'], [1, '#e6edf2']]); g.fill();
   g.beginPath();
   g.moveTo(-16, -6); g.lineTo(36, -6); g.quadraticCurveTo(34, 22, 12, 26);
   g.lineTo(14, 38); g.lineTo(-6, 38); g.lineTo(-4, 24); g.quadraticCurveTo(-16, 16, -16, -6);
   g.closePath();
-  g.fillStyle = porcelain(-6, 38); g.fill(); g.stroke();
-  g.beginPath(); g.ellipse(10, -6, 27, 6, 0, 0, TAU); g.fillStyle = '#ffffff'; g.fill(); g.stroke();
-  g.beginPath(); g.ellipse(10, -6, 18, 3.4, 0, 0, TAU); g.fillStyle = '#5fc8f5'; g.fill();
-  g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(-33, -44, 4, 34);
+  g.fillStyle = side(-16, 36); g.fill(); g.strokeStyle = edge; g.stroke();
+  g.fillStyle = linear(g, 0, -6, 0, 30, [[0, 'rgba(255,255,255,0.95)'], [1, 'rgba(255,255,255,0)']]);
+  g.beginPath(); g.moveTo(-11, -2); g.quadraticCurveTo(-11, 14, -2, 22); g.quadraticCurveTo(-6, 10, -6, -2); g.closePath(); g.fill();
+  g.beginPath(); g.ellipse(10, -6, 27, 6.5, 0, 0, TAU);
+  g.fillStyle = linear(g, 0, -12, 0, 0, [[0, '#ffffff'], [1, '#d4e4ef']]); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(10, -6, 19, 3.8, 0, 0, TAU);
+  g.fillStyle = radial(g, 12, -6, 0, 10, -6, 19, [[0, '#c8f6ff'], [0.55, '#45c4f5'], [1, '#1176c4']]); g.fill();
+  g.strokeStyle = 'rgba(10,70,130,0.45)'; g.lineWidth = 1; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.85)';
+  g.beginPath(); g.ellipse(4, -7.4, 7, 1.1, -0.05, 0, TAU); g.fill();
+  g.fillStyle = linear(g, -33, 0, -27, 0, [[0, 'rgba(255,255,255,0)'], [0.5, 'rgba(255,255,255,0.95)'], [1, 'rgba(255,255,255,0)']]);
+  rrect(g, -33, -45, 6, 38, 3); g.fill();
   g.font = `800 12px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   rrect(g, -30, -80, 70, 20, 10);
   g.fillStyle = linear(g, 0, -80, 0, -60, [[0, '#fff2b0'], [0.5, '#ffc94a'], [0.51, '#f2a91c'], [1, '#ffd36b']]);
   g.fill();
-  g.strokeStyle = 'rgba(140,80,0,0.6)'; g.stroke();
+  g.strokeStyle = 'rgba(140,80,0,0.6)'; g.lineWidth = 1; g.stroke();
   g.fillStyle = '#5a3200'; g.fillText('WARP ✦', 5, -70);
 }
 
@@ -461,23 +573,6 @@ export function capsule(g, kind, r) {
   glassBubble(g, 0, 0, r, false);
 }
 
-export function dolphin(g) {
-  g.fillStyle = linear(g, 0, -24, 0, 18, [[0, '#3f7fb3'], [0.5, '#86c3e8'], [1, '#eaf8ff']]);
-  g.strokeStyle = 'rgba(20,70,110,0.55)'; g.lineWidth = 1.3;
-  g.beginPath(); g.moveTo(-54, 0); g.lineTo(-74, -15); g.quadraticCurveTo(-66, 0, -74, 15); g.closePath(); g.fill(); g.stroke();
-  g.beginPath(); g.moveTo(-2, -19); g.quadraticCurveTo(-8, -36, -22, -38); g.quadraticCurveTo(-14, -26, -18, -15); g.closePath(); g.fill(); g.stroke();
-  g.beginPath(); g.moveTo(16, 8); g.quadraticCurveTo(8, 20, -2, 24); g.quadraticCurveTo(6, 12, 6, 7); g.closePath(); g.fill(); g.stroke();
-  g.beginPath();
-  g.moveTo(60, 2); g.quadraticCurveTo(48, -4, 38, -8); g.bezierCurveTo(28, -24, -10, -24, -36, -10);
-  g.quadraticCurveTo(-48, -4, -58, -2); g.lineTo(-58, 2); g.quadraticCurveTo(-44, 8, -30, 11);
-  g.bezierCurveTo(-5, 19, 25, 15, 40, 6); g.quadraticCurveTo(50, 5, 60, 2);
-  g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,0.55)';
-  g.beginPath(); g.ellipse(6, -14, 26, 4, -0.08, 0, TAU); g.fill();
-  g.fillStyle = '#10283c'; circle(g, 39, -3, 2.4); g.fill();
-  g.fillStyle = '#ffffff'; circle(g, 39.6, -3.6, 0.8); g.fill();
-}
-
 export function shard(g) {
   g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(0, 0, 10, 6.6);
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, 10, 2);
@@ -556,20 +651,27 @@ export function thumbGlow(g, w, h) {
 }
 
 export function tooltip(g, txt, tw) {
-  rrect(g, 0.5, 0.5, tw - 1, 25, 5);
-  g.fillStyle = linear(g, 0, 0, 0, 26, [[0, '#ffffff'], [1, '#e4ecf7']]); g.fill();
+  rrect(g, 0.5, 0.5, tw - 1, 25, 3);
+  g.fillStyle = linear(g, 0, 0, 0, 26, [[0, '#ffffff'], [1, '#e4e5f0']]); g.fill();
   g.strokeStyle = '#767676'; g.lineWidth = 1; g.stroke();
-  g.font = `600 13px ${FONT}`;
-  g.fillStyle = '#4c4c4c'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.font = `400 12px ${FONT}`;
+  g.fillStyle = '#575757'; g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillText(txt, 28, 13.5);
 }
 
+/** The Win7 busy ring: a blue track with a bright comet chasing around it. */
 export function spinner(g, r) {
-  for (let i = 0; i < 8; i++) {
-    const a = i * TAU / 8;
-    g.fillStyle = `rgba(40,140,230,${0.15 + (i / 8) * 0.85})`;
-    circle(g, Math.cos(a) * r, Math.sin(a) * r, r * 0.28); g.fill();
-  }
+  const lw = r * 0.55;
+  g.lineWidth = lw;
+  g.strokeStyle = 'rgba(30,110,200,0.22)';
+  circle(g, 0, 0, r); g.stroke();
+  const cg = g.createConicGradient(0, 0, 0);
+  cg.addColorStop(0, 'rgba(30,140,230,0)');
+  cg.addColorStop(0.55, 'rgba(30,140,230,0.85)');
+  cg.addColorStop(0.92, '#9ff3ff');
+  cg.addColorStop(1, 'rgba(30,140,230,0)');
+  g.strokeStyle = cg; g.lineCap = 'round';
+  g.beginPath(); g.arc(0, 0, r, 0.15, TAU * 0.92); g.stroke();
 }
 
 export function shieldBar(g, w) {
@@ -635,47 +737,16 @@ export function chevron(g) {
 }
 
 export function bossDialog(g, B, w, h, btn) {
-  g.save();
-  g.shadowColor = 'rgba(0,40,90,0.45)'; g.shadowBlur = 26; g.shadowOffsetY = 8;
-  rrect(g, 0, 0, w, h, 10);
-  g.fillStyle = 'rgba(120,190,235,0.9)'; g.fill();
-  g.restore();
-  g.fillStyle = linear(g, 0, 0, 0, h, [[0, 'rgba(255,255,255,0.85)'], [0.16, 'rgba(190,230,252,0.55)'], [0.17, 'rgba(140,200,240,0.4)'], [1, 'rgba(90,160,220,0.45)']]);
-  rrect(g, 0, 0, w, h, 10); g.fill();
-  g.strokeStyle = 'rgba(10,40,80,0.8)'; g.lineWidth = 1.2; g.stroke();
-  rrect(g, 1.5, 1.5, w - 3, h - 3, 9);
-  g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1; g.stroke();
-
-  g.font = `600 15px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.save(); g.shadowColor = '#fff'; g.shadowBlur = 8;
-  g.fillStyle = '#06233d'; g.fillText(B.title, 14, 18, w - 80);
-  g.restore();
-  const cx = w - 52, cy = 6, cw = 44, ch = 22;
-  rrect(g, cx, cy, cw, ch, 4);
-  g.fillStyle = linear(g, 0, cy, 0, cy + ch, [[0, '#f0b3a5'], [0.45, '#d9634a'], [0.5, '#c4381c'], [1, '#e07a4c']]);
-  g.fill(); g.strokeStyle = 'rgba(90,10,0,0.7)'; g.stroke();
-  g.strokeStyle = '#fff'; g.lineWidth = 2.4;
-  const mx = cx + cw / 2, my = cy + ch / 2;
-  g.beginPath(); g.moveTo(mx - 5, my - 5); g.lineTo(mx + 5, my + 5); g.moveTo(mx + 5, my - 5); g.lineTo(mx - 5, my + 5); g.stroke();
-
-  const bx = 10, by = 36, bw = w - 20, bh = h - 46;
-  g.fillStyle = '#fff'; g.fillRect(bx, by, bw, bh);
-  g.fillStyle = linear(g, 0, by + bh - 66, 0, by + bh, [[0, '#f4f7fa'], [1, '#e3e9ef']]);
-  g.fillRect(bx, by + bh - 66, bw, 66);
-  g.strokeStyle = 'rgba(10,40,70,0.35)'; g.lineWidth = 1; g.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-  popupIcon(g, 'error', bx + 40, by + 42, 22);
-  g.fillStyle = '#1e395b'; g.font = `500 16px ${FONT}`; g.textAlign = 'left';
-  B.lines.forEach((ln, i) => g.fillText(ln, bx + 76, by + 30 + i * 24, bw - 90));
-
-  B.buttons.forEach((label, i) => {
-    const x = btn.x(i), y = btn.y;
-    rrect(g, x, y, btn.w, btn.h, 4);
-    g.fillStyle = linear(g, 0, y, 0, y + btn.h, [[0, '#f6f6f6'], [0.5, '#e8e8e8'], [0.51, '#d8d8d8'], [1, '#cdcdcd']]);
-    g.fill();
-    g.strokeStyle = '#707070'; g.lineWidth = 1; g.stroke();
-    g.fillStyle = '#000'; g.font = `500 15px ${FONT}`; g.textAlign = 'center';
-    g.fillText(label, x + btn.w / 2, y + btn.h / 2 + 1, btn.w - 8);
-  });
+  const s = 1.3, cw = 44 * s, ch = 18 * s;
+  const c = aeroFrame(g, w, h, B.title, { bar: 30, pad: 8, s, extra: true, close: { x: w - 7 * s - cw, y: 0, w: cw, h: ch } });
+  footer(g, c, c.y + c.h - (btn.y - 12));
+  popupIcon(g, 'error', c.x + 38, c.y + 42, 21);
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = '#1e3287'; g.font = `400 18px ${FONT}`;
+  g.fillText(B.lines[0], c.x + 78, c.y + 30, c.w - 92);
+  g.fillStyle = '#1e395b'; g.font = `400 14.5px ${FONT}`;
+  B.lines.slice(1).forEach((ln, i) => g.fillText(ln, c.x + 78, c.y + 56 + i * 22, c.w - 92));
+  B.buttons.forEach((label, i) => w7Button(g, btn.x(i), btn.y, btn.w, btn.h, label, 15, i === 0));
 }
 
 export function errorOrb(g, r) {
@@ -686,20 +757,18 @@ export function errorOrb(g, r) {
   circle(g, 0, 0, r); g.fill();
 }
 
-/** Windows Update nag that floats down from the update boss. */
+/** Windows Update nag that floats down from the update boss: a Win7 notification balloon. */
 export function nagNote(g, w, h) {
   g.save();
-  g.shadowColor = 'rgba(0,40,80,0.45)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
-  rrect(g, 0, 0, w, h, 7); g.fillStyle = '#f4f9ff'; g.fill();
+  g.shadowColor = 'rgba(0,30,70,0.4)'; g.shadowBlur = 8; g.shadowOffsetY = 3;
+  rrect(g, 0.5, 0.5, w - 1, h - 1, 4);
+  g.fillStyle = linear(g, 0, 0, 0, h, [[0, '#ffffff'], [1, '#e4e5f0']]); g.fill();
   g.restore();
-  g.fillStyle = linear(g, 0, 0, 0, 16, [[0, '#cfe6fb'], [1, '#9fc8ef']]);
-  rrect(g, 0, 0, w, 16, 7); g.fill(); g.fillRect(0, 9, w, 7);
-  rrect(g, 0, 0, w, h, 7); g.strokeStyle = 'rgba(20,60,110,0.7)'; g.lineWidth = 1; g.stroke();
-  g.font = `700 9px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillStyle = '#123'; g.fillText('Windows Update', 20, 8.5);
-  g.fillStyle = '#2f86d6'; g.beginPath(); g.arc(11, 8.5, 4, 0, TAU); g.fill();
-  g.font = `600 12px ${FONT}`; g.textAlign = 'center';
-  g.fillStyle = '#1e395b'; g.fillText('Restart now?', w / 2, 30);
+  g.strokeStyle = '#767676'; g.lineWidth = 1; g.stroke();
+  uacShield(g, 12, 12, 6);
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.font = `700 9.5px ${FONT}`; g.fillStyle = '#000'; g.fillText('Windows Update', 23, 12.5, w - 30);
+  g.font = `400 11px ${FONT}`; g.fillStyle = '#1e395b'; g.fillText('Restart now?', 23, 30, w - 30);
 }
 
 /** A dandelion seed from Bliss.jpg's hills. */
@@ -861,38 +930,22 @@ export function soapFilm(g, cx, cy, r) {
   g.globalCompositeOperation = 'source-over';
 }
 
-/** The update nobody asked for: a big blue dialog with a tiny close box. */
+/** The update nobody asked for: a Win7 dialog with a tiny close box. */
 export function updatePopup(g, w, h, cb) {
-  g.save();
-  g.shadowColor = 'rgba(0,30,80,0.45)'; g.shadowBlur = 20; g.shadowOffsetY = 6;
-  rrect(g, 0, 0, w, h, 8); g.fillStyle = 'rgba(120,180,235,0.95)'; g.fill();
-  g.restore();
-  g.fillStyle = linear(g, 0, 0, 0, 28, [[0, 'rgba(255,255,255,0.85)'], [1, 'rgba(140,195,240,0.5)']]);
-  rrect(g, 0, 0, w, 28, 8); g.fill();
-  rrect(g, 0, 0, w, h, 8); g.strokeStyle = 'rgba(10,40,90,0.7)'; g.lineWidth = 1; g.stroke();
-  g.font = `600 11.5px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#0a2236';
-  g.fillText('Windows Update', 30, 14);
-  g.fillStyle = linear(g, 0, 6, 0, 22, [[0, '#ffd75a'], [1, '#e08a00']]);
-  g.beginPath(); g.moveTo(17, 5); g.lineTo(25, 8); g.lineTo(24, 16); g.lineTo(17, 22); g.lineTo(10, 16); g.lineTo(9, 8); g.closePath(); g.fill();
-  rrect(g, cb.x, cb.y, cb.w, cb.h, 2); g.fillStyle = '#d9534f'; g.fill();
-  g.strokeStyle = '#fff'; g.lineWidth = 1;
-  g.beginPath(); g.moveTo(cb.x + 3, cb.y + 2.5); g.lineTo(cb.x + cb.w - 3, cb.y + cb.h - 2.5); g.moveTo(cb.x + cb.w - 3, cb.y + 2.5); g.lineTo(cb.x + 3, cb.y + cb.h - 2.5); g.stroke();
-  g.fillStyle = '#f4f8fc'; g.fillRect(5, 30, w - 10, h - 35);
-  g.fillStyle = '#1a3f7a'; g.font = `600 13px ${FONT}`;
-  g.fillText('Installing update 3 of 37…', 18, 50, w - 36);
-  g.fillStyle = '#44607e'; g.font = `400 10px ${FONT}`;
-  g.fillText('Do not turn off your fish. This will take a while.', 18, 68, w - 36);
-  rrect(g, 18, 82, w - 36, 12, 3); g.fillStyle = '#dde6ee'; g.fill(); g.strokeStyle = '#9fb3c6'; g.stroke();
-  rrect(g, 19, 83, (w - 38) * 0.08, 10, 3); g.fillStyle = linear(g, 0, 83, 0, 93, [[0, '#8fe07a'], [1, '#2f9e12']]); g.fill();
-  for (const [i, label] of [[0, 'Restart now'], [1, 'Remind me in 10 minutes']]) {
-    const bw = i ? 140 : 84, bx = i ? w - 18 - bw : w - 18 - 140 - 8 - 84, by = h - 34;
-    rrect(g, bx, by, bw, 22, 3);
-    g.fillStyle = linear(g, 0, by, 0, by + 22, [[0, '#fbfbfb'], [1, '#dcdcdc']]); g.fill();
-    g.strokeStyle = '#8a8a8a'; g.stroke();
-    g.fillStyle = '#222'; g.font = `400 10px ${FONT}`; g.textAlign = 'center';
-    g.fillText(label, bx + bw / 2, by + 11, bw - 6);
-    g.textAlign = 'left';
-  }
+  const c = aeroFrame(g, w, h, 'Windows Update', { bar: 26, close: { ...cb, y: 0, h: cb.y + cb.h } });
+  const fy = footer(g, c, 34);
+  uacShield(g, c.x + 20, c.y + 22, 10);
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = '#1e3287'; g.font = `400 13px ${FONT}`;
+  g.fillText('Installing update 3 of 37…', c.x + 38, c.y + 16, c.w - 50);
+  g.fillStyle = '#1e395b'; g.font = `400 9.5px ${FONT}`;
+  g.fillText('Do not turn off your fish. This will take a while.', c.x + 38, c.y + 34, c.w - 50);
+  const px = c.x + 38, pw = c.w - 50, py = c.y + 46;
+  rrect(g, px, py, pw, 11, 2); g.fillStyle = linear(g, 0, py, 0, py + 11, [[0, '#f3f3f3'], [1, '#e0e0e0']]); g.fill(); g.strokeStyle = '#9b9b9b'; g.stroke();
+  rrect(g, px + 1, py + 1, (pw - 2) * 0.08, 9, 1.5);
+  g.fillStyle = linear(g, 0, py, 0, py + 11, [[0, '#c9f5b4'], [0.5, '#4fd12a'], [1, '#2a9a10']]); g.fill();
+  w7Button(g, c.x + c.w - 150, fy + 6, 144, 22, 'Remind me in 10 minutes', 10, false);
+  w7Button(g, c.x + c.w - 240, fy + 6, 84, 22, 'Restart now', 10, true);
 }
 
 /** A seamless tile of underwater caustics: bright seams between Voronoi cells. */

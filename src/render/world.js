@@ -448,7 +448,12 @@ export function makeJumper(j) {
       outer.fish = s;
     }
   } else {
-    inner.addChild(sprite(baked('dolphin', 150, 80, art.dolphin, { ox: 76, oy: 40 }), 76 / 150, 0.5));
+    const t = photo('dolphin');
+    if (t) {
+      const s = sprite(t, 0.5, 0.55);
+      s.width = 150; s.height = 150 * t.height / t.width;
+      inner.addChild(s);
+    }
   }
   return outer;
 }
