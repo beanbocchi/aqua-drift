@@ -222,6 +222,11 @@ function bindRoom() {
   room.onMessage('nudged', (m) => lobbyNudge(m.from));
   room.onMessage('ev', onEvent);
   room.onMessage('mirror', (m) => { if (myRole === 'win' && m) applyMirror(m.k, m.d); });
+  room.onMessage('uacPing', (m) => {
+    if (!m || G.state !== 'play') return;
+    addText(V.VW / 2, 360, `${m.by} clicked Allow! Hit the UAC dialog now`, '#fff2a0', 26, true);
+    sfx.ding();
+  });
   room.onMessage('snap', onSnap);
   room.onMessage('world', (m) => restore(m.s));
   room.onMessage('trollSent', (m) => { fired(m.kind); if (G.mode === 'royale') feedLine(`You → ${m.to}: ${trollById(m.kind).label}`, 'me'); });
@@ -1050,8 +1055,8 @@ export function updateSession(dt) {
   syncFile();
   pollPing();
   if (G.mode === 'coop' && G.boss && room && room.state.boss.active && room.state.boss.zone === G.boss.lvl) {
-    const b = room.state.boss;
-    Object.assign(G.boss, { hp: b.hp, maxHp: b.maxHp, target: b.target });
+    const b = room.state.boss, me = room.state.players.get(room.sessionId);
+    Object.assign(G.boss, { hp: b.hp, maxHp: b.maxHp, target: me ? me.bt : b.target });
   }
   updateHudDom(dt);
 }

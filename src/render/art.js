@@ -224,8 +224,8 @@ function popupIcon(g, kind, x, y, s) {
   g.restore();
 }
 
-export function popup(g, o, cb) {
-  const { w, h } = o, P = POPUPS[o.v];
+export function popup(g, o, cb, P = POPUPS[o.v]) {
+  const { w, h } = o;
   g.save();
   g.shadowColor = 'rgba(0,40,80,0.35)'; g.shadowBlur = 18; g.shadowOffsetY = 5;
   rrect(g, 0, 0, w, h, 8);
@@ -262,7 +262,53 @@ export function popup(g, o, cb) {
   g.fill();
   g.strokeStyle = '#3c7fb1'; g.stroke();
   g.fillStyle = '#000'; g.textAlign = 'center';
-  g.fillText('OK', bx + bw - 29, by + bh - 13);
+  g.fillText(P.ok || 'OK', bx + bw - 29, by + bh - 13);
+}
+
+/** A boss's child dialog: no close button, just in the way. */
+export function modalKid(g, w, h, title) {
+  popup(g, { w, h }, { x: -99, y: -99, w: 0, h: 0 }, { title, lines: ['Another window is open.', 'Close me first.'], icon: 'warn' });
+}
+
+export function uacDialog(g, w, h) {
+  popup(g, { w, h }, { x: -99, y: -99, w: 0, h: 0 }, { title: 'User Account Control', lines: ['Allow Fish to close this dialog?', 'Needs two admins at once.', 'Both of you: hit me!'], icon: 'warn', ok: 'Allow' });
+  g.fillStyle = 'rgba(255,214,60,0.9)'; g.fillRect(6, 26, w - 12, 4);
+}
+
+/** A small copy of the Bliss wallpaper. */
+export function blissTile(g, w, h) {
+  g.save();
+  rrect(g, 0, 0, w, h, 4); g.clip();
+  g.fillStyle = linear(g, 0, 0, 0, h, [[0, '#2f7fe0'], [0.55, '#8cc8ff'], [1, '#d8f0ff']]); g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,0.85)';
+  for (const [x, y, r] of [[0.2, 0.22, 0.09], [0.3, 0.2, 0.12], [0.7, 0.3, 0.08], [0.78, 0.27, 0.1]]) { circle(g, x * w, y * h, r * w); g.fill(); }
+  g.fillStyle = linear(g, 0, h * 0.5, 0, h, [[0, '#7fd33c'], [1, '#2f8a1a']]);
+  g.beginPath(); g.moveTo(0, h * 0.72); g.quadraticCurveTo(w * 0.45, h * 0.38, w, h * 0.66); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fill();
+  g.restore();
+  rrect(g, 0.5, 0.5, w - 1, h - 1, 4); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = 'rgba(0,30,70,0.55)'; g.fillRect(4, h - 16, 56, 12);
+  g.fillStyle = '#fff'; g.font = `600 9px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Bliss.jpg', 7, h - 10);
+}
+
+const BSOD_LINES = [
+  'A problem has been detected', 'and Windows has been shut down', 'to prevent damage to your fish.',
+  'FISH_IRQL_NOT_LESS_OR_EQUAL', 'If this is the first time you', "have seen this Stop error screen,", 'restart your bubble.', '*** STOP: 0x000000D1 (0xC0FFEE)',
+];
+export function bsodLine(g, w, h, i) {
+  g.fillStyle = '#0018a8'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1; g.strokeRect(0.5, 0.5, w - 1, h - 1);
+  g.fillStyle = '#f4f4ff'; g.font = `600 12px "Lucida Console", Consolas, monospace`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(BSOD_LINES[i % BSOD_LINES.length], 8, h / 2 + 1, w - 14);
+}
+
+export function restoreCapsule(g, r) {
+  softGlow(g, r * 2.2, '#5fe39a88', '#5fe39a00');
+  g.fillStyle = radial(g, -r * 0.3, -r * 0.35, r * 0.1, 0, 0, r, [[0, '#ffffff'], [0.35, '#5fe39a'], [1, '#1f9e55']]);
+  circle(g, 0, 0, r); g.fill();
+  g.strokeStyle = '#ffffff'; g.lineWidth = r * 0.16; g.lineCap = 'round';
+  g.beginPath(); g.arc(0, 0, r * 0.5, -Math.PI * 0.9, Math.PI * 0.6); g.stroke();
+  g.beginPath(); g.moveTo(-r * 0.62, -r * 0.5); g.lineTo(-r * 0.48, -r * 0.12); g.lineTo(-r * 0.12, -r * 0.3); g.stroke();
+  glassBubble(g, 0, 0, r, false);
 }
 
 export function toilet(g) {

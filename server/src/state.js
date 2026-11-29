@@ -30,6 +30,7 @@ export const Player = schema({
   watch: t.string().default(''),
   cx: t.float32().default(0),
   cy: t.float32().default(0),
+  bt: t.uint8().default(1),
 }, 'Player');
 
 export const Boss = schema({

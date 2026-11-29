@@ -32,7 +32,7 @@ export const freshWorld = () => ({
   camX: 0,
   scrollV: 0,
   aim: -1.25,
-  paddle: { x: 400, w: PADDLE_W, glow: 0, v: 0 },
+  paddle: { x: 400, w: PADDLE_W, glow: 0, v: 0, parry: 0, pcd: 0 },
   platformLocked: true,
   fishes: [],                 // fishes[0] is the one the camera follows
   fx: freshFx(),
@@ -56,6 +56,7 @@ export const freshWorld = () => ({
   boss: null,
   bossOrbs: [],
   bossCleared: -1,
+  bossPh: null,               // co-op: a boss phase that arrived before the boss did
   runButterflies: 0,
   runOrbs: 0,
 });
@@ -101,4 +102,4 @@ export function sweighted(pool) {
 }
 
 /** Late-bound callbacks so game logic never imports the flow/UI layer. */
-export const hooks = { crash() {}, bossHit() {}, brick() {}, netUi() {}, watchCam: () => null, watchNext: () => null, seaSwim() {}, seaDied() {}, zone() {}, playSea: null };
+export const hooks = { crash() {}, bossHit() {}, brick() {}, netUi() {}, watchCam: () => null, watchNext: () => null, seaSwim() {}, seaDied() {}, uac() {}, restorePt() {}, zone() {}, playSea: null };

@@ -4,7 +4,7 @@ import { G, breed, hooks } from './state.js';
 import { V, viewTop } from './view.js';
 import { offY, popupClose } from './level.js';
 import { destroyObs, addScore, crackPillar } from './scoring.js';
-import { hitBoss } from './boss.js';
+import { hitBoss, hitUac } from './boss.js';
 import { hitDownload, hitScan, hitMonkey } from './web2.js';
 import { say } from './narrator.js';
 import { burst, addText, buzz } from './effects.js';
@@ -28,7 +28,7 @@ export function normalizeSpeed(f) {
   }
 }
 
-const breakable = (o) => o.type === 'brick' || o.type === 'popup';
+const breakable = (o) => (o.type === 'brick' || o.type === 'popup') && o.kid !== 'uac';
 const ceiling = () => (G.mode === 'solo' ? viewTop() : 0) + (G.fx.toolbar > 0 ? TOOLBAR_H : 0);
 
 /** Pure circle-vs-rect test. Returns the contact or null; never mutates. */
@@ -67,6 +67,7 @@ function hitRect(f, o) {
   f.sq = 1;
 
   if (o.type === 'boss') { hitBoss(o, c); return; }
+  if (o.kid === 'uac') { hitUac(o); return; }
   if (o.type === 'dl') { hitDownload(o, c); return; }
   if (o.type === 'monkey') { hitMonkey(o, c); return; }
   if (o.scan && hitScan(o, c)) return;
@@ -76,7 +77,7 @@ function hitRect(f, o) {
     burst(f.x - c.nx * f.r, f.y - c.ny * f.r, 5, ['#ffffff', '#c9f3ff'], 'bubble');
     return;
   }
-  if (o.type === 'popup') {
+  if (o.type === 'popup' && !o.kid) {
     const cb = popupClose(o, c.oy);
     if (c.cx >= cb.x - 8 && c.cx <= cb.x + cb.w + 8 && c.cy >= cb.y - 8 && c.cy <= cb.y + cb.h + 8) {
       destroyObs(o, c.oy, 'close');

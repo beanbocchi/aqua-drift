@@ -19,6 +19,7 @@ export class BaseRoom extends Room {
   extra = new Map();
   hits = [];
   bricks = [];
+  calls = [];
   shareRange = Infinity;
 
   messages = {
@@ -152,6 +153,11 @@ export class BaseRoom extends Room {
       const hits = this.hits;
       this.hits = [];
       for (const [hid, i, z] of hits) this.worldBossHit(hid, i, z);
+    }
+    if (this.calls.length) {
+      const calls = this.calls;
+      this.calls = [];
+      for (const fn of calls) fn();
     }
     if (this.bricks.length) {
       const bricks = this.bricks;
@@ -310,6 +316,8 @@ export class BaseRoom extends Room {
       const w = createWorld(s.seed, this.mode, zone, COUNTDOWN_MS, p.breed);
       w.onBossHit = (i, z) => this.hits.push([id, i, z]);
       w.onBrick = (oid, hp, cam, cy) => this.bricks.push([id, oid, hp, cam, cy]);
+      w.onUac = (z) => this.calls.push(() => this.worldUac(id, z));
+      w.onRestorePt = () => this.calls.push(() => this.worldRestorePt(id));
       Object.assign(this.extra.get(id), {
         nextCharge: CHARGE_EVERY, lastTroll: 0, lastIn: Date.now() + COUNTDOWN_MS, attacker: null, got: {}, behind: 0,
         w, seed: s.seed, buf: new Map(), last: null, delay: EV_DELAY, snapAt: 0, worldAt: 0, reviveAt: 0, t0: this.t0, tOff: 0,
@@ -425,6 +433,8 @@ export class BaseRoom extends Room {
   }
 
   worldBossHit() {}
+  worldUac() {}
+  worldRestorePt() {}
 
   /** Course pieces are shared: a hit in one world lands in every other world on the same course. */
   shareBrick(id, oid, hp, cam, cy) {

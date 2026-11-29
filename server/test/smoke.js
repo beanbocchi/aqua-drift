@@ -15,7 +15,7 @@ function bot(room) {
   const b = { room, mode: 'keep', evs: [], t0: 0, sent: 0, timer: null };
   room.onMessage('countdown', () => { b.t0 = Date.now(); b.sent = 0; });
   room.onMessage('ev', (e) => b.evs.push(e));
-  for (const m of ['snap', 'world', 'chat', 'nudged', 'trollSent', 'trollDenied', 'ko', 'bossHit', 'virusSent', 'virusDenied', 'moveTo']) room.onMessage(m, () => {});
+  for (const m of ['snap', 'world', 'chat', 'nudged', 'trollSent', 'trollDenied', 'ko', 'bossHit', 'virusSent', 'virusDenied', 'moveTo', 'uacPing']) room.onMessage(m, () => {});
   b.timer = setInterval(() => {
     if (!b.t0 || !['countdown', 'play'].includes(room.state.phase)) return;
     const now = Math.floor((Date.now() - b.t0) / TICK_MS);
@@ -225,10 +225,18 @@ Vb.mode = 'keep';
 if (DEV) {
   cu.send('skip', { boss: true });
   await until(() => cu.state.boss.active, 8000);
+  cu.send('skip', { phase: true });
+  await until(() => U.evs.some((ev) => ev.k === 'bossPhase' && ev.d.ph === 2) && Vb.evs.some((ev) => ev.k === 'bossPhase'));
+  await until(() => cu.state.players.get(cv.sessionId).alive, 12000);
+  cu.send('skip', { drain: true });
+  Vb.kill();
+  await until(() => !cu.state.players.get(cv.sessionId).alive, DEATH_MS);
+  Vb.mode = 'keep';
+  await until(() => U.evs.some((ev) => ev.k === 'restorePt'), 8000);
   cu.send('skip', { kill: true });
   await until(() => Vb.evs.some((ev) => ev.k === 'bossDown' && ev.d.z === 0));
   await until(() => cu.state.cleared === 0);
-  await until(() => cu.state.restores === 2);
+  await until(() => cu.state.restores === 1);
 }
 await until(() => cu.state.players.get(cv.sessionId).alive && Vb.evs.some((ev) => ev.k === 'respawn'), 12000);
 U.kill(); Vb.kill();

@@ -2,7 +2,7 @@
 import { POWER, PADDLE_Y, VH, MAX_FISH, AIR_DROP } from './config.js';
 import { addAir } from './scoring.js';
 import { pingBoss } from './boss.js';
-import { G, primary, breed } from './state.js';
+import { G, primary, breed, hooks } from './state.js';
 import { V } from './view.js';
 import { offY } from './level.js';
 import { newFish } from './fish.js';
@@ -31,7 +31,7 @@ export function spawnExtraFish(n) {
 export function aeroShake() {
   const x0 = G.camX - 40, x1 = G.camX + V.VW + 40;
   for (const o of G.level.obs) {
-    if (o.dead || (o.type !== 'brick' && o.type !== 'popup')) continue;
+    if (o.dead || o.kid === 'uac' || (o.type !== 'brick' && o.type !== 'popup')) continue;
     if (o.x + o.w < x0 || o.x > x1) continue;
     destroyObs(o, o.y + offY(o), 'shake');
   }
@@ -51,7 +51,7 @@ function updateBuddy() {
   const b = buddyPos();
   if (!b) return;
   for (const o of G.level.obs) {
-    if (o.dead || (o.type !== 'brick' && o.type !== 'popup')) continue;
+    if (o.dead || o.kid === 'uac' || (o.type !== 'brick' && o.type !== 'popup')) continue;
     const oy = o.y + offY(o);
     const nx = Math.max(o.x, Math.min(b.x, o.x + o.w)), ny = Math.max(oy, Math.min(b.y, oy + o.h));
     if ((nx - b.x) ** 2 + (ny - b.y) ** 2 < 18 * 18 && !walled(b)) destroyObs(o, oy, 'shake');
@@ -127,6 +127,12 @@ export function updateCapsules(dt) {
       sfx.pearl();
       G.paddle.glow = 1;
       pingBoss(c.dx);
+    } else if (got && c.restore) {
+      c.dead = true;
+      hooks.restorePt();
+      addText(c.dx, PADDLE_Y - 50, 'Restore point caught!', '#d9ffb0', 26);
+      burst(c.dx, PADDLE_Y, 20, ['#ffffff', '#d9ffb0', '#5fe39a'], 'spark');
+      sfx.solved();
     } else if (got) { c.dead = true; applyPower(c.kind, c.dx, c.y); }
     else if (c.y > VH + 40 || c.x < G.camX - 400) c.dead = true;
   }

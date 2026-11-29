@@ -19,7 +19,7 @@ export function abilitySpeed() {
 
 function puff(f) {
   for (const o of G.level.obs) {
-    if (o.dead || (o.type !== 'brick' && o.type !== 'popup')) continue;
+    if (o.dead || o.kid === 'uac' || (o.type !== 'brick' && o.type !== 'popup')) continue;
     const oy = o.y + offY(o);
     const cx = Math.max(o.x, Math.min(f.x, o.x + o.w)), cy = Math.max(oy, Math.min(f.y, oy + o.h));
     if (Math.hypot(f.x - cx, f.y - cy) < PUFF_R) destroyObs(o, oy, 'shake');

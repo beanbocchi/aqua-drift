@@ -3,7 +3,7 @@ import { VH, POPUPS } from './config.js';
 import { G, hooks, sr, SIM_KEYS } from './state.js';
 import { V } from './view.js';
 import { newFish } from './fish.js';
-import { netBossDown } from './boss.js';
+import { netBossDown, netBossPhase, netUacOk, netRestorePoint } from './boss.js';
 import { remoteBrick } from './scoring.js';
 import { addText, burst } from './effects.js';
 import { sfx } from './audio.js';
@@ -102,6 +102,9 @@ export function applyNetEvent(k, d) {
   else if (k === 'virus') virus(d.kind, d);
   else if (k === 'storm') G.storm = d.s;
   else if (k === 'bossDown') netBossDown(d.z);
+  else if (k === 'bossPhase') netBossPhase(d.z, d.ph, d.uac);
+  else if (k === 'uacOk') netUacOk(d.z);
+  else if (k === 'restorePt') netRestorePoint();
   else if (k === 'respawn') respawn();
   else if (k === 'jump') jumpToBoss();
   else if (k === 'die' && alive()) G.air = 1e-6;
