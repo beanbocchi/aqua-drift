@@ -8,7 +8,7 @@ import { achieved } from './achievements.js';
 import { sendSkin } from './net/session.js';
 
 const $ = (id) => document.getElementById(id);
-const NAMES = { dew: 'Morning Dew', ...Object.fromEntries(ZONES.map((z) => [z.key, z.name])) };
+const NAMES = { custom: 'My Picture', dew: 'Morning Dew', ...Object.fromEntries(ZONES.map((z) => [z.key, z.name])) };
 const thumbs = new Map();
 
 function applyGadgets() { document.body.classList.toggle('nogadgets', !settings.gadgets); }
@@ -52,9 +52,10 @@ async function renderPicker() {
     b.append(pic, label);
     grid.appendChild(b);
     if (key === 'slideshow') continue;
-    if (!thumbs.has(key)) thumbs.set(key, await sceneThumb(key).catch(() => ''));
+    const tk = key === 'custom' ? `custom:${settings.wallpaperPic}` : key;
+    if (!thumbs.has(tk)) thumbs.set(tk, await sceneThumb(key).catch(() => ''));
     if (run !== pickerRun) return;
-    pic.style.backgroundImage = thumbs.get(key) ? `url(${thumbs.get(key)})` : '';
+    pic.style.backgroundImage = thumbs.get(tk) ? `url(${thumbs.get(tk)})` : '';
   }
   const shots = [...thumbs.values()].filter(Boolean).slice(0, 4);
   grid.querySelector('.slideshow').style.backgroundImage = shots.map((u) => `url(${u})`).join(',');

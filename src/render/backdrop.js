@@ -326,7 +326,18 @@ function dew(W, H) {
   };
 }
 
-const BUILD = { lagoon, house, hills, aurora, orbit, dew };
+/** The player's own picture from the Photo Gallery, with a slow Ken Burns drift. */
+function custom(W, H) {
+  const c = new Container();
+  const sp = new Sprite(Texture.from(img.custom));
+  sp.anchor.set(0.5);
+  sp.position.set(W / 2, H / 2);
+  const base = Math.max(W / img.custom.width, H / img.custom.height);
+  c.addChild(sp);
+  return { root: c, update(cam, t) { sp.scale.set(base * (1.06 + Math.sin(t * 0.07) * 0.04)); sp.x = W / 2 + Math.sin(t * 0.05) * W * 0.015; } };
+}
+
+const BUILD = { lagoon, house, hills, aurora, orbit, dew, custom };
 const MENU = ['dew', ...ZONES.map((z) => z.key)];
 const scenes = new Map();
 
@@ -343,6 +354,13 @@ function scene(i, inGame) {
 }
 
 export const MENU_SCENES = MENU;
+/** Use (or replace) the custom picture scene. */
+export function setCustomScene(image) {
+  img.custom = image;
+  const s = scenes.get('custom');
+  if (s) { s.root.destroy({ children: true, texture: true, textureSource: true }); scenes.delete('custom'); }
+  if (!MENU.includes('custom')) MENU.push('custom');
+}
 let t0 = 0, i0 = 0, from = -1, fadeT = -9;
 const shown = () => { const z = menuBlend(); return z.blend > 0.5 ? z.next : z.base; };
 /** Slideshow: skip ahead now. Fixed picture: call before changing it so the old one fades out. */

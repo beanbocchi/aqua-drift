@@ -1,5 +1,8 @@
 // Aqua Photo Gallery: snips and record moments kept in IndexedDB, with a Vista-style viewer and slideshow.
 import { sfx } from './audio.js';
+import { toast } from './toast.js';
+import { settings, setSetting } from './settings.js';
+import { setCustomScene, wallpaperFade } from './render/backdrop.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX = 24;
@@ -46,6 +49,34 @@ async function store(canvas, caption) {
   } catch { /* storage unavailable */ }
 }
 
+function imageOf(blob) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(blob), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); res(im); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('bad image')); };
+    im.src = u;
+  });
+}
+
+async function useAsWallpaper(p) {
+  try { setCustomScene(await imageOf(p.blob)); } catch { return; }
+  wallpaperFade();
+  setSetting('wallpaperPic', p.id);
+  setSetting('wallpaper', 'custom');
+  sfx.ding();
+  toast('Desktop background changed', 'Your picture is now the menu wallpaper. Change it back in Personalize.', 'balloon', 5, '🖥');
+}
+
+/** On boot: bring back a gallery picture used as the wallpaper, or fall back to the slideshow. */
+export async function loadWallpaper() {
+  if (settings.wallpaper !== 'custom') return;
+  try {
+    const p = settings.wallpaperPic && await tx('readonly', (s) => s.get(settings.wallpaperPic));
+    if (!p) throw new Error('gone');
+    setCustomScene(await imageOf(p.blob));
+  } catch { setSetting('wallpaper', 'slideshow'); }
+}
+
 function freeUrls() { for (const u of urls) URL.revokeObjectURL(u); urls = []; }
 
 function renderGrid() {
@@ -77,7 +108,7 @@ function view(i, keepShow = false) {
   const moved = on !== (from >= 0);
   $('picView').classList.toggle('hidden', !on);
   $('picGrid').classList.toggle('hidden', on);
-  $('picBack').disabled = $('picDel').disabled = !on;
+  $('picBack').disabled = $('picDel').disabled = $('picWall').disabled = !on;
   $('picPrev').disabled = $('picNext').disabled = !on || pics.length < 2;
   $('picPlay').disabled = pics.length < 2;
   if (!on) {
@@ -122,6 +153,7 @@ export function openGallery(on) {
 export const galleryOpen = () => !$('picWin').classList.contains('hidden');
 
 export function bindGallery() {
+  loadWallpaper();
   $('picClose').addEventListener('click', () => openGallery(false));
   $('picBack').addEventListener('click', () => view(-1));
   $('picPrev').addEventListener('click', () => step(-1));
@@ -132,6 +164,7 @@ export function bindGallery() {
     if (cur < 0) view(0);
     startShow();
   });
+  $('picWall').addEventListener('click', () => { if (pics[cur]) useAsWallpaper(pics[cur]); });
   $('picDel').addEventListener('click', async () => {
     const p = pics[cur];
     if (!p) return;
