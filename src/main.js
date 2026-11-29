@@ -154,7 +154,8 @@ function frame(now) {
     while (acc >= SIM_DT) { acc -= SIM_DT; tick(); }
     alpha = acc / SIM_DT;
   } else { acc = 0; alpha = 1; }
-  updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack(), G.state === 'play' && G.level ? zoneByIdx(G.zoneIdx).key : null);
+  updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack(), G.state === 'play' && G.level ? zoneByIdx(G.zoneIdx).key : null,
+    G.state === 'play' && !G.spectate && G.air < 0.25 ? 1 - G.air / 0.25 : 0);
   if (G.state === 'play') updateHud();
   updateAbilityButton();
   updateSession(raw);

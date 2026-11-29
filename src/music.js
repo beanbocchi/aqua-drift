@@ -9,7 +9,7 @@ const tracks = KEYS.map((key) => {
   return { key, el, gain: null, on: false, offAt: 0 };
 });
 
-let ac = null, out, tone, muffled = false, volume = 0.32;
+let ac = null, out, tone, muffled = false, volume = 0.32, tension = 0;
 let custom = null, an = null, paused = false, playing = '';
 
 export function musicReady(keys = ['lagoon'], timeout = 8000) {
@@ -101,8 +101,15 @@ export function setMusicVolume(v) {
   if (out) out.gain.setTargetAtTime(v, ac.currentTime, 0.05);
 }
 
+const toneHz = () => (muffled ? 650 : 18000 * Math.pow(1800 / 18000, tension));
 export function setMuffled(on) {
   if (!ac || on === muffled) return;
   muffled = on;
-  tone.frequency.setTargetAtTime(on ? 650 : 18000, ac.currentTime, 0.25);
+  tone.frequency.setTargetAtTime(toneHz(), ac.currentTime, 0.25);
+}
+/** 0..1: the music closes in as the bubble runs out of air. */
+export function setTension(k) {
+  if (!ac || Math.abs(k - tension) < 0.02) return;
+  tension = k;
+  if (!muffled) tone.frequency.setTargetAtTime(toneHz(), ac.currentTime, 0.3);
 }
