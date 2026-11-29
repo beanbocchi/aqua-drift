@@ -2,6 +2,7 @@
 import { G, primary, breed, sweighted, shared, eachSlot } from './state.js';
 import { CAPSULE_POOL, GOOD_CAPSULES, PADDLE_Y, AB_FLOOR, FISH, VH } from './config.js';
 import { offY } from './level.js';
+import { V } from './view.js';
 import { destroyObs, crackPillar } from './scoring.js';
 import { blast } from './boss.js';
 import { burst, addText, puffWave, bolt } from './effects.js';
@@ -133,13 +134,15 @@ function teamAid(k) {
   eachSlot((s) => { if (s !== me) applyAid(k, by); }, true);
 }
 
+const onScreen = (o) => o.x + o.w > G.camX + 8 && o.x < G.camX + V.VW - 8;
+
 /** The nearest glass, pop-up or boss within `range` of fish `f` and within `cone` radians of where it is heading.
  * A rising fish never picks anything below it; `rise` false: nothing above it either way. */
 function prey(f, range, cone, rise = true) {
   const head = Math.atan2(f.vy, f.vx);
   let best = null, bd = range;
   for (const o of G.level.obs) {
-    if (o.dead || o.ghost || (o.type !== 'brick' && o.type !== 'popup' && o.type !== 'boss') || o.kid === 'uac') continue;
+    if (o.dead || o.ghost || (o.type !== 'brick' && o.type !== 'popup' && o.type !== 'boss') || o.kid === 'uac' || !onScreen(o)) continue;
     const oy = o.y + offY(o), tx = o.x + o.w / 2, ty = oy + o.h / 2;
     if ((!rise && ty < f.y) || (f.vy < 0 && oy > f.y)) continue;
     const cx = Math.max(o.x, Math.min(f.x, o.x + o.w)), cy = Math.max(oy, Math.min(f.y, oy + o.h));
@@ -199,7 +202,7 @@ function aimAt(f, up) {
 function homing(f) {
   let best = null, bd = 80;
   for (const o of G.level.obs) {
-    if (o.dead || (o.type !== 'brick' && o.type !== 'popup' && o.type !== 'boss')) continue;
+    if (o.dead || (o.type !== 'brick' && o.type !== 'popup' && o.type !== 'boss') || !onScreen(o)) continue;
     const tx = o.x + o.w / 2, ty = o.y + offY(o) + o.h / 2, d = Math.hypot(tx - G.strikeX, ty - G.strikeY);
     if (d < bd) { bd = d; best = [tx, ty]; }
   }

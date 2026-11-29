@@ -10,6 +10,7 @@ import { unlock } from './achievements.js';
 import { say } from './narrator.js';
 import { toast } from './toast.js';
 import { adwareBurst } from './web2.js';
+import { bossStop } from './boss.js';
 import { rand, pick, pickWeighted, clamp, TAU } from './util.js';
 
 export const WINUPD = 5;
@@ -257,9 +258,11 @@ function finishFlush() {
   const fl = G.flush;
   const L = G.level;
   extendLevel(L, fl.x + 7000);
-  const g = L.gates.find((gg) => gg.x > fl.x + 2200) || L.gates[L.gates.length - 1];
-  const nx = g.x + 75;
-  const ny = g.gapY + g.gapH / 2 + offY(g);
+  // Never past an unbeaten boss: the camera would snap back to it.
+  const reach = L.gates.filter((gg) => gg.x + 75 - V.VW * 0.4 >= G.camX && gg.x + 75 - V.VW * 0.4 <= bossStop());
+  const g = reach.find((gg) => gg.x > fl.x + 2200) || reach[reach.length - 1];
+  const nx = g ? g.x + 75 : fl.x;
+  const ny = g ? g.gapY + g.gapH / 2 + offY(g) : fl.y;
   let skipped = 0;
   for (const gg of L.gates) if (!gg.passed && gg.x < nx) { gg.passed = true; skipped++; }
   for (const o of L.obs) {

@@ -43,6 +43,8 @@ Version 2026-11-30a
   * Dialogs keep the keyboard inside them and hand it back when closed;
     "Skip to game" is the first Tab in the menu; Watch moved to N
   * Phones: Messenger and Personalize keep their buttons on screen
+  * The toilet warp never skips past a boss you haven't beaten
+  * Barracuda's Strike only snaps at glass you can see
 
 Version 2026-11-29h
   * Five new fish: Parrotfish (Frenzy), Wrasse (Zap), Tang (Buddy),

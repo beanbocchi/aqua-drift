@@ -453,7 +453,7 @@ function swimFishes(dt, wdt, base, water) {
       if (G.flood.h > 30 && f.launched) { splash(f.x, water); sfx.splash(); }
     }
     normalizeSpeed(f);
-    if (f.hold > 0) { f.hold--; continue; }
+    if (f.hold > 0) { f.hold--; f.x = Math.max(f.x, G.camX + f.r); continue; }
     const steps = Math.ceil((f.speed * wdt) / 7);
     for (let i = 0; i < steps; i++) stepFish(f, wdt / steps);
     if (Math.abs(f.vx) > 20) f.face = f.vx > 0 ? 1 : -1;
