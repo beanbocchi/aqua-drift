@@ -16,6 +16,10 @@ Version 2026-11-29g
   * Every error dialog boss now fires its own orb pattern
   * Each zone hides an Aqua Orb inside the glass. Find all five!
   * A rainbow after the rain
+  * Internet Explorer finally connects (sort of)
+  * Aqua News knows what you have been up to
+  * Achievements show when you unlocked them
+  * Goldie wishes a little more often
 
 Version 2026-11-29e
   * New capsule: Buddy Bubble signs in and circles your fish
