@@ -128,6 +128,7 @@ export const ACHIEVEMENTS = [
   { id: 'solution', name: 'Checked Online', desc: 'Look for a solution online' },
   { id: 'crash10', name: 'Turn It Off and On Again', desc: 'Crash 10 times' },
   { id: 'basic', name: 'Back to Aero', desc: 'Survive the Basic color scheme' },
+  { id: 'konami', name: 'Up Up Down Down', desc: 'Enter a famous cheat code on the menu' },
   { id: 'orbs', name: 'Orb Collector', desc: 'Find all five hidden Aqua Orbs in one run' },
   { id: 'inbox', name: 'Inbox Zero', desc: 'Read every message in Windows Mail' },
   { id: 'prism', name: 'Full Spectrum', desc: 'Break a rainbow prism brick' },
