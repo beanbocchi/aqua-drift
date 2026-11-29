@@ -5,7 +5,6 @@ export const Player = schema({
   avatar: t.uint8().default(0),
   breed: t.string().default('electra'),
   skin: t.string().default('classic'),
-  ready: t.boolean().default(false),
   connected: t.boolean().default(true),
   alive: t.boolean().default(false),
   x: t.float32().default(0),
@@ -42,8 +41,6 @@ export const Boss = schema({
   zone: t.uint8().default(0),
   hp: t.uint8().default(0),
   maxHp: t.uint8().default(0),
-  target: t.uint8().default(1),
-  t: t.float32().default(0),
 }, 'Boss');
 
 export const RunState = schema({
@@ -56,8 +53,6 @@ export const RunState = schema({
   reason: t.string().default(''),
   startIn: t.uint8().default(0),
   storm: t.float32().default(1),
-  cam: t.float32().default(0),
-  scrollV: t.float32().default(0),
   zone: t.uint8().default(0),
   cleared: t.int16().default(-1),
   restores: t.uint8().default(0),

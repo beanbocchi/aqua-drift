@@ -1,6 +1,7 @@
 // Tunables and static content tables. No runtime state lives here.
 
-export const VH = 720;                 // virtual world height
+import { VH } from '../shared/run.js';
+export { VH };                          // virtual world height
 export const PADDLE_W = 168;
 export const PADDLE_H = 26;
 export const PADDLE_Y = VH - 54;       // top surface of the thumb
@@ -36,15 +37,15 @@ export const BRICK_COLORS = ['#25c4f5', '#8fe04a', '#3f8cff', '#22d6b4', '#ffb43
 export const PLASTIC_COLORS = ['#ff3355', '#2f7bff', '#ff5fae', '#1fbf5a', '#ff3355'];
 
 export const ZONES = [
-  { key: 'lagoon', name: 'Aqua Lagoon', hint: 'Catch falling air bubbles with the scrollbar',
+  { key: 'lagoon', short: 'Lagoon', name: 'Aqua Lagoon', hint: 'Catch falling air bubbles with the scrollbar',
     boss: { title: 'aqua_lagoon.exe', twist: 'its error orbs fly straight at your scrollbar', lines: ['Aqua Lagoon has stopped working.', 'Windows is checking for a solution…'], buttons: ['Close', 'Wait', 'Debug'] } },
-  { key: 'house', name: 'Frutiger Aero Household', hint: 'The drain pulls your bubble down',
+  { key: 'house', short: 'Household', name: 'Frutiger Aero Household', hint: 'The drain pulls your bubble down',
     boss: { title: 'Critical Bubble Update', twist: 'fires orbs three at a time, but less often', lines: ['Your fish must restart to finish', 'installing 247 important updates.'], buttons: ['Restart', 'Later', 'Never'] } },
-  { key: 'hills', name: 'Blissful Hills', hint: 'Gusts blow your bubble and your scrollbar',
+  { key: 'hills', short: 'Hills', name: 'Blissful Hills', hint: 'Gusts blow your bubble and your scrollbar',
     boss: { title: 'Bliss.jpg', twist: 'the wind blows its orbs from side to side', lines: ['This wallpaper is corrupted', 'or too beautiful to display.'], buttons: ['OK', 'Cancel', 'Retry'] } },
-  { key: 'aurora', name: 'Aurora Desktop', hint: 'The aurora swirls your bubble around',
+  { key: 'aurora', short: 'Aurora', name: 'Aurora Desktop', hint: 'The aurora swirls your bubble around',
     boss: { title: 'Display Driver', twist: 'its orbs drift toward your scrollbar', lines: ['Display driver stopped responding', 'and has successfully recovered.'], buttons: ['OK', 'Report', 'Ignore'] } },
-  { key: 'orbit', name: 'Glossy Orbit', hint: 'No friction up here: the scrollbar slides',
+  { key: 'orbit', short: 'Orbit', name: 'Glossy Orbit', hint: 'No friction up here: the scrollbar slides',
     boss: { title: 'Fatal Exception 0E', twist: 'its orbs bounce off the screen edges', lines: ['A fatal exception has occurred', 'at 0028:C0FFEE in VXD FISH(01).'], buttons: ['Any key', 'OK', 'Panic'] } },
 ];
 

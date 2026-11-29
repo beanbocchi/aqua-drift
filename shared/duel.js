@@ -38,6 +38,10 @@ export const VIRUS_GUARD = 4000;
 export const VIRUS_COOLDOWN = 1000;
 
 export const AVATARS = 6;
+export const EMOTES = ['😊', '😂', '😮', '❤️', '👋', '📳'];
+export const NUDGE_EMOTE = 5;
+export const EMOTE_MS = 600;
+export const NUDGE_MS = 5000;
 
 export const TARGETS = [
   { id: 'random', label: 'Random' },
@@ -46,12 +50,24 @@ export const TARGETS = [
   { id: 'weakest', label: 'Low air' },
 ];
 
+export const FVW_ROUND_S = 150;
+export const FVW_RAM_MAX = 10;
+export const FVW_RAM_START = 3;
+export const FVW_RAM_EVERY = 1.3;
+export const FVW_GUARD = 1500;
+
+/**
+ * What each mode allows, read by the server rules and the client UI alike.
+ * virus: who may infect ('out' = knocked-out fish, 'win' = the Windows team). respawn: a crashed fish keeps its world and comes back.
+ * spectate: knocked-out fish and late joiners watch someone else's world.
+ */
 export const MODES = {
-  royale: { label: 'Battle Royale', min: 2, max: 8 },
-  fvw: { label: 'Fish vs Windows', min: 2, max: 8 },
-  coop: { label: 'Co-op', min: 1, max: 8 },
-  sea: { label: 'Open sea', min: 1, max: 12, ambient: true },
+  royale: { label: 'Battle Royale', min: 2, max: 8, trolls: true, virus: 'out', guard: VIRUS_GUARD, spectate: true },
+  fvw: { label: 'Fish vs Windows', min: 2, max: 8, virus: 'win', guard: FVW_GUARD, spectate: true },
+  coop: { label: 'Co-op', min: 1, max: 8, respawn: true, dropIn: true, emotes: true, spectate: true },
+  sea: { label: 'Open sea', min: 1, max: 12, emotes: true },
 };
+export const fvwWindows = (n) => Math.max(1, Math.ceil(n / 3));
 export const VOTE_MODES = ['royale', 'fvw', 'coop'];
 
 // One room for every mode: vote in the lobby, play, results, then the next round starts on the same votes.
@@ -72,9 +88,3 @@ export const STORM_STEP = 0.12;
 export const RESPAWN_S = 6;
 export const START_RESTORES = 2;
 
-export const FVW_ROUND_S = 150;
-export const FVW_RAM_MAX = 10;
-export const FVW_RAM_START = 3;
-export const FVW_RAM_EVERY = 1.3;
-export const FVW_GUARD = 1500;
-export const fvwWindows = (n) => Math.max(1, Math.ceil(n / 3));

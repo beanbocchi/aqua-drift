@@ -1,7 +1,7 @@
 import {
   VH, PADDLE_W, PADDLE_Y, ARROW_W, BASE_SPEED, MAX_SPEED_BONUS,
   AIR_GAIN, RAINBOW,
-  AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, ZONES, OPEN_S,
+  AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, OPEN_S,
 } from './config.js';
 import { G, primary, freshFx, freshInput, hooks, srand, breed } from './state.js';
 import { updateAbility, abilitySpeed } from './ability.js';
@@ -20,7 +20,7 @@ import { freshZoneState, updateAir, updateWind, zoneForce, zoneKey } from './zon
 import { bossStop, updateBoss } from './boss.js';
 import { runEvents, pruneWorld } from './netsim.js';
 import { sfx } from './audio.js';
-import { unlock, achieved, stats, saveStats } from './achievements.js';
+import { unlock, achieved, stats, saveStats, mine } from './achievements.js';
 import { say } from './narrator.js';
 import { clamp, lerp, rand, smooth, TAU } from './util.js';
 import { modFor, scrollSpeed, rng32 } from '../shared/run.js';
@@ -271,21 +271,12 @@ function updateDeadCam(dt) {
   if (zi !== G.zoneIdx) G.zoneIdx = zi;
 }
 
-// Faster every zone; it halts at the zone's end until the boss is beaten. Co-op follows the server camera.
-function scrollCamera(dt, wdt) {
-  const watching = G.spectate && (G.mode === 'royale' || G.mode === 'fvw');
-  const stop = watching ? Infinity : bossStop();
-  if (watching) {
-    const n = G.net;
-    const want = Math.min(stop, n.cam + n.v * Math.min(0.5, (performance.now() - n.at) / 1000));
-    const d = want - G.camX;
-    G.camX = Math.abs(d) > 400 ? want : G.camX + d * (1 - Math.exp(-dt * 6));
-    G.scrollV = n.v;
-  } else {
-    G.scrollV = G.camX >= stop - 1 ? 0
-      : scrollSpeed(G.zoneIdx, G.camX, (G.mod.scroll || 1) * (G.storm || 1) * (G.fx.overclock > 0 ? 1.25 : 1));
-    G.camX = Math.min(G.camX + G.scrollV * wdt, stop);
-  }
+// Faster every zone; it halts at the zone's end until the boss is beaten.
+function scrollCamera(wdt) {
+  const stop = bossStop();
+  G.scrollV = G.camX >= stop - 1 ? 0
+    : scrollSpeed(G.zoneIdx, G.camX, (G.mod.scroll || 1) * (G.storm || 1) * (G.fx.overclock > 0 ? 1.25 : 1));
+  G.camX = Math.min(G.camX + G.scrollV * wdt, stop);
   G.camX = Math.min(G.camX, Math.max(0, G.level.len - V.VW));
   G.runDistance = G.camX;
   if (G.bestCam0 > 0 && !G.recordBeat && G.camX > G.bestCam0 && G.state === 'play') {
@@ -308,7 +299,7 @@ function updatePlay(dt) {
   for (const k in G.fx) G.fx[k] = Math.max(0, G.fx[k] - dt);
   if (G.spectate) {
     extendLevel(L, G.camX + V.VW * 4);
-    scrollCamera(dt, wdt);
+    scrollCamera(wdt);
     if (G.mode === 'coop') updateBoss(wdt);
     return;
   }
@@ -344,7 +335,7 @@ function updatePlay(dt) {
   updateWind(dt);
   updateAbility(dt);
 
-  scrollCamera(dt, wdt);
+  scrollCamera(wdt);
   updateBoss(wdt);
 
   const base = BASE_SPEED + Math.min(MAX_SPEED_BONUS, G.camX / 60);
@@ -424,7 +415,7 @@ function collectPickups(dt, f0) {
       G.runOrbs++;
       addText(o.x, oy - 24, `Aqua Orb ${Math.min(5, G.runOrbs)}/5 +500`, '#bfe9ff', 25);
       burst(o.x, oy, 30, ['#ffffff', '#7fd4ff', '#2f8cff', '#b8ff9a'], 'spark');
-      if (!G.replay) { stats.orbs = (stats.orbs || 0) + 1; saveStats(); }
+      if (mine()) { stats.orbs = (stats.orbs || 0) + 1; saveStats(); }
       if (G.runOrbs === 5) { unlock('orbs'); say('orbs', { force: true }); } else say('orb', { cooldown: 20000 });
     }
   }

@@ -175,7 +175,7 @@ let titleAt = 0;
 function tabTitle(now, pct) {
   if (now - titleAt < 500) return;
   titleAt = now;
-  const playing = G.state === 'play' && !G.spectate;
+  const playing = G.state === 'play' && !G.spectate && !G.watching;
   const t = !playing ? 'Aqua Drift'
       : G.nr && G.nr.phase === 'frozen' ? 'fish.exe (Not Responding)'
         : pct >= 0 ? `Configuring updates ${pct}% · Aqua Drift`
@@ -186,7 +186,7 @@ function tabTitle(now, pct) {
 
 document.addEventListener('visibilitychange', () => {
   titleAt = 0;
-  if (document.hidden && (G.state === 'play' || G.state === 'paused') && !G.spectate) document.title = 'Your fish is holding its breath…';
+  if (document.hidden && (G.state === 'play' || G.state === 'paused') && !G.spectate && !G.watching) document.title = 'Your fish is holding its breath…';
 });
 
 let wasBasic = false, wasFlip = false, wasOc = false, updPct = -1;
@@ -212,7 +212,7 @@ function frame(now) {
     alpha = acc / SIM_DT;
   } else { acc = 0; alpha = 1; }
   updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack(), G.state === 'play' && G.level ? zoneByIdx(G.zoneIdx).key : null,
-    G.state === 'play' && !G.spectate && G.air < 0.25 ? 1 - G.air / 0.25 : 0);
+    G.state === 'play' && !G.spectate && !G.watching && G.air < 0.25 ? 1 - G.air / 0.25 : 0);
   if (G.state === 'play') updateHud();
   const basic = (G.state === 'play' || G.state === 'paused') && !G.spectate && G.basic > 0;
   if (basic !== wasBasic) document.body.classList.toggle('basic', (wasBasic = basic));

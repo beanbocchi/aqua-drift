@@ -7,8 +7,6 @@ const playing = (p) => p.connected && p.role !== 'watch';
 
 /** Co-op: clear zones and close the boss dialogs together. Late joiners drop straight in. Called with `this` = the room. */
 export const coop = {
-  trolls: false,
-
   infect() { return false; },
 
   start() {
@@ -23,15 +21,12 @@ export const coop = {
   syncWorld(id, p, e, i) {
     const s = this.state;
     if (i.boss === s.cleared + 1 && i.bossT >= ENTER && !s.boss.active && s.phase === 'play') coop.spawnBoss.call(this, i.boss);
-    if (!p.alive && e.reviveAt && i.alive) { p.alive = true; p.air = 100; e.reviveAt = 0; }
   },
 
   tick(dt) {
     const s = this.state;
-    if (s.boss.active) s.boss.t += dt;
     if (this.uacOpen && s.boss.active && this.alive().length < 2) coop.uacDone.call(this, '');
     coop.tickRestorePoints.call(this, dt);
-    s.cam = Math.max(0, ...[...s.players.values()].map((p) => p.cam));
     for (const [id, p] of s.players) {
       if (p.alive || p.respawn <= 0) continue;
       p.respawn = Math.max(0, p.respawn - dt);
@@ -43,7 +38,7 @@ export const coop = {
     const s = this.state;
     s.zone = z;
     const hp = bossHp(z, Math.max(1, this.alive().length));
-    Object.assign(s.boss, { active: true, zone: z, hp, maxHp: hp, target: 1, t: 0 });
+    Object.assign(s.boss, { active: true, zone: z, hp, maxHp: hp });
     this.bossPh = 0;
     this.uacOpen = false;
     this.uacAt.clear();
@@ -60,7 +55,7 @@ export const coop = {
     this.bossPh = ph;
     const uac = ph === 2 && this.alive().length >= 2 ? 1 : 0;
     if (uac) { this.uacOpen = true; this.uacAt.clear(); }
-    for (const id of s.players.keys()) this.event(id, 'bossPhase', { z: b.zone, ph, uac });
+    this.eventAll('bossPhase', { z: b.zone, ph, uac });
   },
 
   uac(id, z) {
@@ -77,7 +72,7 @@ export const coop = {
     const b = this.state.boss;
     this.uacOpen = false;
     this.uacAt.clear();
-    for (const id of this.state.players.keys()) this.event(id, 'uacOk', { z: b.zone });
+    this.eventAll('uacOk', { z: b.zone });
     if (who) this.system(`${who} clicked Allow together. The dialog is open to attack!`);
   },
 
@@ -91,7 +86,7 @@ export const coop = {
     if (s.phase !== 'play' || !s.boss.active || !coop.stranded.call(this).length) { this.restoreT = 4; return; }
     if ((this.restoreT -= dt) > 0) return;
     this.restoreT = RESTORE_EVERY;
-    for (const [id, p] of s.players) if (p.alive) this.event(id, 'restorePt');
+    this.eventAll('restorePt', {}, (id) => s.players.get(id)?.alive);
   },
 
   restorePt(id) {
@@ -127,7 +122,7 @@ export const coop = {
     this.chip = 0;
     s.cleared = z;
     s.restores = Math.min(9, s.restores + 1);
-    for (const id of s.players.keys()) this.event(id, 'bossDown', { z, by });
+    this.eventAll('bossDown', { z, by });
     for (const [id, p] of s.players) if (!p.alive && playing(p)) coop.revive.call(this, id);
     if (z >= ZONE_COUNT - 1) {
       this.system(`${by} closed the last dialog. The whole internet is clean!`);
@@ -140,7 +135,7 @@ export const coop = {
   skip(id, m) {
     const s = this.state;
     if (s.phase !== 'play') return;
-    if (m.boss) for (const k of s.players.keys()) this.event(k, 'jump');
+    if (m.boss) this.eventAll('jump');
     if (m.drain) s.restores = 0;
     if (m.phase && s.boss.active) { s.boss.hp = Math.max(1, Math.floor(s.boss.maxHp * 0.3)); coop.phaseCheck.call(this); }
     if (m.kill && s.boss.active) { s.boss.hp = 1; coop.bossHit.call(this, id, -1, s.boss.zone); }

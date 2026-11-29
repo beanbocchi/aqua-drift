@@ -1,6 +1,7 @@
 // Persistent achievements and lifetime stats.
 import { ACHIEVEMENTS, SKINS } from './config.js';
 import { store } from './util.js';
+import { G } from './state.js';
 import { toast } from './toast.js';
 import { sfx } from './audio.js';
 
@@ -12,8 +13,11 @@ export const onUnlock = (fn) => listeners.push(fn);
 export const saveStats = () => store.set('aquaDrift.stats', stats);
 export const unlockedCount = () => ACHIEVEMENTS.filter((a) => achieved[a.id]).length;
 
+/** Progress counts for you only: not while re-simulating, and not while watching someone else. */
+export const mine = () => !G.replay && !G.watching;
+
 export function unlock(id) {
-  if (achieved[id]) return;
+  if (!mine() || achieved[id]) return;
   const a = ACHIEVEMENTS.find((x) => x.id === id);
   if (!a) return;
   achieved[id] = Date.now();

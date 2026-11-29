@@ -19,6 +19,7 @@ export function rng32(seed) {
 export const SIM_HZ = 60;
 export const SIM_DT = 1 / SIM_HZ;
 export const SIM_W = 1280;
+export const VH = 720;
 export const BREEDS = ['electra', 'puffer', 'sword', 'cherub', 'goldie'];
 export const SKINS = ['classic', 'mint', 'rose', 'gold', 'violet', 'film', 'rain', 'prism', 'orb'];
 
@@ -37,3 +38,6 @@ export const scrollSpeed = (zoneIdx, camX, mul = 1) =>
 
 export const bossGate = (zoneIdx) => (zoneIdx + 1) * ZONE_LEN - BOSS_GATE;
 export const bossHp = (zoneIdx, players = 1) => Math.min(60, Math.round(Math.min(18, 8 + zoneIdx * 2) * (1 + 0.6 * (players - 1))));
+
+/** Where a run resumes after a crash: the zone after the last boss beaten, with 70% of the score. */
+export const checkpointOf = (cleared, score) => (cleared >= 0 ? { zone: cleared + 1, score: Math.floor(score * 0.7) } : null);

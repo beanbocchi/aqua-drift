@@ -1,10 +1,10 @@
 import { Client } from '@colyseus/sdk';
 import {
   TROLLS, TARGETS, trollById, MAX_CHARGES, NAME_MAX, CODE_LEN, CODE_CHARS, AVATARS, DEFAULT_PORT, PUBLIC_SERVER,
-  MODES, VOTE_MODES, MATCH_MAX, KO_CHARGES, VIRUS, virusById, VIRUS_MAX, FVW_RAM_MAX,
+  MODES, VOTE_MODES, MATCH_MAX, KO_CHARGES, VIRUS, virusById, VIRUS_MAX, FVW_RAM_MAX, EMOTES, NUDGE_EMOTE, EMOTE_MS, NUDGE_MS,
 } from '../../shared/duel.js';
 import { ZONE_COUNT, SIM_DT } from '../../shared/run.js';
-import { TICK_MS, SEND_EVERY, IDLE_EVERY, packBatch, packInput, idleInput } from '../../shared/netcode.js';
+import { TICK_MS, SEND_EVERY, IDLE_EVERY, packBatch, unpackBatch, packInput, idleInput } from '../../shared/netcode.js';
 import { FISH_R, ZONES } from '../config.js';
 import { G, hooks } from '../state.js';
 import { V } from '../view.js';
@@ -12,7 +12,7 @@ import { startNetRun, stopNetRun, toMenu, myBreed } from '../flow.js';
 import { remoteBossHit } from '../boss.js';
 import { applyGone } from '../scoring.js';
 import { simStep } from '../game.js';
-import { queueEvent, applyNetEvent, applyMirror, summary, restoreWorld } from '../netsim.js';
+import { queueEvent, applyNetEvent, summary, restoreWorld } from '../netsim.js';
 import { showOverlay } from '../ui.js';
 import { addText, nudgeScreen } from '../effects.js';
 import { showDeadBar } from '../deadbar.js';
@@ -37,8 +37,8 @@ const MODE_INFO = {
   any: "Happy with whatever wins. You still count as ready.",
 };
 const VOTES = [...VOTE_MODES, 'any'];
-const VOTE_LABEL = { royale: 'Battle Royale', fvw: 'Fish vs Windows', coop: 'Co-op', any: 'Any mode' };
-const MAP_LABEL = ['Lagoon', 'Household', 'Hills', 'Aurora', 'Orbit'];
+const VOTE_LABEL = { ...Object.fromEntries(VOTE_MODES.map((k) => [k, MODES[k].label])), any: 'Any mode' };
+const MAP_LABEL = ZONES.map((z) => z.short);
 
 const profile = {
   name: store.get('aquaDrift.name', ''),
@@ -74,9 +74,12 @@ function status(text, ok = false) {
 
 const setView = (v) => { win.dataset.view = v; };
 const online = () => G.mode !== 'solo';
-const virusMode = () => G.mode === 'royale' || G.mode === 'fvw';
+const rules = () => MODES[G.mode] || {};
 const myP = () => room && room.state.players.get(room.sessionId);
-const canInfect = () => { const me = myP(); return virusMode() && G.spectate && !!me && (G.mode === 'royale' ? !me.alive : me.role === 'win'); };
+const canInfect = () => {
+  const me = myP(), v = rules().virus;
+  return !!me && (G.spectate || G.watching) && (v === 'out' ? !me.alive : v === 'win' && me.role === 'win');
+};
 const fmt = (n) => n.toLocaleString('en-US');
 const metres = (d) => `${Math.floor(d / 10)} m`;
 
@@ -128,7 +131,7 @@ function showCounts() {
 
 export function openMessenger(code = '') {
   initAudio();
-  if (room) { showOverlay('msn'); renderRoom(room.state); return; }
+  if (room) { showRoom(); return; }
   setView('signin');
   pollOnline();
   $('msnName').value = profile.name;
@@ -209,11 +212,10 @@ function bindRoom() {
   feed.innerHTML = '';
   room.onStateChange(onState);
   room.onMessage('chat', logLine);
-  room.onMessage('countdown', startCountdown);
-  room.onMessage('spawn', onSpawn);
+  room.onMessage('run', beginRun);
   room.onMessage('nudged', (m) => lobbyNudge(m.from));
   room.onMessage('ev', onEvent);
-  room.onMessage('mirror', (m) => { if ((myRole === 'win' || myRole === 'watch') && m) applyMirror(m.k, m.d); });
+  room.onMessage('vin', onViewInputs);
   room.onMessage('emote', onEmote);
   room.onMessage('nudgedBy', (m) => {
     if (!m || (G.state !== 'play' && G.state !== 'crashed')) return;
@@ -227,7 +229,7 @@ function bindRoom() {
     sfx.ding();
   });
   room.onMessage('snap', onSnap);
-  room.onMessage('world', (m) => restore(m.s));
+  room.onMessage('world', (m) => (m.view ? watchWorld(m) : restore(m.s)));
   room.onMessage('trollSent', (m) => { fired(m.kind); if (G.mode === 'royale') feedLine(`You → ${m.to}: ${trollById(m.kind).label}`, 'me'); });
   room.onMessage('virusSent', (m) => { fired(m.kind); feedLine(`☣ You → ${m.to}: ${virusById(m.kind).label}`, 'me'); });
   room.onMessage('virusDenied', (m) => {
@@ -279,9 +281,8 @@ function feedLine(text, kind = '') {
 
 const SHORT = { air: 'ran out of air', crash: 'fell through', forfeit: 'signed out', afk: 'went AFK' };
 function onKo(m) {
-  const me = room && room.state.players.get(room.sessionId);
+  const mine = !!room && m.id === room.sessionId, byMe = !!room && !!m.by && m.by === room.sessionId;
   if (G.mode === 'sea') {
-    const mine = m.id ? room && m.id === room.sessionId : me && m.victim === me.name;
     if (!mine) feedLine(`${m.victim} ${SHORT[m.reason] || 'crashed'} · ${metres(m.dist || 0)}${m.rank ? ` · #${m.rank} today!` : ''}`, m.rank === 1 ? 'me' : '');
     else if (m.rank) {
       toast(`#${m.rank} on today's leaderboard!`, `${fmt(m.score)} points. The whole open sea can see it.`, 'balloon', 5);
@@ -289,17 +290,16 @@ function onKo(m) {
     }
     return;
   }
-  const mine = me && m.victim === me.name;
   if (G.mode === 'fvw') {
     const left = room ? [...room.state.players.values()].filter((p) => p.role === 'fish' && p.alive).length : 0;
-    feedLine(m.killer ? `🪟 ${m.killer} crashed ${m.victim} · ${left} fish left` : `${m.victim} ${SHORT[m.reason] || 'crashed'} · ${left} fish left`, mine ? 'bad' : me && m.killer === me.name ? 'me' : '');
-    if (me && m.killer === me.name) { sfx.combo(6); addText(V.VW / 2, 220, `You crashed ${m.victim}!`, '#c6ff9a', 32, true); }
+    feedLine(m.killer ? `🪟 ${m.killer} crashed ${m.victim} · ${left} fish left` : `${m.victim} ${SHORT[m.reason] || 'crashed'} · ${left} fish left`, mine ? 'bad' : byMe ? 'me' : '');
+    if (byMe) { sfx.combo(6); addText(V.VW / 2, 220, `You crashed ${m.victim}!`, '#c6ff9a', 32, true); }
     return;
   }
   if (m.killer) {
-    feedLine(`${m.virus ? '☣ ' : ''}${m.killer} KO'd ${m.victim} · #${m.place}`, m.killer === (me && me.name) ? 'me' : mine ? 'bad' : '');
+    feedLine(`${m.virus ? '☣ ' : ''}${m.killer} KO'd ${m.victim} · #${m.place}`, byMe ? 'me' : mine ? 'bad' : '');
     if (mine) koBy = m.killer;
-    else if (me && m.killer === me.name) { sfx.combo(6); addText(V.VW / 2, 220, `KO! +${KO_CHARGES} charges`, '#fff2a0', 32, true); }
+    else if (byMe) { sfx.combo(6); addText(V.VW / 2, 220, `KO! +${KO_CHARGES} charges`, '#fff2a0', 32, true); }
   } else feedLine(`${m.victim} ${SHORT[m.reason] || 'crashed'} · #${m.place}`, mine ? 'bad' : '');
 }
 
@@ -335,51 +335,68 @@ function onState(s) {
       stopWorlds();
       stopNetRun();
       clearTrolls();
-      setTimeout(() => { if (room && room.state.phase === 'over') showOverlay('msn'); }, 900);
+      setTimeout(() => { if (room && room.state.phase === 'over') showRoom(); }, 900);
       const good = s.mode === 'coop' ? s.reason === 'clear' : s.winner === room.sessionId;
       sfx[good ? 'combo' : 'error'](8);
     }
-    if (s.phase === 'lobby' && prev && online() && G.state !== 'menu') showOverlay('msn');
+    if (s.phase === 'lobby' && prev && online() && G.state !== 'menu') showRoom();
     if (s.phase === 'countdown') koBy = '';
   }
-  if ((s.mode === 'royale' || (s.mode === 'fvw' && me && me.role === 'fish')) && s.phase === 'play' && me) {
-    if (wasAlive && !me.alive && online()) { introT = 4.5; watchId = null; sfx.error(); }
+  if (MODES[s.mode]?.spectate && !MODES[s.mode].respawn && s.phase === 'play' && me && !viewer()) {
+    if (wasAlive && !me.alive && online()) { introT = 4.5; outAt = performance.now(); watchId = null; sfx.error(); }
     wasAlive = me.alive;
   } else wasAlive = true;
-  if ((virusMode() || myRole === 'watch') && G.spectate) follow(s);
-  if (s.mode === 'sea' && me && !me.alive && me.t0 === myT0 && netOn && G.state === 'play') hooks.crash('crash');
+  // The server's world is the truth: if it says this life is over, end it here too.
+  if (me && !me.alive && !MODES[s.mode]?.respawn && me.t0 === myT0 && netOn && G.state === 'play' && !G.spectate) hooks.crash('crash');
+  follow(s, me);
   syncGhosts(s);
   if (s.mode !== 'sea') renderRoom(s);
 }
 
-function watchList(s) {
-  return others(s).filter(([, p]) => p.alive && p.connected && (s.mode !== 'fvw' || p.role === 'fish')).sort((a, b) => b[1].dist - a[1].dist);
+// ---------- Watching: a player without a live world of their own shows someone else's ----------
+let outAt = 0, viewAskAt = 0;
+const viewer = () => myRole === 'win' || myRole === 'watch';
+
+/** Windows, late joiners, and fish knocked out of a round without respawns (after a beat to see the crash). */
+function needsView(s, me) {
+  if (!me || !room || (s.phase !== 'play' && s.phase !== 'countdown') || !MODES[s.mode]?.spectate) return false;
+  if (viewer()) return true;
+  return !MODES[s.mode].respawn && !me.alive && performance.now() - outAt > 1200;
 }
 
-function follow(s) {
+function watchList(s) {
+  return others(s).filter(([, p]) => p.alive && p.connected).sort((a, b) => b[1].dist - a[1].dist);
+}
+
+function follow(s, me) {
+  if (!needsView(s, me)) return;
   const list = watchList(s);
   if (!list.some(([id]) => id === watchId)) watchId = list[0] ? list[0][0] : null;
+  askView();
 }
 
-function followWatched() {
-  const g = watchId && ghostMap.get(watchId);
-  if (!g || g.buf.length < 2) return;
-  Object.assign(G.net, { cam: g.cam, v: Math.max(0, Math.min(900, g.camV || 0)), at: performance.now() });
+function askView() {
+  const now = performance.now();
+  if (!room || !watchId || (view && view.id === watchId) || now - viewAskAt < 500) return;
+  viewAskAt = now;
+  room.send('view', { id: watchId });
 }
 
 function cycleWatch() {
-  if (!room || !G.spectate || (!virusMode() && myRole !== 'watch')) return;
+  if (!room || !needsView(room.state, myP())) return;
   const list = watchList(room.state);
   if (!list.length) return;
   const i = list.findIndex(([id]) => id === watchId);
   watchId = list[(i + 1) % list.length][0];
+  viewAskAt = 0;
+  askView();
   sfx.ding();
-  renderVirus(room.state.players.get(room.sessionId));
+  renderVirus(myP());
 }
 
 let armed = '';
 /** Positional viruses land where the pointer is; from a button they arm and wait for a click on the screen. */
-export function sendVirus(kind, fromButton = false) {
+function sendVirus(kind, fromButton = false) {
   if (!room || room.state.phase !== 'play' || !canInfect()) return;
   const me = myP();
   const V = virusById(kind);
@@ -436,11 +453,54 @@ function renderVirus(me) {
 // ---------- Server worlds: send inputs, apply scheduled events, correct on divergence ----------
 let netOn = false, netT0 = 0, pending = [], pendingN = 0, resyncAt = 0, sentKey = '', dirty = false;
 const inputs = new Map(), sums = new Map();
+/** Watching someone: their world, stepped with the inputs the server stepped it with, played back a little behind. */
+let view = null;
+const VIEW_LAG = 12;
 
 /** The tick this client's world should be at now, or -1 outside an online run. */
-export function netWant(now) { return netOn && G.state === 'play' ? (now - netT0) / TICK_MS : -1; }
+export function netWant(now) {
+  if (view) return viewClock(now);
+  return netOn && G.state === 'play' ? (now - netT0) / TICK_MS : -1;
+}
+
+/** Keep about VIEW_LAG ticks of the watched player's inputs in hand, speeding up or slowing down a little to stay there. */
+function viewClock(now) {
+  const dt = Math.min(0.1, (now - (view.at || now)) / 1000);
+  view.at = now;
+  const lag = view.top - view.clock;
+  if (!view.go) { if (lag < VIEW_LAG) return view.clock; view.go = true; }
+  if (lag > 90) view.clock = view.top - VIEW_LAG;
+  else view.clock = Math.min(view.top, view.clock + dt * 60 * (lag > VIEW_LAG * 1.5 ? 1.1 : lag < VIEW_LAG / 2 ? 0.9 : 1));
+  return view.clock;
+}
+
+function watchWorld({ s, view: id, t0 }) {
+  if (!room || !needsView(room.state, myP()) || id !== watchId || typeof s !== 'string') return;
+  stopWorlds();
+  restoreWorld(s);
+  G.state = 'play';
+  G.watching = true;
+  myT0 = t0 | 0;
+  netT0 = performance.now() - G.tick * TICK_MS;
+  view = { id, buf: new Map(), top: G.tick, clock: G.tick, at: 0, last: null };
+  ghostMap.delete(id);
+}
+
+function onViewInputs({ t, d }) {
+  if (!view || !Number.isInteger(t)) return;
+  if (t > view.top) { askResync(0); return; }
+  const list = unpackBatch(d, 240);
+  for (let j = 0; j < list.length; j++) if (t + j >= G.tick) view.buf.set(t + j, list[j]);
+  view.top = Math.max(view.top, t + list.length);
+}
 
 export function netBeforeTick() {
+  if (view) {
+    const i = view.buf.get(G.tick);
+    if (i) { view.last = i; view.buf.delete(G.tick); }
+    G.in = i || idleInput(view.last);
+    return;
+  }
   if (!netOn || !room || G.state !== 'play') return;
   if (!pending.length) pendingN = G.tick;
   inputs.set(G.tick, G.in);
@@ -458,6 +518,11 @@ function flushInputs() {
 }
 
 export function netAfterTick() {
+  if (view) {
+    const c = view.check;
+    if (c && c[0] <= G.tick) { if (c[0] === G.tick && c.join() !== summary().join()) askResync(0); view.check = null; }
+    return;
+  }
   if (!netOn) return;
   sums.set(G.tick, summary().join());
   sums.delete(G.tick - 400);
@@ -482,6 +547,7 @@ function onEvent(ev) {
 }
 
 function onSnap(s) {
+  if (view && Array.isArray(s)) { view.check = s; return; }
   if (!netOn || !Array.isArray(s)) return;
   const t = s[0];
   if (t > G.tick) { askResync(0); netLog('ahead', t, G.tick); return; }
@@ -529,9 +595,12 @@ function startWorlds() {
 function stopWorlds() {
   netOn = false;
   pending = [];
+  view = null;
+  G.watching = false;
 }
 
 function netUi(k, d) {
+  if (G.watching && (k === 'troll' || k === 'virus')) return;
   if (k === 'troll') {
     trollUi(d.kind, d.from);
     if (G.mode === 'royale') feedLine(`${d.from} → you: ${trollById(d.kind).label}`, 'bad');
@@ -552,7 +621,7 @@ function syncGhosts(s) {
   }
   const seen = new Set();
   for (const [id, p] of others(s)) {
-    if (!p.connected) continue;
+    if (!p.connected || (view && view.id === id)) continue;
     let g = ghostMap.get(id);
     if (!g) {
       g = { x: p.x, y: p.y, vx: 0, vy: 0, r: FISH_R, scale: 1, sq: 0, launched: true, face: 1, tilt: 0, buf: [], delay: 8, cam: p.cam, show: false };
@@ -605,13 +674,6 @@ function interpolateGhosts(dt) {
   }
   G.ghosts = shown;
 }
-
-const REASONS = {
-  air: (n) => `${n} ran out of air.`,
-  crash: (n) => `${n} fell through the scrollbar.`,
-  forfeit: (n) => `${n} signed out.`,
-  afk: (n) => `${n} went AFK (tab in the background?).`,
-};
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -769,8 +831,13 @@ function lobbyLine(s, me) {
   return 'Everyone has voted!';
 }
 
+function showRoom() {
+  showOverlay('msn');
+  if (room) renderRoom(room.state);
+}
+
 function renderRoom(s) {
-  if (!room) return;
+  if (!room || $('msn').classList.contains('hidden')) return;
   const pub = !s.code;
   $('msnCodeLabel').textContent = pub ? 'Public room' : s.code;
   $('msnCodeLabel').classList.toggle('code', !pub);
@@ -784,7 +851,7 @@ function renderRoom(s) {
     const n = voters(s).length || 1;
     const modes = $('msnModes');
     modes.replaceChildren(...VOTES.map((k) => voteCard(k, s, me, Math.max(n, s.players.size))));
-    $('msnMaps').replaceChildren(...[-1, 0, 1, 2, 3, 4].map((i) => mapChip(i, s, me)));
+    $('msnMaps').replaceChildren(...[-1, ...ZONES.keys()].map((i) => mapChip(i, s, me)));
     $('msnModeInfo').textContent = me && me.vote ? MODE_INFO[me.vote] : 'Vote a mode and a map. Most votes wins; a tie is a coin flip.';
   }
   const box = $('msnContacts');
@@ -841,16 +908,14 @@ function onSay(m) {
   for (const g of ghostMap.values()) if (g.name === m.name) { g.say = m.text; g.sayUntil = until; }
 }
 
-export const EMOTES = ['😊', '😂', '😮', '❤️', '👋', '📳'];
-const NUDGE = 5;
 let emoteAt = 0, nudgeAt = 0;
-const canEmote = () => !!room && (G.mode === 'sea' || G.mode === 'coop') && (G.state === 'play' || G.state === 'crashed');
+const canEmote = () => !!room && rules().emotes && (G.state === 'play' || G.state === 'crashed');
 
-export function sendEmote(k) {
+function sendEmote(k) {
   const now = performance.now();
-  if (!canEmote() || !EMOTES[k] || now - emoteAt < 650 || (k === NUDGE && now - nudgeAt < 5000)) { sfx.wall(); return; }
+  if (!canEmote() || !EMOTES[k] || now - emoteAt < EMOTE_MS + 50 || (k === NUDGE_EMOTE && now - nudgeAt < NUDGE_MS)) { sfx.wall(); return; }
   emoteAt = now;
-  if (k === NUDGE) { nudgeAt = now; sfx.nudge(); }
+  if (k === NUDGE_EMOTE) { nudgeAt = now; sfx.nudge(); }
   Object.assign(G.talk, { emo: EMOTES[k], emoAt: now });
   room.send('emote', { k });
 }
@@ -862,18 +927,7 @@ function onEmote(m) {
   g.emoAt = performance.now();
 }
 
-function onSpawn({ seed, zone, score, t0, breed, gone }) {
-  myT0 = t0 | 0;
-  startNetRun('sea', seed, 0, zone || 0, breed || myBreed());
-  applyGone(gone);
-  if (score) G.score = score;
-  startWorlds();
-  lastPhase = 'play';
-  showOverlay(null);
-  goT = 1;
-}
-
-function seaWatchList(cur) {
+function seaWatchList() {
   return [...ghostMap].filter(([, g]) => g.alive && G.ghosts.includes(g)).sort((a, b) => b[1].cam - a[1].cam).map(([id]) => id);
 }
 
@@ -951,31 +1005,34 @@ function reveal(mode, map, tie, bo, late) {
   setTimeout(() => box.classList.add('hidden'), 3300);
 }
 
-function startCountdown({ ms, seed, zone, breeds, roles, mode, map, tie, bo, late, t0 }) {
-  myRole = (roles && room && roles[room.sessionId]) || '';
-  sentWatch = '';
-  sentCursor = '';
-  myT0 = late ? t0 | 0 : 0;
-  clearTrolls();
-  ghostMap.clear();
-  G.ghosts = [];
-  feed.innerHTML = '';
+/** Every run starts here: your own world (a round, a co-op drop-in, a dive into the open sea) or one you watch. */
+function beginRun({ ms = 0, seed, zone = 0, mode, map = 0, tie = 0, bo = 0, late = false, t0 = 0, breed, role = '', score = 0, gone }) {
   mode = mode || room.state.mode || 'royale';
-  reveal(mode, map ?? -1, tie | 0, bo | 0, !!late);
-  startNetRun(mode, seed, ms, zone || 0, breeds && room && breeds[room.sessionId] ? breeds[room.sessionId] : myBreed(), Math.max(0, map | 0));
-  startWorlds();
-  if (myRole === 'win' || myRole === 'watch') {
-    stopWorlds();
-    G.spectate = true;
-    G.fishes = [];
-    G.duelHold = 0;
-    introT = 6;
-    watchId = null;
+  myRole = role;
+  myT0 = t0 | 0;
+  watchId = null;
+  stopWorlds();
+  netT0 = performance.now();
+  if (mode !== 'sea') {
+    sentCursor = '';
+    clearTrolls();
+    ghostMap.clear();
+    G.ghosts = [];
+    feed.innerHTML = '';
+    reveal(mode, map, tie, bo, late);
   }
+  startNetRun(mode, seed, ms, zone, breed || myBreed(), map);
+  if (gone) applyGone(gone);
+  if (score) G.score = score;
+  if (viewer()) {
+    Object.assign(G, { spectate: true, fishes: [], duelHold: 0 });
+    introT = 6;
+  } else startWorlds();
+  if (mode === 'sea') lastPhase = 'play';
   armed = '';
   renderArmed();
   showOverlay(null);
-  goT = 0;
+  goT = mode === 'sea' ? 1 : 0;
   wasAlive = true;
 }
 
@@ -985,9 +1042,9 @@ function fired(kind) {
   sfx.close();
 }
 
-export function sendTroll(kind) {
-  if (!room || room.state.phase !== 'play' || G.state !== 'play' || G.mode === 'coop' || G.mode === 'sea') return;
-  const me = room.state.players.get(room.sessionId);
+function sendTroll(kind) {
+  if (!room || room.state.phase !== 'play' || G.state !== 'play' || !rules().trolls || G.watching) return;
+  const me = myP();
   const T = trollById(kind);
   if (!me || !T || me.charges < T.cost) { sfx.wall(); return; }
   room.send('troll', { kind });
@@ -1039,24 +1096,31 @@ function rosterRow(p, mine, lead, watched) {
   return r;
 }
 
+let rosterKey = '';
 function renderRoster(s, me) {
   const box = $('roster');
   const list = [...s.players].filter(([, p]) => p.role !== 'watch').sort(([, a], [, b]) => ((a.role === 'win') - (b.role === 'win')) || (b.alive - a.alive) || b.dist - a.dist);
   const alive = list.filter(([, p]) => p.alive).length;
-  box.innerHTML = '';
-  const head = el('div', 'rh');
   const clock = `${Math.floor(s.left / 60)}:${String(s.left % 60).padStart(2, '0')}`;
-  head.textContent = s.mode === 'sea' ? `Open sea · ${alive} swimming`
+  const headText = s.mode === 'sea' ? `Open sea · ${alive} swimming`
     : s.mode === 'fvw' ? `⏱ ${clock} · 🐟 ${alive} swimming`
     : s.mode === 'royale'
     ? `Alive ${alive}/${list.length}${s.storm > 1.001 ? ` · speed ${Math.round(s.storm * 100)}%` : ''}`
     : `Team · ♻ ${s.restores} restore${s.restores === 1 ? '' : 's'}`;
-  head.appendChild(pingTag());
-  box.appendChild(head);
-  const lead = G.runDistance;
+  const away = G.spectate || G.watching;
   let rows = list.slice(0, 7);
   if (!rows.some(([id]) => id === room.sessionId)) rows = [...rows.slice(0, 6), list.find(([id]) => id === room.sessionId)];
-  for (const [id, p] of rows) if (p) box.appendChild(rosterRow(p, id === room.sessionId, G.spectate ? (s.players.get(watchId) || p).dist : lead, id === watchId && G.spectate));
+  rows = rows.filter(Boolean);
+  const lead = away ? null : G.runDistance;
+  const ref = (p) => lead ?? (s.players.get(watchId) || p).dist;
+  const key = [headText, pingMs, ...rows.map(([id, p]) => [id, p.name, p.avatar, p.alive, p.air, p.role, p.energy, Math.ceil(p.respawn), p.place, Math.round((p.dist - ref(p)) / 10), id === watchId && away])].join('|');
+  if (key === rosterKey) return;
+  rosterKey = key;
+  box.innerHTML = '';
+  const head = el('div', 'rh', headText);
+  head.appendChild(pingTag());
+  box.appendChild(head);
+  for (const [id, p] of rows) box.appendChild(rosterRow(p, id === room.sessionId, ref(p), id === watchId && away));
   const tb = $('targetBtn');
   if (tb && me) tb.querySelector('span').textContent = (TARGETS.find((t) => t.id === me.targeting) || TARGETS[0]).label;
 }
@@ -1068,18 +1132,18 @@ function updateHudDom(dt) {
   hud.classList.toggle('hidden', !on);
   document.body.classList.toggle('online', online());
   if (!on) { if (document.body.dataset.role) document.body.dataset.role = ''; return; }
-  hud.dataset.mode = G.mode;
+  if (hud.dataset.mode !== G.mode) hud.dataset.mode = G.mode;
   const me = s.players.get(room.sessionId);
   if (!me) return;
   const role = G.mode === 'fvw' && me.role === 'win' ? 'win' : '';
   if (document.body.dataset.role !== role) document.body.dataset.role = role;
   const virus = canInfect();
-  hud.dataset.virus = virus ? '1' : '';
+  if (hud.dataset.virus !== (virus ? '1' : '')) hud.dataset.virus = virus ? '1' : '';
   if (virus) renderVirus(me);
   if (introT > 0) introT -= dt;
   const spec = $('spectate');
   const watching = myRole === 'watch';
-  const showSpec = G.spectate && (G.mode === 'coop' || introT > 0 || watching);
+  const showSpec = (G.spectate || G.watching) && (G.mode === 'coop' || introT > 0 || watching);
   spec.classList.toggle('hidden', !showSpec);
   spec.classList.toggle('join', watching && G.mode === 'coop');
   if (showSpec) {
@@ -1111,7 +1175,7 @@ function resetCountdown() {
 function updateCountdown(dt) {
   let txt = '';
   if (G.duelHold > 0) txt = String(Math.ceil(G.duelHold));
-  else if (goT < 0.7 && lastPhase !== 'over' && G.state === 'play' && !G.spectate) { goT += dt; txt = 'Go!'; }
+  else if (goT < 0.7 && lastPhase !== 'over' && G.state === 'play' && !G.spectate && !G.watching) { goT += dt; txt = 'Go!'; }
   if (txt !== countdown.dataset.t) {
     countdown.dataset.t = txt;
     countdown.innerHTML = txt ? `<span>${txt}</span>` : '';
@@ -1121,14 +1185,13 @@ function updateCountdown(dt) {
 }
 
 /** Fish vs Windows: Windows report who they watch and where their cursor is; fish see the cursors aimed at them. */
-let sentWatch = '', cursorAt = 0, sentCursor = '';
+let cursorAt = 0, sentCursor = '';
 const cursors = new Map();
 function syncWindows() {
   const s = room && room.state;
   if (!s || G.mode !== 'fvw' || s.phase !== 'play') { if (G.cursors.length) G.cursors = []; cursors.clear(); return; }
   const now = performance.now();
   if (myRole === 'win') {
-    if (watchId && watchId !== sentWatch) { sentWatch = watchId; room.send('watch', { id: watchId }); }
     const key = `${Math.round(G.camX + G.pointer.x)},${Math.round(G.pointer.y)}`;
     if (G.pointer.seen && key !== sentCursor && now - cursorAt > 80) {
       cursorAt = now; sentCursor = key;
@@ -1188,14 +1251,13 @@ export function updateSession(dt) {
   if (G.mode !== 'sea') updateCountdown(dt);
   interpolateGhosts(dt);
   updateEdgeMarks();
-  if ((virusMode() || myRole === 'watch') && G.spectate) followWatched();
   syncWindows();
   syncFile();
   pollPing();
   autoWatch(dt);
   if (G.mode === 'coop' && G.boss && room && room.state.boss.active && room.state.boss.zone === G.boss.lvl) {
-    const b = room.state.boss, me = room.state.players.get(room.sessionId);
-    Object.assign(G.boss, { hp: b.hp, maxHp: b.maxHp, target: me ? me.bt : b.target });
+    const b = room.state.boss, me = myP();
+    Object.assign(G.boss, { hp: b.hp, maxHp: b.maxHp, target: me ? me.bt : 1 });
   }
   updateHudDom(dt);
 }
@@ -1226,7 +1288,7 @@ function endSession(msg) {
 /** Co-op: someone watching (they joined late or sat the vote out) jumps into the run. */
 function jumpIn() {
   const me = myP();
-  if (!room || myRole !== 'watch' || G.mode !== 'coop' || !me) return;
+  if (!room || myRole !== 'watch' || !rules().dropIn || !me) return;
   room.send('vote', { mode: me.vote || 'coop' });
 }
 
@@ -1285,7 +1347,7 @@ export function bindSession() {
   $('msnNudge').addEventListener('click', () => { if (room) room.send('nudge'); });
   $('msnLeave').addEventListener('click', signOut);
   $('msnClose').addEventListener('click', () => {
-    if (room && virusMode() && room.state.phase === 'play') showOverlay(null);
+    if (room && rules().spectate && room.state.phase === 'play') showOverlay(null);
     else leaveSession();
   });
   $('msnCopy').addEventListener('click', async () => {
@@ -1302,7 +1364,7 @@ export function bindSession() {
     b.type = 'button';
     b.className = 'emote';
     b.textContent = emo;
-    b.title = (k === NUDGE ? 'Nudge swimmers near you' : 'Emote') + ` (${k + 1})`;
+    b.title = (k === NUDGE_EMOTE ? 'Nudge swimmers near you' : 'Emote') + ` (${k + 1})`;
     b.tabIndex = -1;
     b.addEventListener('pointerdown', (e) => e.preventDefault());
     b.addEventListener('click', () => sendEmote(k));
@@ -1314,7 +1376,7 @@ export function bindSession() {
     if (e.repeat) return;
     const i = '12345'.indexOf(e.key);
     if (e.key === 'Escape' && armed) { armed = ''; renderArmed(); e.stopImmediatePropagation(); return; }
-    if (e.key === 'Enter' && myRole === 'watch' && G.mode === 'coop') { jumpIn(); e.preventDefault(); return; }
+    if (e.key === 'Enter' && myRole === 'watch' && rules().dropIn) { jumpIn(); e.preventDefault(); return; }
     const virus = canInfect();
     if (i >= 0 && virus && VIRUS[i]) { sendVirus(VIRUS[i].id); e.preventDefault(); }
     else if (i >= 0 && !virus && TROLLS[i]) { sendTroll(TROLLS[i].id); e.preventDefault(); }

@@ -2,11 +2,9 @@ import { matchMaker } from '@colyseus/core';
 import { BaseRoom, num } from './BaseRoom.js';
 import {
   MODES, VOTE_MODES, MATCH_MAX, LOBBY_S, AGAIN_S, OVER_S, BO_GAP_S, BO_PLAYERS, VOTE_GRACE_S, SIT_S, DROP_MS,
-  COUNTDOWN_MS, START_CHARGES, CHARGE_EVERY,
+  COUNTDOWN_MS, START_CHARGES,
 } from '../../../shared/duel.js';
-import { EV_DELAY, TICK_MS } from '../../../shared/netcode.js';
 import { ZONE_COUNT } from '../../../shared/run.js';
-import { createWorld } from '../../sim/sim.mjs';
 import { royale } from './modes/royale.js';
 import { fvw } from './modes/fvw.js';
 import { coop } from './modes/coop.js';
@@ -33,16 +31,12 @@ function tally(votes, all) {
  */
 export class MatchRoom extends BaseRoom {
   winRounds = new Map();
-  roles = {};
   again = false;
+  rules = royale;
 
   messages = {
     ...this.messages,
     vote: (c, m) => this.vote(c.sessionId, m),
-    watch: (c, m) => {
-      const p = this.state.players.get(c.sessionId), to = m && typeof m.id === 'string' ? m.id : '';
-      if (p && p.role === 'win' && this.state.players.get(to)?.role === 'fish') p.watch = to;
-    },
     cursor: (c, m) => {
       const p = this.state.players.get(c.sessionId);
       if (!p || p.role !== 'win' || !m) return;
@@ -50,8 +44,6 @@ export class MatchRoom extends BaseRoom {
       p.cy = num(m.y, -400, 1400);
     },
   };
-
-  get rules() { return RULES[this.mode] || royale; }
 
   onCreate(options) {
     super.onCreate(options);
@@ -77,22 +69,16 @@ export class MatchRoom extends BaseRoom {
     const p = s.players.get(id), e = this.extra.get(id);
     e.voteBy = Date.now() + VOTE_GRACE_S * 1000 + (s.phase === 'over' ? OVER_S * 1000 : 0);
     s.startIn = 0;
-    if (s.phase === 'countdown' || s.phase === 'play') {
+    if (this.running()) {
       p.sit = true;
-      if (this.mode === 'coop') this.dropIn(id);
+      if (this.cfg.dropIn) this.dropIn(id);
       else this.watchIn(id);
     }
   }
 
   afterLeave(id, p, live) {
-    if (live) { this.rules.left?.call(this, p); this.checkEnd(); }
+    if (live) this.checkEnd();
     if (!this.state.code && !this.clients.length) this.state.startIn = 0;
-  }
-
-  eliminate(id, reason) {
-    const e = this.extra.get(id);
-    if (e && reason === 'afk') e.afk = true;
-    super.eliminate(id, reason);
   }
 
   vote(id, m) {
@@ -105,7 +91,7 @@ export class MatchRoom extends BaseRoom {
     if (s.phase === 'lobby') {
       if (p.vote) p.sit = false;
       else s.startIn = 0;
-    } else if (s.phase === 'play' && this.mode === 'coop' && p.sit && p.vote) this.dropIn(id);
+    } else if (s.phase === 'play' && this.cfg.dropIn && p.sit && p.vote) this.dropIn(id);
   }
 
   everySecond() {
@@ -133,16 +119,6 @@ export class MatchRoom extends BaseRoom {
     return { mode: mode.v, map: map.v, tie: (mode.tie ? 1 : 0) | (map.tie ? 2 : 0) };
   }
 
-  makeWorld(id, zone, ms) {
-    const p = this.state.players.get(id);
-    const w = createWorld(this.state.seed, this.mode, zone, ms, p.breed, this.state.map);
-    w.onBossHit = (i, z) => this.hits.push([id, i, z]);
-    w.onBrick = (oid, hp, cam, cy) => this.bricks.push([id, oid, hp, cam, cy]);
-    w.onUac = (z) => this.calls.push(() => this.worldUac(id, z));
-    w.onRestorePt = () => this.calls.push(() => this.worldRestorePt(id));
-    return w;
-  }
-
   /** `again`: the next round of a best-of-3 keeps its mode, map and roster. */
   start(again) {
     const s = this.state;
@@ -157,8 +133,7 @@ export class MatchRoom extends BaseRoom {
       for (const p of s.players.values()) p.sw = 0;
     } else s.tie = 0;
     s.mode = this.mode;
-    this.trolls = this.rules.trolls;
-    this.virusGuard = this.rules.guard || 0;
+    this.rules = RULES[this.mode];
     this.again = false;
     s.phase = 'countdown';
     s.round++;
@@ -170,26 +145,17 @@ export class MatchRoom extends BaseRoom {
     this.stormT = 0;
     this.virusT = 0;
     this.t0 = Date.now();
-    this.roles = {};
     const inRound = new Set(ids);
     for (const [id, p] of s.players) {
       Object.assign(p, {
-        ready: false, alive: false, x: 0, y: 0, cam: 0, score: 0, dist: 0, air: 100, zone: 0,
-        charges: START_CHARGES, place: 0, kos: 0, respawn: 0, energy: 0, role: '', watch: '',
+        alive: false, x: 0, y: 0, cam: 0, score: 0, dist: 0, air: 100, zone: 0,
+        charges: START_CHARGES, place: 0, kos: 0, respawn: 0, energy: 0, role: inRound.has(id) ? '' : 'watch', watch: '',
       });
-      const e = this.extra.get(id);
-      if (!inRound.has(id)) { p.role = 'watch'; this.roles[id] = 'watch'; e.w = null; continue; }
-      p.alive = true;
-      Object.assign(e, {
-        nextCharge: CHARGE_EVERY, lastTroll: 0, lastIn: Date.now() + COUNTDOWN_MS, attacker: null, got: {}, behind: 0,
-        w: this.makeWorld(id, 0, COUNTDOWN_MS), seed: s.seed, buf: new Map(), last: null, delay: EV_DELAY,
-        snapAt: 0, worldAt: 0, reviveAt: 0, t0: this.t0, tOff: 0, afk: false,
-      });
+      Object.assign(this.extra.get(id), { w: null, view: '' });
     }
-    this.rules.start?.call(this, ids);
-    const breeds = {};
-    for (const [id, p] of s.players) breeds[id] = p.breed;
-    this.broadcast('countdown', { ms: COUNTDOWN_MS, seed: s.seed, zone: 0, map: s.map, mode: this.mode, breeds, roles: this.roles, tie: s.tie, bo: s.bo });
+    this.rule('start', ids);
+    for (const id of ids) if (s.players.get(id).role !== 'win') this.spawnWorld(id, { ms: COUNTDOWN_MS, t0: this.t0 });
+    for (const id of s.players.keys()) this.sendRun(id, { ms: COUNTDOWN_MS, tie: s.tie, bo: s.bo });
     this.countdown = this.clock.setTimeout(() => { this.countdown = null; if (s.phase === 'countdown') s.phase = 'play'; }, COUNTDOWN_MS);
   }
 
@@ -197,32 +163,24 @@ export class MatchRoom extends BaseRoom {
   dropIn(id) {
     const s = this.state, p = s.players.get(id), e = this.extra.get(id);
     if (!p || !e || e.w) return;
-    const zone = Math.max(0, s.cleared + 1), now = Date.now();
-    Object.assign(e, {
-      nextCharge: CHARGE_EVERY, lastTroll: 0, lastIn: now + DROP_MS + 4000, attacker: null, got: {}, behind: 0,
-      w: this.makeWorld(id, zone, DROP_MS), seed: s.seed, buf: new Map(), last: null, delay: EV_DELAY,
-      snapAt: 0, worldAt: 0, reviveAt: 0, t0: now, tOff: Math.round((now - this.t0) / TICK_MS), afk: false,
-    });
-    Object.assign(p, { alive: true, sit: false, role: '', zone, x: 0, y: 0, cam: 0, score: 0, dist: 0, air: 100, respawn: 0, tick: 0, t0: e.tOff });
-    delete this.roles[id];
-    this.clientOf(id)?.send('countdown', { ms: DROP_MS, seed: s.seed, zone, map: s.map, mode: this.mode, breeds: { [id]: p.breed }, roles: {}, t0: e.tOff, late: true });
+    const zone = Math.max(0, s.cleared + 1);
+    p.sit = false;
+    p.role = '';
+    this.spawnWorld(id, { zone, ms: DROP_MS });
+    this.sendRun(id, { zone, ms: DROP_MS, late: true });
     this.system(`${p.name} jumped in to help!`);
   }
 
   /** Royale and Fish vs Windows: a newcomer watches the round (and can play virus in Battle Royale). */
   watchIn(id) {
-    const s = this.state, p = s.players.get(id);
+    const p = this.state.players.get(id);
     Object.assign(p, { alive: false, role: 'watch', energy: 0 });
-    this.roles[id] = 'watch';
-    this.clientOf(id)?.send('countdown', {
-      ms: Math.max(0, COUNTDOWN_MS - (Date.now() - this.t0)), seed: s.seed, zone: 0, map: s.map, mode: this.mode,
-      breeds: {}, roles: { [id]: 'watch' }, t0: Math.round((Date.now() - this.t0) / TICK_MS), late: true,
-    });
+    this.sendRun(id, { ms: Math.max(0, COUNTDOWN_MS - (Date.now() - this.t0)), late: true });
   }
 
   finish(winner, reason) {
     const s = this.state;
-    if (s.phase === 'over' || (s.phase !== 'play' && s.phase !== 'countdown')) return;
+    if (!this.running()) return;
     if (this.countdown) { this.countdown.clear(); this.countdown = null; }
     this.syncPlayers();
     s.phase = 'over';
@@ -248,29 +206,9 @@ export class MatchRoom extends BaseRoom {
     s.boss.active = false;
     for (const [id, p] of s.players) {
       const e = this.extra.get(id);
-      Object.assign(p, { sit: false, ready: false, role: '', alive: false, sw: 0, watch: '' });
-      if (e) { e.w = null; e.voteBy = now + SIT_S * 1000; if (e.afk) p.vote = ''; }
+      Object.assign(p, { sit: false, role: '', alive: false, sw: 0, watch: '' });
+      if (e) { e.w = null; e.view = ''; e.voteBy = now + SIT_S * 1000; if (e.afk) p.vote = ''; }
     }
     this.again = true;
-  }
-
-  checkEnd() { if (this.running()) this.rules.end.call(this); }
-  onTick(dt) { this.rules.tick?.call(this, dt); }
-  canInfect(p) { return this.rules.infect.call(this, p); }
-  virus(client, m) { this.rules.virus?.call(this, client, m); }
-  pickTarget(id) { return this.rules.target ? this.rules.target.call(this, id) : super.pickTarget(id); }
-  onEliminated(id, p, reason) { this.rules.eliminated?.call(this, id, p, reason); }
-  syncWorld(id, p, e, i) { this.rules.syncWorld?.call(this, id, p, e, i); }
-  worldBossHit(id, i, z) { this.rules.bossHit?.call(this, id, i, z); }
-  worldUac(id, z) { this.rules.uac?.call(this, id, z); }
-  worldRestorePt(id) { this.rules.restorePt?.call(this, id); }
-  skip(id, m) { super.skip(id, m); this.rules.skip?.call(this, id, m); }
-
-  /** Players without a world (Windows, and anyone watching) still see the course change, and the pop-ups on the fish they watch. */
-  mirror(id, k, d) {
-    for (const [wid, p] of this.state.players) {
-      if ((p.role !== 'win' && p.role !== 'watch') || (k === 'virus' && p.watch !== id)) continue;
-      this.clientOf(wid)?.send('mirror', { k, d });
-    }
   }
 }

@@ -2,7 +2,7 @@
 import { CRASH_TITLES, CRASH_MSGS, FISH, FISH_IMG } from './config.js';
 import { G, hooks } from './state.js';
 import { V, setFixedWidth } from './view.js';
-import { SIM_W } from '../shared/run.js';
+import { SIM_W, checkpointOf } from '../shared/run.js';
 import { resetRun, dropsIn } from './game.js';
 import { showDeadBar, hideDeadBar } from './deadbar.js';
 import { netCrash } from './netsim.js';
@@ -125,21 +125,11 @@ export function crash(reason) {
   if (dropsIn()) { rest(reason); return; }
   if (G.mode !== 'solo') {
     netCrash();
-    Object.assign(G.net, { cam: G.camX, v: G.scrollV, at: performance.now() });
     if (!G.replay) { sfx.fall(); G.shake = 14; buzz([40, 50, 90]); }
     return;
   }
   G.state = 'crashed';
-  G.checkpoint = G.bossCleared >= 0 ? {
-    seed: G.seed, zone: G.bossCleared + 1, name: zoneByIdx(G.bossCleared + 1).name,
-    score: Math.floor(G.score * 0.7), restores: G.restores || 0,
-  } : null;
-  stats.crashes++;
-  saveStats();
-  if (stats.crashes >= 10) unlock('crash10');
-  const isBest = G.score > G.runBest0 && G.score > 0;
-  if (G.score > G.best) G.best = G.score;
-  store.set('aquaDrift.best', G.best);
+  const isBest = endRun();
   if (dropsIn() && G.runDistance > G.bestCam) store.set('aquaDrift.bestCam', (G.bestCam = G.runDistance));
   sfx.fall();
   sfx.error();
@@ -163,21 +153,25 @@ export function crash(reason) {
   else done();
 }
 
-/** A Play crash leaves you in the world: no dialog, just a bar with what you can do next. */
-function rest(reason) {
-  G.state = 'crashed';
-  G.fishes = [];
-  G.fileT = 0;
-  G.checkpoint = G.bossCleared >= 0 ? {
-    seed: G.seed, zone: G.bossCleared + 1, name: zoneByIdx(G.bossCleared + 1).name,
-    score: Math.floor(G.score * 0.7), restores: G.restores || 0,
-  } : null;
+/** Book the run: checkpoint, crash stats and the best score. Returns whether it beat the best. */
+function endRun() {
+  const cp = checkpointOf(G.bossCleared, G.score);
+  G.checkpoint = cp && { ...cp, seed: G.seed, name: zoneByIdx(cp.zone).name, restores: G.restores || 0 };
   stats.crashes++;
   saveStats();
   if (stats.crashes >= 10) unlock('crash10');
   const isBest = G.score > G.runBest0 && G.score > 0;
   if (G.score > G.best) G.best = G.score;
   store.set('aquaDrift.best', G.best);
+  return isBest;
+}
+
+/** A Play crash leaves you in the world: no dialog, just a bar with what you can do next. */
+function rest(reason) {
+  G.state = 'crashed';
+  G.fishes = [];
+  G.fileT = 0;
+  const isBest = endRun();
   if (dropsIn() && G.runDistance > G.bestCam) store.set('aquaDrift.bestCam', (G.bestCam = G.runDistance));
   G.dead = { watch: null, v: 0, px: null, reason, metres: Math.floor(G.runDistance / 10), score: G.score, isBest, record: G.recordBeat };
   const note = G.replay ? null : deathNote(reason);

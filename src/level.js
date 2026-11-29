@@ -37,7 +37,7 @@ function addPickup(level, x, y, mov = null) {
 }
 
 /** Every shared course piece gets the same id in every world built from the seed. */
-function nextId(level) {
+export function nextId(level) {
   const id = level.nid = (level.nid || 0) + 1;
   return { id, dead: !!level.gone?.includes(id) };
 }

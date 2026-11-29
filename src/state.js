@@ -71,7 +71,8 @@ export const G = {
   ghosts: [],                 // other players' fish
   cursors: [],                // Windows cursors aimed at your fish
   talk: { say: '', sayUntil: 0, emo: '', emoAt: 0 },  // your own chat bubble and emote
-  net: { cam: 0, v: 0, at: 0, boss: { hp: 0, maxHp: 0, target: 1 } },
+  net: { dx: 0, dy: 0 },          // online: how far a server correction moved your fish, eased out while drawing
+  watching: false,            // showing someone else's world: no achievements, stats or narrator for you
   replay: false,              // re-simulating after a server correction: no sound or effects
   best: store.get('aquaDrift.best', 0),
   runBest0: 0,                // best score when the run began

@@ -5,7 +5,7 @@ import { V } from './view.js';
 import { spawnCapsule, spawnAir, offY } from './level.js';
 import { burst, addText, glassBurst, hitStop } from './effects.js';
 import { sfx } from './audio.js';
-import { unlock, stats } from './achievements.js';
+import { unlock, stats, mine } from './achievements.js';
 import { say } from './narrator.js';
 
 export const comboTime = () => Math.max(1.5, COMBO_TIME - G.zoneIdx * 0.3);
@@ -154,7 +154,7 @@ export function destroyObs(o, oy, how = 'hit') {
     if (o.prism) prism(cx, cy);
     addAir(AIR_GAIN.brick);
     if (sr() < AIR_DROP.brick) spawnAir(cx, cy);
-    stats.bricks++;
+    if (mine()) stats.bricks++;
     if (stats.bricks >= 100) unlock('glass100');
     spawnCapsule(cx, cy, 0.12);
     G.shake = Math.max(G.shake, 4);
@@ -166,7 +166,7 @@ export function destroyObs(o, oy, how = 'hit') {
     burst(cx, cy, 34, ['#ffffff', '#cfefff', '#8fd8ff', '#2a7bb0'], 'shard');
     if (closed) {
       sfx.close();
-      stats.popups++;
+      if (mine()) stats.popups++;
       if (stats.popups >= 5) unlock('popup5');
       say('popup', { cooldown: 30000 });
     } else sfx.shatter(comboMult());

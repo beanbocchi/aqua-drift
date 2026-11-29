@@ -1,10 +1,10 @@
 // 2007 internet hazards: download pages full of fake buttons, "your PC has issues" scanners,
 // adware bursts, a punch-the-monkey banner and the free_song.mp3 gamble. Shared simulation.
 import { SPAWN_FLOOR, POPUPS, POWER, CAPSULE_POOL } from './config.js';
-import { G, sr, sweighted, breed } from './state.js';
+import { G, hooks, sr, sweighted, breed } from './state.js';
 import { V } from './view.js';
 import { addScore, addAir } from './scoring.js';
-import { spawnAir } from './level.js';
+import { spawnAir, nextId } from './level.js';
 import { applyPower } from './powers.js';
 import { burst, addText } from './effects.js';
 import { sfx } from './audio.js';
@@ -26,15 +26,21 @@ const GOOD = CAPSULE_POOL.filter(([k]) => !POWER[k].troll && k !== 'p2p');
 const BAD = CAPSULE_POOL.filter(([k]) => POWER[k].troll);
 
 export function addDownloadPage(level, x, y, r) {
-  level.obs.push({ type: 'dl', x: x - DL_W / 2, y, w: DL_W, h: DL_H, real: (r() * DL_SLOTS.length) | 0, used: [0, 0, 0, 0], mov: null, flash: 0, seed: r() * 1000 });
+  level.obs.push({ ...nextId(level), type: 'dl', x: x - DL_W / 2, y, w: DL_W, h: DL_H, real: (r() * DL_SLOTS.length) | 0, used: [0, 0, 0, 0], mov: null, flash: 0, seed: r() * 1000 });
 }
 
 export function addScanPopup(level, x, y, r) {
-  level.obs.push({ type: 'popup', scan: true, x: x - 110, y, w: 220, h: 132, hp: 4, maxHp: 4, v: 0, mov: null, flash: 0, seed: r() * 1000 });
+  level.obs.push({ ...nextId(level), type: 'popup', scan: true, x: x - 110, y, w: 220, h: 132, hp: 4, maxHp: 4, v: 0, mov: null, flash: 0, seed: r() * 1000 });
 }
 
 export function addMonkey(level, x, y, r) {
-  level.obs.push({ type: 'monkey', x: x - MONKEY.w / 2, x0: x - MONKEY.w / 2, y, w: MONKEY.w, h: MONKEY.h, amp: 120 + r() * 80, spd: 0.9 + r() * 0.6, ph: r() * 6.28, mov: null, flash: 0, seed: r() * 1000 });
+  level.obs.push({ ...nextId(level), type: 'monkey', x: x - MONKEY.w / 2, x0: x - MONKEY.w / 2, y, w: MONKEY.w, h: MONKEY.h, amp: 120 + r() * 80, spd: 0.9 + r() * 0.6, ph: r() * 6.28, mov: null, flash: 0, seed: r() * 1000 });
+}
+
+/** A course piece is used up: gone here, and in every other world on this course. */
+function gone(o) {
+  o.dead = true;
+  if (o.id) hooks.brick(o.id, 0);
 }
 
 const inside = (c, o, oy, b, pad = 8) => c.cx >= o.x + b.x - pad && c.cx <= o.x + b.x + b.w + pad && c.cy >= oy + b.y - pad && c.cy <= oy + b.y + b.h + pad;
@@ -50,7 +56,7 @@ export function hitDownload(o, c) {
   if (i < 0) { sfx.wall(); return; }
   const cx = o.x + DL_SLOTS[i].x + DL_SLOTS[i].w / 2, cy = c.oy + DL_SLOTS[i].y;
   if (i === o.real) {
-    o.dead = true;
+    gone(o);
     const pts = addScore(500);
     addText(cx, cy - 20, `Real download! +${pts}`, '#d9ffb0', 28);
     burst(cx, cy, 30, ['#ffffff', '#7ee04a', '#d9ffb0'], 'spark');
@@ -66,7 +72,7 @@ export function hitDownload(o, c) {
   adPopup(o.x + o.w + 140, c.oy + sr() * 120);
   sfx.error();
   if (o.used.filter(Boolean).length >= DL_SLOTS.length - 1) {
-    o.dead = true;
+    gone(o);
     addText(o.x + o.w / 2, c.oy + 40, '404 Not Found', '#ffffff', 26);
     burst(o.x + o.w / 2, c.oy + o.h / 2, 20, ['#ffffff', '#cfefff'], 'shard');
   }
@@ -76,7 +82,7 @@ export function hitDownload(o, c) {
 /** The big green "Scan now" button installs adware. Returns true when it was pressed. */
 export function hitScan(o, c) {
   if (!inside(c, o, c.oy, SCAN_BTN, 4)) return false;
-  o.dead = true;
+  gone(o);
   G.fx.toolbar = Math.max(G.fx.toolbar, 8);
   addText(o.x + o.w / 2, c.oy + 40, 'Installing PC Cleaner Pro 2007…', '#ffd2d2', 22);
   adPopup(o.x + o.w + 160, c.oy - 40);
@@ -89,7 +95,7 @@ export function hitScan(o, c) {
 
 export function hitMonkey(o, c) {
   if (!inside(c, o, c.oy, MONKEY.head, 10)) { sfx.wall(); return; }
-  o.dead = true;
+  gone(o);
   const pts = addScore(300);
   addText(o.x + 40, c.oy - 10, `You punched the monkey! +${pts}`, '#fff2a0', 26);
   addAir(0.08);

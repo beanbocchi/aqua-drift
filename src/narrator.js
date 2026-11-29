@@ -22,7 +22,7 @@ export function silence(on) { quiet = on; if (on) hush(); }
  * Chatter is dropped while the buddy is already talking unless `force`.
  */
 export function say(key, { force = false, all = false, cooldown = 12000 } = {}) {
-  if (G.replay || !settings.narrator || quiet) return;
+  if (G.replay || G.watching || !settings.narrator || quiet) return;
   const now = performance.now();
   if (!force && lastSaid[key] && now - lastSaid[key] < cooldown) return;
   if (!force && busy) return;
