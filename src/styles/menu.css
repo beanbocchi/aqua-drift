@@ -308,7 +308,7 @@ body.peeklock .menu-card, body.peeklock #desktop, body.peeklock #sidebar { point
 .gshow img.on { opacity: 1; }
 .gshow:hover { filter: brightness(1.06); }
 @media (max-height: 959px) { #sidebar .gshow { display: none; } }
-#sidebar .clock { pointer-events: auto; cursor: pointer; }
+#sidebar .clock, #sidebar .weather { pointer-events: auto; cursor: pointer; }
 .cal-fly {
   position: fixed; top: 16px; right: 196px; z-index: 46; width: 252px; padding: 0 0 10px; border-radius: 8px; color: #1b2a38;
   background: linear-gradient(#f9fcff, #e8f1fa); border: 1px solid rgba(40, 80, 120, 0.55);

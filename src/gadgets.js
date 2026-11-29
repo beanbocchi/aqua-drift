@@ -35,7 +35,13 @@ export function bindGadgets() {
   const $ = (s) => bar.querySelector(s);
   const [ico, cond, place] = pick(WEATHER);
   $('.w-ico').textContent = ico;
-  $('.w-temp').textContent = `${22 + ((Math.random() * 9) | 0)}°`;
+  const deg = 22 + ((Math.random() * 9) | 0);
+  let fahr = false;
+  const showTemp = () => { $('.w-temp').textContent = fahr ? `${Math.round(deg * 1.8 + 32)}°F` : `${deg}°`; };
+  showTemp();
+  const w = $('.weather');
+  w.title = 'Click to switch between Celsius and Fahrenheit';
+  w.addEventListener('click', () => { fahr = !fahr; showTemp(); sfx.click(); });
   $('.w-place').textContent = place;
   $('.w-cond').textContent = cond;
   document.body.classList.toggle('wrain', ico === '🌧️');
