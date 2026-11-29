@@ -16,7 +16,8 @@ import { applyPower } from './powers.js';
 import {
   startGame, restartRun, restoreRun, crash, toMenu, togglePause, toggleMute, closeDialogs, watchNext,
 } from './flow.js';
-import { clamp } from './util.js';
+import { clamp, store } from './util.js';
+import { UPDATE } from './config.js';
 import { zoneByIdx } from './level.js';
 import { bindSession, updateSession, openMessenger, pendingRoomCode, netBeforeTick, netAfterTick, netWant, debugRoom, leaveSession } from './net/session.js';
 import { toast } from './toast.js';
@@ -88,6 +89,10 @@ skipBoot = runBoot(ready, () => {
   if (code) { openMessenger(code); return; }
   showOverlay('menu');
   say('menu');
+  const seen = store.get('aquaDrift.seenVer', null);
+  if (seen === UPDATE.v) return;
+  store.set('aquaDrift.seenVer', UPDATE.v);
+  if (seen !== null || G.best > 0) setTimeout(() => toast('Updates were installed', UPDATE.notes, 'balloon', 11, '🛡️'), 1800);
 });
 
 const musicTrack = () => (!G.level || G.state === 'menu' || G.state === 'boot' ? 'lagoon' : zoneByIdx(G.zoneIdx).key);

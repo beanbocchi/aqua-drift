@@ -62,7 +62,7 @@ export function bindSnip() {
     a.href = url; a.download = file().name; a.click();
   });
   $('snipCopy').addEventListener('click', async () => {
-    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Copied to clipboard', 'Paste it into a chat to show off.', 'balloon', 4); } catch { toast('Copy blocked', 'Your browser said no. Try Save instead.', 'balloon', 4); }
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Copied to clipboard', 'Paste it into a chat to show off.', 'balloon', 4, '📋'); } catch { toast('Copy blocked', 'Your browser said no. Try Save instead.', 'balloon', 4, '⚠️'); }
   });
   $('snipShare').addEventListener('click', () => navigator.share({ files: [file()], title: 'Aqua Drift' }).catch(() => {}));
   $('snipWin').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') closeSnip(); });

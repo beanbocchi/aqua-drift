@@ -3,7 +3,7 @@ import { G } from './state.js';
 
 const box = document.getElementById('toasts');
 
-export function toast(title, body, kind = 'info', dur = 3.8) {
+export function toast(title, body, kind = 'info', dur = 3.8, ico = '') {
   if (G.replay) return;
   const el = document.createElement('div');
   el.className = 'toast ' + (kind === 'balloon' || kind === 'msn' ? '' : 'glass ') + kind;
@@ -12,6 +12,7 @@ export function toast(title, body, kind = 'info', dur = 3.8) {
     : '<div class="toast-ico"></div><div class="toast-text"><div class="toast-title"></div><div class="toast-body"></div></div>' + (kind === 'balloon' ? '<i class="balloon-x" aria-hidden="true"></i>' : '');
   el.querySelector('.toast-title').textContent = title;
   el.querySelector('.toast-body').textContent = body;
+  if (ico) el.querySelector('.toast-ico').dataset.ico = ico;
   box.appendChild(el);
   while (box.children.length > 4) box.firstChild.remove();
   setTimeout(() => {

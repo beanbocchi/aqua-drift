@@ -208,7 +208,7 @@ function bindSettings() {
     setSetting('autoLite', true);
     setSetting('lite', true);
     applyLite();
-    toast('Battery saver turned on', 'Your device was working hard, so we dimmed some effects. Change it in Options.', 'balloon', 7);
+    toast('Battery saver turned on', 'Your device was working hard, so we dimmed some effects. Change it in Options.', 'balloon', 7, '🔋');
   });
 }
 

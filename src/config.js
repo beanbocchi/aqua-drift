@@ -78,6 +78,12 @@ export const POPUPS = [
   { title: 'Flood Warning', lines: ['Your living room is now', 'a Frutiger Aero aquarium.'], icon: 'warn' },
 ];
 
+/** Shown once to returning players after an update. */
+export const UPDATE = {
+  v: '2026-11-29',
+  notes: 'New: Snipping Tool to share runs, bubble colors from achievements, a light gate at your best distance, and Personalize in Options.',
+};
+
 /** Bubble colors, unlocked by achievements. film: how strong the soap-film shimmer is. */
 export const SKINS = [
   { id: 'classic', name: 'Classic', tint: 0xffffff, film: 1, css: '#e8fbff' },
