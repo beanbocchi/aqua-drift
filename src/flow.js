@@ -1,5 +1,5 @@
 // Screen flow: menu → run → crash dialog → restart / menu, plus pause and sound toggles.
-import { CRASH_TITLES, CRASH_MSGS, FISH } from './config.js';
+import { CRASH_TITLES, CRASH_MSGS, FISH, FISH_IMG } from './config.js';
 import { G, hooks } from './state.js';
 import { V, setFixedWidth } from './view.js';
 import { SIM_W } from '../shared/run.js';
@@ -23,6 +23,7 @@ import { personalizeOpen, closePersonalize } from './personalize.js';
 import { scoresOpen, openScores } from './scores.js';
 import { binOpen, openBin } from './recycle.js';
 import { ieOpen, openIE } from './iexplore.js';
+import { cascade } from './cascade.js';
 
 function begin(text, seed, zone = 0) {
   initAudio();
@@ -166,6 +167,7 @@ function rest(reason) {
     if (G.state !== 'crashed') return;
     showDeadBar();
     say(isBest ? 'best' : 'crash', { force: true });
+    if (G.recordBeat && !G.replay) cascade(FISH_IMG[G.breed] || 'fish', () => G.state === 'crashed');
   };
   if (reason !== 'air' && !G.replay && Math.random() < 1 / 8) bsod(done);
   else done();

@@ -204,10 +204,6 @@ export const sfx = {
     bloop(0, 240, 700, { vol: 0.15, dur: 0.14 });
     bell(0.08, note(8), { vol: 0.05, dur: 0.6, ech: 0.3 });
   }),
-  swim: wrap((dir = 0) => {
-    bloop(0, rnd(200, 240), rnd(400, 460), { vol: 0.16, dur: 0.07, pan: dir * 0.3, wet: 0.2 });
-    bloop(0.045, rnd(280, 320), rnd(560, 620), { vol: 0.1, dur: 0.06, pan: dir * 0.3, wet: 0.2 });
-  }),
   shutter: wrap(() => { wash(0, { dur: 0.04, vol: 0.16, type: 'highpass', f0: 2500, wet: 0.05 }); wash(0.07, { dur: 0.05, vol: 0.12, type: 'bandpass', f0: 1800, q: 1.5, wet: 0.08 }); bloop(0.07, 900, 600, { vol: 0.04, dur: 0.04, wet: 0.05 }); }),
   pop: wrap(() => { bloop(0, 1400, 2600, { vol: 0.16, dur: 0.05, wet: 0.3 }); wash(0, { dur: 0.08, vol: 0.1, type: 'highpass', f0: 3500, wet: 0.3 }); bell(0.04, note(9), { vol: 0.04, dur: 0.4 }); }),
   crumple: wrap(() => {

@@ -375,3 +375,4 @@ body[data-role="win"] #touchPad { display: none; }
 .toast.msn .toast-title { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: #1e3287; }
 .toast.msn .toast-body { font-size: 13px; font-weight: 400; color: #333; }
 .toast.balloon .toast-ico[data-ico]::before { content: attr(data-ico); }
+#cascade { z-index: 10; pointer-events: none; transition: opacity 0.6s; }
