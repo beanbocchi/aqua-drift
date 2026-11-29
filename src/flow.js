@@ -158,7 +158,7 @@ function rest(reason) {
   if (G.score > G.best) G.best = G.score;
   store.set('aquaDrift.best', G.best);
   if (dropsIn() && G.runDistance > G.bestCam) store.set('aquaDrift.bestCam', (G.bestCam = G.runDistance));
-  G.dead = { watch: null, v: 0, px: null, reason, metres: Math.floor(G.runDistance / 10), score: G.score, isBest };
+  G.dead = { watch: null, v: 0, px: null, reason, metres: Math.floor(G.runDistance / 10), score: G.score, isBest, record: G.recordBeat };
   if (G.mode === 'sea') hooks.seaDied();
   if (!G.replay) { sfx.fall(); sfx.error(); G.shake = 14; buzz([40, 50, 90]); }
   const done = () => {

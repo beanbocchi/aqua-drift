@@ -23,7 +23,7 @@ export function showDeadBar() {
   const watching = d.watch && hooks.watchName ? hooks.watchName(d.watch) : '';
   const canWatch = G.mode === 'sea';
   bar.innerHTML = `<div class="dead-stats"><b></b><span></span></div><div class="dead-acts">${btn('swim', 'Space', 'Swim again')}${cp ? btn('resume', 'R', `Zone ${cp.zone + 1}`) : ''}${canWatch ? btn('watch', 'Tab', watching ? 'Next' : 'Watch') : ''}${btn('snip', 'S', 'Snip')}${btn('menu', 'Esc', 'Menu')}</div><div class="dead-hint"></div>`;
-  bar.querySelector('.dead-stats b').textContent = `${d.metres.toLocaleString('en-US')} m · ${d.score.toLocaleString('en-US')} pts${d.isBest ? ' · new best!' : ''}${d.rank ? ` · #${d.rank} today 🏆` : ''}`;
+  bar.querySelector('.dead-stats b').textContent = `${d.metres.toLocaleString('en-US')} m${d.record ? ' (record!)' : ''} · ${d.score.toLocaleString('en-US')} pts${d.isBest ? ' · new best!' : ''}${d.rank ? ` · #${d.rank} today 🏆` : ''}`;
   bar.querySelector('.dead-stats span').textContent = d.reason === 'air' ? 'Ran out of air' : 'Fell through the scrollbar';
   bar.querySelector('.dead-hint').textContent = watching ? `Watching ${watching}` : (document.body.classList.contains('touch') ? 'Drag to look around' : 'A/D or drag to look around');
   bar.classList.remove('hidden');
