@@ -30,8 +30,9 @@ export function say(key, { force = false, all = false, cooldown = 12000 } = {}) 
 }
 
 /** A how-to-play tip: one line plus a little picture of what to do. */
-export function tipSay(text, picKey) {
-  if (G.replay || !settings.narrator || busy) return;
+export function tipSay(text, picKey, force = false) {
+  if (G.replay || !settings.narrator || (busy && !force)) return;
+  if (force) { queue.length = 0; clearTimeout(timer); }
   queue.push({ text, pic: picKey });
   next();
 }

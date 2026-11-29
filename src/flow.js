@@ -11,8 +11,9 @@ import { addText, buzz, popBubble } from './effects.js';
 import { sfx, initAudio, isMuted, setMuted } from './audio.js';
 import { setMusicPaused } from './music.js';
 import { resetAirFly } from './airfly.js';
+import { deathNote } from './tips.js';
 import { stats, saveStats, unlock } from './achievements.js';
-import { say, hush } from './narrator.js';
+import { say, hush, tipSay } from './narrator.js';
 import {
   showOverlay, resetHud, refreshMenu, fillCrash, freshPauseLine, setSoundButtons,
   achievementsOpen, openAchievements, settingsOpen, openSettings,
@@ -177,13 +178,15 @@ function rest(reason) {
   store.set('aquaDrift.best', G.best);
   if (dropsIn() && G.runDistance > G.bestCam) store.set('aquaDrift.bestCam', (G.bestCam = G.runDistance));
   G.dead = { watch: null, v: 0, px: null, reason, metres: Math.floor(G.runDistance / 10), score: G.score, isBest, record: G.recordBeat };
+  const note = G.replay ? null : deathNote(reason);
   if (G.recordBeat && !G.replay) { try { savePic(capture(), `New record · ${G.dead.metres.toLocaleString('en-US')} m`); } catch { /* no frame */ } }
   if (G.mode === 'sea') hooks.seaDied();
   if (!G.replay) { sfx.fall(); sfx.error(); G.shake = 14; buzz([40, 50, 90]); }
   const done = () => {
     if (G.state !== 'crashed') return;
     showDeadBar();
-    say(isBest ? 'best' : 'crash', { force: true });
+    if (note && !isBest && (note.why || Math.random() < 0.5)) tipSay(note.text, note.pic, true);
+    else say(isBest ? 'best' : 'crash', { force: true });
     if (G.recordBeat && !G.replay) cascade(FISH_IMG[G.breed] || 'fish', () => G.state === 'crashed');
   };
   if (reason !== 'air' && !G.replay && Math.random() < 1 / 8) bsod(done);

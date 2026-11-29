@@ -139,6 +139,20 @@ export const PICS = {
     arrow(g, 136, 52, 136, 64, 136, BAR_Y - 6, '#ffb0a0');
     label(g, 'scrollbar goes HERE', 112, 64);
   },
+  frozen(g) {
+    sea(g); bar(g, 50, 80, 0.5);
+    g.fillStyle = 'rgba(255,255,255,0.72)'; rrect(g, 48, BAR_Y - 2, 84, BAR_H + 4, 4); g.fill();
+    g.save(); g.translate(90, BAR_Y + 8); art.spinner(g, 5); g.restore();
+    fishBubble(g, 90, 30, 15);
+    arrow(g, 90, 48, 92, 58, 90, BAR_Y - 6, '#ffb0a0');
+    label(g, 'Scrollbar (Not Responding)', 90, 62);
+  },
+  tiny(g) {
+    sea(g); bar(g, 76, 28, 0.5);
+    g.save(); g.translate(40, 34); art.capsule(g, 'tiny', 12); g.restore();
+    fishBubble(g, 140, 38, 15);
+    label(g, 'not a gift', 40, 60, '#ffd2c8');
+  },
   lowair(g) {
     sea(g);
     const v = g.createRadialGradient(90, 50, 25, 90, 50, 100);

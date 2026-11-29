@@ -71,7 +71,8 @@ const TIPS = {
 };
 
 let runStart = 0, lastTip = -GAP, perRun = 0, runKey = null;
-let bounces = 0, prevVy = 0, lowSince = 0, poorSince = 0;
+let bounces = 0, prevVy = 0, lowSince = 0, poorSince = 0, wasOn = 0, fall = null;
+const spent = [], missed = [], gone = new WeakSet();
 
 const learn = (k) => { if (!S.learned[k]) { S.learned[k] = true; save(); } };
 const onScreen = (x) => x > G.camX - 20 && x < G.camX + V.VW + 20;
@@ -109,6 +110,13 @@ function watch() {
     }
     prevVy = f.vy;
   }
+  if (G.abOn > 0 && !(wasOn > 0)) spent.push([now, breed().cost || 0]);
+  wasOn = G.abOn;
+  for (const c of G.level.capsules) if (c.air && !c.dead && c.y > PADDLE_Y + 30 && !gone.has(c)) { gone.add(c); missed.push(now); }
+  if (f && f.vy > 0 && f.y > PADDLE_Y - 150 && f.y < PADDLE_Y + 24) {
+    const P = G.paddle, x = f.x - G.camX;
+    fall = { px: Math.round(Math.max(0, P.x - x - f.r, x - f.r - (P.x + P.w))), nr: G.nr.phase === 'frozen', tiny: G.fx.tiny > 0 };
+  } else if (f && f.vy < 0) fall = null;
   lowSince = G.air < 0.2 ? lowSince || now : 0;
   poorSince = breed().cost && G.abT <= 0 && !canAfford() ? poorSince || now : 0;
 }
@@ -116,14 +124,9 @@ function watch() {
 const ORDER = ['fall', 'lowair', 'o2', 'parry', 'nr', 'close', 'ability', 'cost', 'capsule', 'cut', 'pearl'];
 
 export function updateTips() {
-  if (G.state === 'crashed' && G.dead && runKey !== 'dead') {
-    runKey = 'dead';
-    S.lastRunFell = G.dead.reason !== 'air' && G.dead.metres < 250;
-    save();
-  }
   if (G.state !== 'play' || G.spectate || G.replay || !G.level || !settings.narrator) return;
   const now = performance.now();
-  if (runKey !== G.level) { runKey = G.level; runStart = now; perRun = 0; bounces = 0; prevVy = 0; }
+  if (runKey !== G.level) { runKey = G.level; runStart = now; perRun = 0; bounces = 0; prevVy = 0; spent.length = 0; missed.length = 0; fall = null; }
   watch();
   if (perRun >= PER_RUN || talking() || now - runStart < 8000) return;
   const k = ORDER.find((t) => (t === 'fall' || t === 'lowair' || now - lastTip > GAP) && want(t));
@@ -138,4 +141,93 @@ export function updateTips() {
   save();
   lastTip = now; perRun++;
   tipSay(typeof line === 'function' ? line() : line, k);
+}
+
+// ---------- Why did I die ----------
+// Each cause: a picture and a few takes. Lines rotate so the same one never shows twice in a row.
+const WHY = {
+  airAbility: { pic: 'cost', takes: [
+    'You spent {n}% of your air on abilities in the last 25 seconds. Your fish breathes that, you know.',
+    'Cause of death: ability spam. {n}% of your air went into special moves. Worth it? Probably.',
+    'Abilities cost air. You used {n}% of it on them. The fish would like a word.',
+  ] },
+  airMissed: { pic: 'o2', takes: [
+    '{n} O₂ bubbles fell right past your scrollbar. They were free.',
+    'You let {n} O₂ bubbles go. Somewhere, they are still falling.',
+    '{n} O₂ bubbles reached the bottom of the screen. Your fish did not.',
+  ] },
+  airIdle: { pic: 'pearl', takes: [
+    'Air also comes from breaking glass, pop-ups and pearls. Your fish did none of that for a while.',
+    'Your fish ran out of air while sightseeing. Break more glass, it gives air.',
+    'Air drains faster in later zones. Keep breaking things, it is good for you here.',
+  ] },
+  fallNr: { pic: 'frozen', takes: [
+    'The scrollbar was Not Responding when the fish landed. That one was not your fault. Mostly.',
+    'Cause of death: Windows. The scrollbar froze at the worst moment, as tradition demands.',
+  ] },
+  fallTiny: { pic: 'tiny', takes: [
+    'You were using a tiny scrollbar. Some capsules are scams. That was one of them.',
+    'The shrink capsule got you. Not every glowing thing is a gift.',
+  ] },
+  fallClose: { pic: 'fall', takes: [
+    'Missed by {n} pixels. So close. That is the whole game, unfortunately.',
+    '{n} pixels. The fish missed the scrollbar by {n} pixels. Frame this one.',
+    'Off by {n} pixels. Next time lead the bubble a little, it keeps moving sideways.',
+  ] },
+  fallFar: { pic: 'fall', takes: [
+    'The scrollbar was {n} pixels away. Pro tip: it does not come to you.',
+    'You were on the other side of the screen. Bold. Watch where the fish is going, not where it is.',
+    '{n} pixels away. Move the scrollbar early, while the bubble is still high up.',
+  ] },
+};
+
+const PRO = [
+  { pic: 'cut', text: () => 'Pro tip: slide the scrollbar as the bubble lands and it curves that way. Aim with it.' },
+  { pic: 'close', text: () => 'Pro tip: hit the red X on a pop-up and it closes in one hit.' },
+  { pic: 'ability', text: () => `Pro tip: ${E()} uses your fish's ability. The white line in the scrollbar shows what it costs.` },
+  { pic: 'parry', text: () => `Pro tip: in a boss fight, ${SPACE()} as an orb lands to send it back.` },
+  { pic: 'nr', text: () => 'Pro tip: hit a boss dialog a few times in a row. Frozen dialogs take extra damage.' },
+  { pic: 'capsule', text: () => 'Pro tip: catch capsules with the scrollbar. Most help. Read the label first.' },
+  { pic: 'pearl', text: () => 'Pro tip: pearls and broken glass both refill your air.' },
+  { pic: null, text: () => 'Pro tip: while it rains, your air lasts twice as long.' },
+  { pic: null, text: () => 'Pro tip: different fish, different lungs. Try another fish from the menu.' },
+  { pic: null, text: () => 'Pro tip: every zone hides an Aqua Orb inside the glass.' },
+  { pic: null, text: () => 'Pro tip: do not die. You are welcome.' },
+];
+
+function diagnose(reason) {
+  const now = performance.now();
+  if (reason === 'air') {
+    const used = spent.filter(([t]) => now - t < 25000).reduce((a, [, c]) => a + c, 0);
+    if (used >= 0.3) return ['airAbility', Math.round(used * 100)];
+    const n = missed.filter((t) => now - t < 40000).length;
+    if (n >= 2) return ['airMissed', n];
+    return ['airIdle', 0];
+  }
+  if (!fall) return null;
+  if (fall.nr) return ['fallNr', 0];
+  if (fall.tiny) return ['fallTiny', 0];
+  if (fall.px > 0 && fall.px < 50) return ['fallClose', fall.px];
+  if (fall.px > 260) return ['fallFar', fall.px];
+  return null;
+}
+
+/** On death: why it happened, or a pro tip. { why, text, pic } */
+export function deathNote(reason) {
+  const d = diagnose(reason);
+  S.lastRunFell = reason !== 'air' && !d && G.runDistance < 2500;
+  S.deaths = (S.deaths || 0) + 1;
+  let note;
+  if (d) {
+    const [k, n] = d, W = WHY[k];
+    const i = (S.why?.[k] || 0) % W.takes.length;
+    S.why = { ...S.why, [k]: i + 1 };
+    note = { why: true, text: W.takes[i].replaceAll('{n}', n), pic: W.pic };
+  } else {
+    const i = (S.pro || 0) % PRO.length;
+    S.pro = i + 1;
+    note = { why: false, text: PRO[i].text(), pic: PRO[i].pic };
+  }
+  save();
+  return note;
 }

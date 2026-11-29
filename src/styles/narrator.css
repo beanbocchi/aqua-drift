@@ -54,3 +54,6 @@
     -1.5px -1.5px 0 #08244a, 1.5px -1.5px 0 #08244a, -1.5px 1.5px 0 #08244a, 1.5px 1.5px 0 #08244a,
     0 0 10px rgba(0, 40, 100, 0.6);
 }
+/* Keep clear of the centred dead bar: narrower text, or sit above it on small screens. */
+body:has(#deadBar:not(.hidden)) #narrator .caption { max-width: max(220px, calc(50vw - 310px)); }
+@media (max-width: 1000px) { body:has(#deadBar:not(.hidden)) #narrator { bottom: calc(var(--sb) + 150px); } }
