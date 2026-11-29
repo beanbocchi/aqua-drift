@@ -11,6 +11,15 @@ const PENT = [74, 76, 78, 81, 83, 86, 88, 90, 93, 95, 98, 100];
 const note = (i) => mtof(PENT[Math.max(0, Math.min(PENT.length - 1, i))]);
 const rnd = (a, b) => a + Math.random() * (b - a);
 
+export const SCHEMES = {
+  aqua: { name: 'Aqua', tr: 1, dur: 1, ratio: 3.5, idx: 1, part: 2.76, wave: 'sine', vol: 1 },
+  garden: { name: 'Garden', tr: 0.5, dur: 0.5, ratio: 1, idx: 0.9, part: 3.93, wave: 'sine', vol: 1.3 },
+  musicbox: { name: 'Music Box', tr: 2, dur: 1.4, ratio: 7.1, idx: 0.35, part: 5.4, wave: 'sine', vol: 0.7 },
+  quirky: { name: 'Quirky', tr: 1, dur: 0.45, ratio: 2, idx: 0, part: 2, wave: 'square', vol: 0.28 },
+};
+let S = SCHEMES.aqua;
+export const setScheme = (id) => { S = SCHEMES[id] || SCHEMES.aqua; };
+
 function impulse(sec) {
   const len = Math.floor(ac.sampleRate * sec);
   const b = ac.createBuffer(2, len, ac.sampleRate);
@@ -67,15 +76,16 @@ function env(t, a, dur, vol) {
 /** Glassy FM bell with an inharmonic partial. */
 function bell(dt, f, { vol = 0.08, dur = 0.7, idx = 1.1, pan = 0, wet = 0.4, ech = 0.2 } = {}) {
   const t = ac.currentTime + dt;
-  const car = ac.createOscillator(); car.frequency.value = f;
-  const mod = ac.createOscillator(); mod.frequency.value = f * 3.5;
+  f *= S.tr; dur *= S.dur; vol *= S.vol;
+  const car = ac.createOscillator(); car.frequency.value = f; car.type = S.wave;
+  const mod = ac.createOscillator(); mod.frequency.value = f * S.ratio;
   const mg = ac.createGain();
-  mg.gain.setValueAtTime(f * idx, t);
+  mg.gain.setValueAtTime(f * idx * S.idx + 0.01, t);
   mg.gain.exponentialRampToValueAtTime(f * 0.02 + 0.01, t + dur * 0.6);
   mod.connect(mg).connect(car.frequency);
   const g = env(t, 0.004, dur, vol);
   car.connect(g);
-  const part = ac.createOscillator(); part.frequency.value = f * 2.76;
+  const part = ac.createOscillator(); part.frequency.value = f * S.part;
   const pg = env(t, 0.002, dur * 0.35, vol * 0.25);
   part.connect(pg);
   const mix = ac.createGain();
@@ -252,6 +262,7 @@ export const sfx = {
   }),
   tick: wrap((n = 3) => bell(0, note(4 + (3 - n) * 2), { vol: 0.07, dur: 0.35, idx: 0.5, ech: 0.15 })),
   go: wrap(() => { bell(0, note(10), { vol: 0.08, dur: 0.7, idx: 0.6, ech: 0.3 }); sparkle(0.05, 4); }),
+  scheme: wrap(() => [0, 2, 4, 7].forEach((k, i) => bell(i * 0.09, note(k), { vol: 0.08, dur: 0.6, pan: (i - 1.5) * 0.25, ech: 0.25 }))),
   plink: wrap((k = 0, pan = 0) => bell(0, note(3 + (k % 7)), { vol: 0.03, dur: 0.35, idx: 0.6, pan, ech: 0.1 })),
   sticky: wrap(() => { bell(0, mtof(81), { vol: 0.06, dur: 0.18, idx: 0.3, ech: 0 }); bell(0.09, mtof(88), { vol: 0.06, dur: 0.3, idx: 0.3, ech: 0 }); }),
   usbIn: wrap(() => { bell(0, mtof(76), { vol: 0.07, dur: 0.35, idx: 0.4, ech: 0 }); bell(0.12, mtof(83), { vol: 0.08, dur: 0.6, idx: 0.4, ech: 0.15 }); }),

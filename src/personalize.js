@@ -3,6 +3,7 @@ import { G } from './state.js';
 import { settings, setSetting } from './settings.js';
 import { MENU_SCENES, sceneThumb, nextWallpaper, wallpaperFade } from './render/backdrop.js';
 import { sfx } from './audio.js';
+import { SCHEMES, setScheme } from './sfx.js';
 import { ZONES, SKINS, ACHIEVEMENTS } from './config.js';
 import { achieved } from './achievements.js';
 import { sendSkin } from './net/session.js';
@@ -94,6 +95,21 @@ function renderGlass() {
   $('glassName').textContent = '· ' + (GLASS.find((x) => x[0] === settings.glass) || GLASS[0])[1];
 }
 
+function renderSounds() {
+  const row = $('soundRow');
+  row.innerHTML = '';
+  for (const [id, sc] of Object.entries(SCHEMES)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sound-sw' + (settings.sound === id ? ' sel' : '');
+    b.dataset.k = id;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(settings.sound === id));
+    b.textContent = `♪ ${sc.name}`;
+    row.appendChild(b);
+  }
+}
+
 const skinOk = (s) => !s.ach || achieved[s.ach];
 function renderSkins() {
   const row = $('skinRow');
@@ -125,6 +141,7 @@ function openPersonalize(on) {
   $('optGadgets').checked = settings.gadgets;
   renderSkins();
   renderGlass();
+  renderSounds();
   renderPicker();
   $('wallOk').focus();
 }
@@ -134,6 +151,7 @@ export function closePersonalize() { closeCtx(); openPersonalize(false); }
 export function bindPersonalize() {
   applyGadgets();
   applyGlass();
+  setScheme(settings.sound);
   const menu = $('menu');
   menu.addEventListener('contextmenu', (e) => {
     if (G.state !== 'menu' || e.target.closest('.menu-card, input, textarea')) return;
@@ -183,6 +201,15 @@ export function bindPersonalize() {
     renderGlass();
     $('glassRow').querySelector(`[data-k="${b.dataset.k}"]`)?.focus();
     sfx.click();
+  });
+  $('soundRow').addEventListener('click', (e) => {
+    const b = e.target.closest('.sound-sw');
+    if (!b) return;
+    setSetting('sound', b.dataset.k);
+    setScheme(b.dataset.k);
+    renderSounds();
+    $('soundRow').querySelector(`[data-k="${b.dataset.k}"]`)?.focus();
+    sfx.scheme();
   });
   $('setPersonalize').addEventListener('click', () => { $('setWin').classList.add('hidden'); openPersonalize(true); });
   $('optGadgets').addEventListener('change', (e) => { setSetting('gadgets', e.target.checked); applyGadgets(); });

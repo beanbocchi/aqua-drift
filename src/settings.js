@@ -1,7 +1,7 @@
 // Player preferences, kept in localStorage.
 import { store } from './util.js';
 
-const DEFAULTS = { music: 1, sfx: 1, narrator: true, haptics: true, saver: true, lite: false, wallpaper: 'slideshow', gadgets: true, skin: 'classic', glass: 'sky', wallpaperPic: 0 };
+const DEFAULTS = { music: 1, sfx: 1, narrator: true, haptics: true, saver: true, lite: false, wallpaper: 'slideshow', gadgets: true, skin: 'classic', glass: 'sky', wallpaperPic: 0, sound: 'aqua' };
 export const settings = { ...DEFAULTS, ...store.get('aquaDrift.settings', {}) };
 const listeners = [];
 
