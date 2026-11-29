@@ -204,11 +204,11 @@ function updatePaddle(dt) {
   if (G.state === 'play' && !G.platformLocked && !frozen) {
     const dir = G.in.dir;
     if (dir) want = dir * PADDLE_KEY_SPEED * (G.fx.reverse > 0 ? -1 : 1);
-    else if (G.in.drag) want = clamp((G.in.px - P.w / 2 - P.x) * 25, -PADDLE_KEY_SPEED * 1.5, PADDLE_KEY_SPEED * 1.5);
+    else if (G.in.drag) want = clamp((G.in.px - P.w / 2 - P.x) * 60, -PADDLE_KEY_SPEED * 2.5, PADDLE_KEY_SPEED * 2.5);
     want += G.wind * 150;
   }
   const ice = G.state === 'play' && G.level && zoneKey() === 'orbit';
-  P.v = lerp(P.v || 0, want, 1 - Math.exp(-dt * (ice ? 2.5 : 40)));
+  P.v = lerp(P.v || 0, want, 1 - Math.exp(-dt * (ice ? 2.5 : G.in?.drag && !G.in.dir ? 120 : 40)));
   P.x += P.v * dt;
   const x = clamp(P.x, ARROW_W, V.VW - ARROW_W - P.w);
   if (x !== P.x) { P.x = x; P.v = 0; }

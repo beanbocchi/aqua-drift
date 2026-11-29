@@ -27,7 +27,9 @@ export function runEvents() {
 function troll(kind) {
   if (!alive()) return;
   if (kind === 'nudge') {
-    G.paddle.v += (sr() < 0.5 ? -1 : 1) * 1700;
+    const d = sr() < 0.5 ? -1 : 1;
+    G.paddle.x += d * 90;
+    G.paddle.v += d * 1700;
     G.shake = Math.max(G.shake, 10);
   } else if (kind === 'file') G.fileT = 4;
   else if (kind === 'busy') { if (!G.nr.phase) G.nr = { phase: 'warn', t: 0.5 }; }
