@@ -2,7 +2,8 @@
 import { img } from './assets.js';
 import { sfx } from './audio.js';
 
-const R = 34, COUNT = 9;
+const COUNT = 9;
+let R = 34;
 let run = null;
 
 function sprite(fish) {
@@ -43,6 +44,7 @@ export function cascade(fishKey, alive) {
   const cv = document.createElement('canvas');
   cv.id = 'cascade';
   const d = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  R = Math.round(Math.max(18, Math.min(34, H * 0.055)));
   cv.width = W * d; cv.height = H * d;
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   document.body.appendChild(cv);
