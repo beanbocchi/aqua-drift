@@ -60,6 +60,10 @@ const tipSpin = new Sprite();
 tipSpin.anchor.set(0.5);
 tip.addChild(tipBox, tipSpin);
 const flood = new Graphics();
+const floodCaus = new TilingSprite();
+floodCaus.blendMode = 'add';
+const floodMask = new Graphics();
+floodCaus.mask = floodMask;
 const toolbar = new Container();
 const toolbarBg = new Sprite();
 const toolbarCount = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '600', fontSize: 12, fill: '#b13c3c' } });
@@ -82,7 +86,7 @@ const hint = new Sprite();
 const controls = new Sprite();
 controls.anchor.set(0.5);
 hint.anchor.set(0.5, 0);
-H.addChild(vignette, peek, sweep, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, hot, water, grip, frozen, tip, flyLayer, flood, toolbar, rainBox, screenTexts, hint, controls);
+H.addChild(vignette, peek, sweep, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, hot, water, grip, frozen, tip, flyLayer, flood, floodCaus, floodMask, toolbar, rainBox, screenTexts, hint, controls);
 const texts = textBinder(screenTexts);
 
 const floodFill = new FillGradient({
@@ -259,17 +263,34 @@ function syncSweep(playing) {
 
 function syncFlood() {
   const h = G.flood.h;
-  flood.clear();
+  flood.clear(); floodMask.clear();
+  floodCaus.visible = h >= 1;
   if (h < 1) return;
-  const top = VH - h;
-  const wave = (x) => top + Math.sin(x * 0.02 + G.t * 2) * 5 + Math.sin(x * 0.007 - G.t) * 4;
+  const top = VH - h, t = G.t;
+  const wave = (x) => top + Math.sin(x * 0.02 + t * 2) * 6 + Math.sin(x * 0.007 - t) * 5 + Math.sin(x * 0.045 + t * 3.1) * 2;
   const pts = [0, VH + 80];
-  for (let x = 0; x <= V.VW + 20; x += 20) pts.push(x, wave(x));
+  for (let x = 0; x <= V.VW + 20; x += 16) pts.push(x, wave(x));
   pts.push(V.VW + 20, VH + 80);
   flood.poly(pts).fill(floodFill);
+  floodMask.poly(pts).fill(0xffffff);
+  floodCaus.texture = causticTex();
+  floodCaus.setSize(V.VW + 20, h + 90);
+  floodCaus.position.set(0, top - 10);
+  floodCaus.tilePosition.set(t * 18, t * 9);
+  floodCaus.tileScale.set(1.6);
+  floodCaus.alpha = 0.22;
+  for (let k = 0; k < 3; k++) {
+    flood.moveTo(0, wave(0) + 7 + k * 9);
+    for (let x = 16; x <= V.VW + 20; x += 16) flood.lineTo(x, wave(x) + 7 + k * 9 + Math.sin(x * 0.03 - t * 2.4 + k) * 2);
+    flood.stroke({ width: 1.2, color: 0xe6faff, alpha: 0.16 - k * 0.04 });
+  }
   flood.moveTo(0, wave(0));
-  for (let x = 20; x <= V.VW + 20; x += 20) flood.lineTo(x, wave(x));
-  flood.stroke({ width: 2, color: 0xe6faff, alpha: 0.75 });
+  for (let x = 16; x <= V.VW + 20; x += 16) flood.lineTo(x, wave(x));
+  flood.stroke({ width: 3, color: 0xffffff, alpha: 0.85 });
+  for (let x = 0; x <= V.VW; x += 36) {
+    const fx = x + ((t * 30 + x * 7) % 36);
+    flood.circle(fx, wave(fx) - 1, 2.2 + Math.sin(x + t * 4)).fill({ color: 0xffffff, alpha: 0.7 });
+  }
 }
 
 let toolbarSecs = -1;
@@ -455,7 +476,7 @@ export function syncHud() {
   currentStrip.visible = chevrons.visible = cur;
   if (cur) chevrons.tilePosition.y = (G.t * 60) % 60;
   shield.visible = playing && G.fx.shield > 0 && !(G.fx.shield < 3 && Math.sin(G.t * 18) < 0);
-  if (playing) syncFlood(); else flood.clear();
+  if (playing) syncFlood(); else { flood.clear(); floodMask.clear(); floodCaus.visible = false; }
   syncSweep(playing);
   syncRain(playing);
   syncWaterLight(playing);

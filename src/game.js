@@ -1,7 +1,7 @@
 import {
   VH, PADDLE_W, PADDLE_Y, ARROW_W, BASE_SPEED, MAX_SPEED_BONUS,
   AIR_GAIN, RAINBOW,
-  AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, OPEN_S,
+  AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, OPEN_S, FLOOD_LIFT,
 } from './config.js';
 import { G, primary, freshFx, freshInput, hooks, srand, breed } from './state.js';
 import { updateAbility, abilitySpeed } from './ability.js';
@@ -210,7 +210,9 @@ function updatePaddle(dt) {
     want += G.wind * 150;
   }
   const ice = G.state === 'play' && G.level && zoneKey() === 'orbit';
-  P.v = lerp(P.v || 0, want, 1 - Math.exp(-dt * (ice ? 6 : G.in?.drag && !G.in.dir ? 120 : 40)));
+  const soaked = G.flood.h > 60;
+  if (soaked) want *= 0.6;
+  P.v = lerp(P.v || 0, want, 1 - Math.exp(-dt * (ice ? 6 : soaked ? 9 : G.in?.drag && !G.in.dir ? 120 : 40)));
   P.x += P.v * dt;
   const x = clamp(P.x, ARROW_W, V.VW - ARROW_W - P.w);
   if (x !== P.x) { P.x = x; P.v = 0; }
@@ -341,8 +343,14 @@ function updatePlay(dt) {
   const base = BASE_SPEED + Math.min(MAX_SPEED_BONUS, G.camX / 60);
   const water = floodSurface();
   for (const f of G.fishes) {
-    f.speed = base * breed().speed * abilitySpeed() * (f.y > water ? 0.82 : 1);
+    const wet = f.y > water;
+    f.speed = base * breed().speed * abilitySpeed() * (wet ? 0.82 : 1);
     zoneForce(f, wdt);
+    if (wet) f.vy -= FLOOD_LIFT * Math.min(1, (f.y - water) / 110) * wdt;
+    if (wet !== !!f.wet) {
+      f.wet = wet;
+      if (G.flood.h > 30 && f.launched) { splash(f.x, water); sfx.splash(); }
+    }
     normalizeSpeed(f);
     const steps = Math.ceil((f.speed * wdt) / 7);
     for (let i = 0; i < steps; i++) stepFish(f, wdt / steps);

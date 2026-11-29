@@ -29,7 +29,8 @@ export const PILLAR_W = 62;
 export const PILLAR_HP = 5;            // bounces before a pillar segment shatters
 export const TOP_MARGIN = 72;
 export const TOOLBAR_H = 46;
-export const FLOOD_H = 230;            // how far the flood rises above the floor
+export const FLOOD_H = 240;            // how far the flood rises above the floor
+export const FLOOD_LIFT = 420;         // buoyancy on a bubble under the flood (px/s²)
 
 export { MODS } from '../shared/run.js';
 
