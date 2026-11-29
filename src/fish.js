@@ -192,7 +192,7 @@ export function stepFish(f, dt) {
   }
 
   for (const o of G.level.obs) {
-    if (o.dead) continue;
+    if (o.dead || o.ghost) continue;
     if (o.x > f.x + f.r + 2 || o.x + o.w < f.x - f.r - 2) continue;
     hitRect(f, o);
   }
@@ -272,7 +272,7 @@ export function predictPath(x, y, angle, r, maxBounces = 2, maxLen = 1100) {
     if (p.x + r > G.camX + V.VW) { p.x = G.camX + V.VW - r; p.vx = -Math.abs(p.vx); bounced = true; }
     if (p.x - r < G.camX) { p.x = G.camX + r; p.vx = Math.abs(p.vx); bounced = true; }
     for (const o of G.level.obs) {
-      if (o.dead || o.x > p.x + r + 2 || o.x + o.w < p.x - r - 2) continue;
+      if (o.dead || o.ghost || o.x > p.x + r + 2 || o.x + o.w < p.x - r - 2) continue;
       const c = contact(p, o);
       if (!c) continue;
       reflect(p, c);

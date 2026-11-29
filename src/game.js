@@ -1,7 +1,7 @@
 import {
   VH, PADDLE_W, PADDLE_Y, ARROW_W, BASE_SPEED, MAX_SPEED_BONUS,
   AIR_GAIN, RAINBOW,
-  AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, ZONES,
+  AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, ZONES, OPEN_S,
 } from './config.js';
 import { G, primary, freshFx, freshInput, hooks, srand, breed } from './state.js';
 import { updateAbility, abilitySpeed } from './ability.js';
@@ -227,7 +227,18 @@ export function simStep(dt) {
   if (G.spikeT > 0) G.spikeT = Math.max(0, G.spikeT - dt);
   if (G.state === 'play' && G.level) updatePlay(dt);
   for (const f of G.fishes) f.sq = Math.max(0, f.sq - dt * 5);
-  if (G.level) for (const o of G.level.obs) if (o.flash) o.flash = Math.max(0, o.flash - dt * 5);
+  if (G.level) for (const o of G.level.obs) {
+    if (o.flash) o.flash = Math.max(0, o.flash - dt * 5);
+    if (o.ghost) openUp(o, dt);
+  }
+}
+
+/** A popped-up window is solid once it has opened and no bubble is inside it. */
+function openUp(o, dt) {
+  o.open = Math.min(1, (o.open || 0) + dt / OPEN_S);
+  if (o.open < 1) return;
+  const y = o.y + offY(o);
+  o.ghost = G.fishes.some((f) => Math.hypot(f.x - Math.max(o.x, Math.min(o.x + o.w, f.x)), f.y - Math.max(y, Math.min(y + o.h, f.y))) < f.r + 4);
 }
 
 export function update(dt) {

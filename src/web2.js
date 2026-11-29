@@ -1,6 +1,6 @@
 // 2007 internet hazards: download pages full of fake buttons, "your PC has issues" scanners,
 // adware bursts, a punch-the-monkey banner and the free_song.mp3 gamble. Shared simulation.
-import { VH, POPUPS, POWER, CAPSULE_POOL } from './config.js';
+import { SPAWN_FLOOR, POPUPS, POWER, CAPSULE_POOL } from './config.js';
 import { G, sr, sweighted, breed } from './state.js';
 import { V } from './view.js';
 import { addScore, addAir } from './scoring.js';
@@ -41,7 +41,7 @@ const inside = (c, o, oy, b, pad = 8) => c.cx >= o.x + b.x - pad && c.cx <= o.x 
 
 function adPopup(x, y) {
   const w = 178, h = 104;
-  G.level.obs.push({ type: 'popup', x: x - w / 2, y: Math.max(90, Math.min(VH - 300, y)), w, h, hp: 2, maxHp: 2, v: (sr() * POPUPS.length) | 0, mov: null, flash: 1, seed: sr() * 1000 });
+  G.level.obs.push({ type: 'popup', x: x - w / 2, y: Math.max(90, Math.min(SPAWN_FLOOR - h, y)), w, h, hp: 2, maxHp: 2, v: (sr() * POPUPS.length) | 0, mov: null, flash: 1, open: 0, ghost: true, seed: sr() * 1000 });
 }
 
 /** The bubble hit a download page. Returns true when it was handled (always bounces first). */
@@ -115,7 +115,7 @@ export function openMp3(x, y) {
 /** Adware: three "helpful offers" open at once ahead of the bubble. */
 export function adwareBurst() {
   const x = G.camX + V.VW * 0.78;
-  for (let i = 0; i < 3; i++) adPopup(x + i * 70, 120 + i * 110);
+  for (let i = 0; i < 3; i++) adPopup(x + i * 70, 100 + i * 90);
   toast('FishBar Deluxe', 'Thanks for installing! We added 3 offers you will love.', 'bad');
   sfx.error();
   say('adware', { cooldown: 30000 });

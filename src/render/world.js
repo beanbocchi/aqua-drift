@@ -195,7 +195,10 @@ const popups = new Binder(obstacles, (o) => {
 }, (c, o) => {
   syncHits(c, o, `pcrack:${Math.round(o.seed)}:${o.w}:${o.h}`);
   c.parts.ring.alpha = 0.5 * (0.6 + 0.4 * Math.sin(G.t * 6 + o.seed));
-  c.position.set(o.x, o.y + offY(o));
+  const k = o.open ?? 1, s = 0.86 + 0.14 * (1 - (1 - k) ** 3);
+  c.scale.set(s);
+  c.alpha = o.ghost ? Math.min(k, 0.55) : 1;
+  c.position.set(o.x + o.w * (1 - s) / 2, o.y + offY(o) + o.h * (1 - s) / 2);
 }, null, byId);
 
 const downloads = new Binder(obstacles, (o) => {

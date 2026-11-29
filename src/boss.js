@@ -1,4 +1,4 @@
-import { VH, ZONE_LEN, PADDLE_Y, AIR_GAIN } from './config.js';
+import { VH, ZONE_LEN, PADDLE_Y, AIR_GAIN, SPAWN_FLOOR } from './config.js';
 import { G, hooks, sr, srand, sweighted, breed, freshFx } from './state.js';
 import { V } from './view.js';
 import { addScore, addAir, destroyObs, spikes } from './scoring.js';
@@ -11,7 +11,7 @@ import { rand, TAU } from './util.js';
 import { bossGate } from '../shared/run.js';
 
 export const BOSS_W = 440, BOSS_H = 230, BTN_W = 112, BTN_H = 34;
-const TOP = 140, ENTER = 1.2;
+const TOP = 140, ENTER = 1.2, LIFT = 36, KID_Y = TOP - LIFT + BOSS_H + 22;
 const PARRY = 0.2, PARRY_CD = 0.6, REF_SPEED = 640, KID_ID = 100000;
 
 export const btnX = (i) => (BOSS_W - 3 * BTN_W - 32) / 2 + i * (BTN_W + 16);
@@ -116,25 +116,25 @@ function spawnKids(o, ph, uac) {
   const style = uac ? 'uac' : o.kind === 'hills' ? 'tile' : o.kind === 'orbit' ? 'bsod' : 'modal';
   const X = G.camX, W = V.VW;
   const add = (k, x, y, w, h, hp, extra) => G.level.obs.push({
-    type: 'popup', kid: style, x, y, w, h, hp, maxHp: hp, v: 0, mov: null, flash: 1,
+    type: 'popup', kid: style, x, y, w, h, hp, maxHp: hp, v: 0, mov: null, flash: 1, open: 0, ghost: true,
     seed: (o.lvl * 131 + ph * 17 + k * 7) % 997, id: coop() ? -(KID_ID + o.lvl * 100 + ph * 10 + k) : 0, ...extra,
   });
-  if (style === 'uac') add(0, X + W / 2 - 170, 418, 340, 124, 1, { boss: o.kind });
+  if (style === 'uac') add(0, X + W / 2 - 170, KID_Y - 6, 340, 124, 1, { boss: o.kind });
   else if (style === 'bsod') {
-    const n = ph === 1 ? 6 : 8, cols = 4, gap = 14, h = 26;
+    const n = ph === 1 ? 6 : 8, cols = 4, gap = 14, h = 24;
     const w = Math.min(250, (W - 160) / cols - gap);
     for (let k = 0; k < n; k++) {
       const row = (k / cols) | 0, inRow = Math.min(cols, n - row * cols), c = k % cols;
       const x0 = X + (W - (inRow * w + (inRow - 1) * gap)) / 2;
-      add(k, x0 + c * (w + gap), 410 + row * (h + 12), w, h, 1, { line: (o.lvl + k + ph * 3) % 8 });
+      add(k, x0 + c * (w + gap), KID_Y + row * (h + 8), w, h, 1, { line: (o.lvl + k + ph * 3) % 8 });
     }
   } else {
     const tile = style === 'tile';
     const n = tile ? (ph === 1 ? 3 : 4) : (ph === 1 ? 2 : 3);
-    const w = tile ? 132 : 176, h = tile ? 84 : 96;
+    const w = tile ? 124 : 176, h = tile ? 70 : 84, dy = tile ? 12 : 0;
     for (let k = 0; k < n; k++) {
       const cx = X + W * (k + 1) / (n + 1);
-      add(k, cx - w / 2, (tile ? 412 : 424) + (k % 2) * 26, w, h, 2, tile ? { sh: 1.6 + k * 0.8 } : { boss: o.kind });
+      add(k, cx - w / 2, Math.min(SPAWN_FLOOR - h, KID_Y + (k % 2) * dy), w, h, 2, tile ? { sh: 1.6 + k * 0.8 } : { boss: o.kind });
     }
   }
 }
@@ -577,7 +577,8 @@ function move(o, dt, k, ease, range) {
     x = o.fx;
   }
   o.x = Math.max(G.camX + 10, Math.min(G.camX + V.VW - BOSS_W - 10, x + o.kx));
-  o.y = -BOSS_H + (TOP + BOSS_H) * ease + Math.sin(o.t * 1.3) * 18 * k + o.ky;
+  o.lift = (o.lift || 0) + ((shielded() ? LIFT : 0) - (o.lift || 0)) * (1 - Math.exp(-dt * 6));
+  o.y = -BOSS_H + (TOP + BOSS_H) * ease + Math.sin(o.t * 1.3) * 18 * k + o.ky - o.lift;
 }
 
 /** Each boss answers its buttons in character. */
