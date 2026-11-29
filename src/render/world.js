@@ -136,10 +136,20 @@ const bricks = new Binder(obstacles, (o) => {
   const c = new Container();
   c.addChild(sprite(baked(brickKey(o), o.w, o.h, (g) => art.brick(g, o))));
   addHitParts(c, o, brickKey(o), (g) => art.brickShape(g, o));
+  const tw = sprite(tex.glint(), 0.5, 0.5);
+  tw.position.set(Math.min(14, o.w * 0.25), 6);
+  tw.blendMode = 'add';
+  c.addChild(tw);
+  c.twinkle = tw;
   return c;
 }, (c, o) => {
   syncHits(c, o, `bcrack:${Math.round(o.seed)}:${o.w}:${o.h}`);
   c.position.set(o.x, o.y + offY(o));
+  // A wave of light sweeps across the glass every few seconds and makes each brick glint as it passes.
+  const d = Math.abs((o.x - G.camX + o.y * 0.35) - ((G.t * 520) % (V.VW * 2.6) - V.VW * 0.3));
+  const k = Math.max(0, 1 - d / 70);
+  c.twinkle.visible = k > 0;
+  if (k > 0) { c.twinkle.alpha = k; c.twinkle.scale.set(0.7 + k * 0.9); c.twinkle.rotation = G.t * 2; }
 });
 
 const popups = new Binder(obstacles, (o) => {
