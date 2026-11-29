@@ -1,5 +1,5 @@
 // The fish-in-a-bubble: creation, collision physics, and the aim-line prediction.
-import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H } from './config.js';
+import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H, PADDLE_KEY_SPEED } from './config.js';
 import { G, breed, hooks } from './state.js';
 import { V, viewTop } from './view.js';
 import { offY, popupClose } from './level.js';
@@ -53,6 +53,7 @@ function contact(f, o) {
 }
 
 function reflect(f, c) {
+  f.spin = 0;
   f.x += c.nx * c.pen; f.y += c.ny * c.pen;
   const vn = f.vx * c.nx + f.vy * c.ny;
   if (vn < 0) { f.vx -= 2 * vn * c.nx; f.vy -= 2 * vn * c.ny; }
@@ -143,11 +144,12 @@ function hitJumper(f, j) {
  */
 function screenWalls(f) {
   const left = G.camX, right = G.camX + V.VW;
-  if (f.x + f.r > right) { f.x = right - f.r; f.vx = -Math.abs(f.vx); f.sq = 1; sfx.wall(); }
+  if (f.x + f.r > right) { f.x = right - f.r; f.vx = -Math.abs(f.vx); f.sq = 1; f.spin = 0; sfx.wall(); }
   if (f.x - f.r >= left) return;
   f.x = left + f.r;
   f.vx = Math.abs(f.vx);
   f.sq = 1;
+  f.spin = 0;
   sfx.wall();
   for (const o of G.level.obs) {
     if (o.dead || o.type !== 'pillar' || o.x > f.x + f.r || o.x + o.w < f.x - f.r) continue;
@@ -164,7 +166,19 @@ function screenWalls(f) {
   }
 }
 
+/** A moving scrollbar cuts the bubble: it leaves angled with the swipe and keeps curving that way for a moment. */
+const CUT = 0.38, SPIN = 520, SPIN_FADE = 2.2;
+
+function curve(f, dt) {
+  if (!f.spin) return;
+  f.vx += f.spin * SPIN * dt;
+  normalizeSpeed(f);
+  f.spin *= Math.exp(-dt * SPIN_FADE);
+  if (Math.abs(f.spin) < 0.03) f.spin = 0;
+}
+
 export function stepFish(f, dt) {
+  curve(f, dt);
   f.x += f.vx * dt; f.y += f.vy * dt;
 
   // The top of the browser is a real wall (lowered by the troll toolbar).
@@ -173,6 +187,7 @@ export function stepFish(f, dt) {
     f.y = ceil + f.r;
     f.vy = Math.abs(f.vy);
     f.sq = 1;
+    f.spin = 0;
     sfx.wall();
   }
 
@@ -190,8 +205,12 @@ export function stepFish(f, dt) {
   const overPaddle = f.x >= px - f.r * 0.7 && f.x <= px + pw + f.r * 0.7;
   if (f.vy > 0 && overPaddle && f.y + f.r >= PADDLE_Y && f.y + f.r <= PADDLE_Y + PADDLE_H + 16) {
     const hit = clamp((f.x - (px + pw / 2)) / (pw / 2 + f.r * 0.4), -1, 1);
-    f.vx = Math.sin(hit) * f.speed;
-    f.vy = -Math.cos(hit) * f.speed;
+    const cut = clamp((G.paddle.v || 0) / PADDLE_KEY_SPEED, -1.2, 1.2);
+    const a = clamp(hit + cut * CUT, -1.15, 1.15);
+    f.vx = Math.sin(a) * f.speed;
+    f.vy = -Math.cos(a) * f.speed;
+    f.spin = Math.abs(cut) > 0.15 ? cut : 0;
+    if (Math.abs(cut) > 0.6) burst(f.x, PADDLE_Y, 10, ['#ffffff', '#d6f6ff'], 'spark');
     f.y = PADDLE_Y - f.r;
     f.sq = 1;
     G.paddle.glow = 1;

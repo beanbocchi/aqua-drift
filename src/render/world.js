@@ -482,14 +482,19 @@ function makeFish(f) {
   const emo = new Text({ text: '', style: { fontSize: 34 } });
   emo.anchor.set(0.5);
   emo.resolution = V.DPR * V.S;
-  c.addChild(body, bubble, iri, iri2, ring, air, sayBg, say, emo);
-  c.parts = { body, flip, tilt, img, bubble, ring, iri, iri2, air, say, sayBg, emo };
+  const swirl = new Graphics();
+  for (let i = 0; i < 2; i++) swirl.arc(0, 0, f.r + 7, i * Math.PI, i * Math.PI + 1.9).stroke({ width: 3, color: 0xffffff, alpha: 0.85, cap: 'round' });
+  swirl.visible = false;
+  c.addChild(body, bubble, iri, iri2, ring, swirl, air, sayBg, say, emo);
+  c.parts = { body, flip, tilt, img, bubble, ring, swirl, iri, iri2, air, say, sayBg, emo };
   return c;
 }
 
 function syncFish(c, f) {
   const p = c.parts;
   c.position.set(f.x, f.y);
+  p.swirl.visible = !!f.spin && Math.abs(f.spin) > 0.1;
+  if (p.swirl.visible) { p.swirl.rotation = G.t * 16 * Math.sign(f.spin); p.swirl.alpha = Math.min(1, Math.abs(f.spin) * 1.3); }
   c.scale.set(f.scale);
   const sp = Math.hypot(f.vx, f.vy) || 1;
   const lag = f.launched ? f.r * 0.1 / sp : 0;
