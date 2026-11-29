@@ -60,6 +60,39 @@ async function renderPicker() {
   grid.querySelector('.slideshow').style.backgroundImage = shots.map((u) => `url(${u})`).join(',');
 }
 
+const GLASS = [
+  ['sky', 'Sky', [120, 185, 230]], ['twilight', 'Twilight', [45, 85, 170]], ['sea', 'Sea', [40, 165, 170]],
+  ['leaf', 'Leaf', [95, 170, 65]], ['sun', 'Sun', [230, 190, 45]], ['pumpkin', 'Pumpkin', [235, 135, 45]],
+  ['ruby', 'Ruby', [200, 55, 65]], ['blush', 'Blush', [230, 125, 170]], ['violet', 'Violet', [140, 95, 200]],
+  ['slate', 'Slate', [110, 120, 135]], ['frost', 'Frost', [228, 232, 238]],
+];
+const mix = (c, k, a) => `rgba(${c.map((v) => Math.round(v + (255 - v) * k)).join(',')},${a})`;
+function applyGlass() {
+  const g = GLASS.find((x) => x[0] === settings.glass);
+  const root = document.documentElement.style;
+  if (!g || g[0] === 'sky') { for (const v of ['--wc1', '--wc2', '--wc3']) root.removeProperty(v); return; }
+  root.setProperty('--wc1', mix(g[2], 0.5, 0.9));
+  root.setProperty('--wc2', mix(g[2], 0, 0.78));
+  root.setProperty('--wc3', mix(g[2], 0.22, 0.82));
+}
+function renderGlass() {
+  const row = $('glassRow');
+  row.innerHTML = '';
+  for (const [id, name, c] of GLASS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'glass-sw' + (settings.glass === id ? ' sel' : '');
+    b.dataset.k = id;
+    b.title = name;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(settings.glass === id));
+    b.setAttribute('aria-label', name);
+    b.style.setProperty('--sw', `rgb(${c.join(',')})`);
+    row.appendChild(b);
+  }
+  $('glassName').textContent = '· ' + (GLASS.find((x) => x[0] === settings.glass) || GLASS[0])[1];
+}
+
 const skinOk = (s) => !s.ach || achieved[s.ach];
 function renderSkins() {
   const row = $('skinRow');
@@ -90,6 +123,7 @@ function openPersonalize(on) {
   if (!on) return;
   $('optGadgets').checked = settings.gadgets;
   renderSkins();
+  renderGlass();
   renderPicker();
   $('wallOk').focus();
 }
@@ -98,6 +132,7 @@ export function closePersonalize() { closeCtx(); openPersonalize(false); }
 
 export function bindPersonalize() {
   applyGadgets();
+  applyGlass();
   const menu = $('menu');
   menu.addEventListener('contextmenu', (e) => {
     if (G.state !== 'menu' || e.target.closest('.menu-card, input, textarea')) return;
@@ -137,6 +172,14 @@ export function bindPersonalize() {
     sendSkin(b.dataset.k);
     renderSkins();
     sfx.pearl();
+  });
+  $('glassRow').addEventListener('click', (e) => {
+    const b = e.target.closest('.glass-sw');
+    if (!b || b.dataset.k === settings.glass) return;
+    setSetting('glass', b.dataset.k);
+    applyGlass();
+    renderGlass();
+    sfx.click();
   });
   $('setPersonalize').addEventListener('click', () => { $('setWin').classList.add('hidden'); openPersonalize(true); });
   $('optGadgets').addEventListener('change', (e) => { setSetting('gadgets', e.target.checked); applyGadgets(); });
