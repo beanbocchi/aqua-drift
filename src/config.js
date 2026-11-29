@@ -276,7 +276,7 @@ export const FISH = {
     name: 'Puffer', role: 'Tank', r: 33, speed: 0.88, drain: 1.03, air: 1, score: 1, caps: 1, luck: 0, spiky: 8,
     blurb: 'Slow, steady, tough.',
     passive: 'Spiky Hide',
-    ab: 'puff', cost: 0.2, cd: 4, dur: 0, abName: 'Puff', abDesc: 'Shatters glass nearby',
+    ab: 'puff', cost: 0.2, cd: 4, dur: 0, abName: 'Puff', abDesc: 'Blasts everything nearby',
   },
   sword: {
     name: 'Swordfish', role: 'Striker', r: 32, speed: 1.03, drain: 1, air: 1, score: 1, caps: 1, luck: 0, dmg: 2, nr: 1.6,

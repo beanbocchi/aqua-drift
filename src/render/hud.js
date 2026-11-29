@@ -283,8 +283,8 @@ function syncToolbar() {
 }
 
 const CONTROLS = {
-  key: [[['Mouse'], 'or'], [['A', 'D'], 'Move'], [['Space'], 'Ability'], [['Click'], 'Parry orbs']],
-  touch: [[['Hold left / right'], 'Move'], [['Fish button'], 'Ability'], [['Tap'], 'Parry orbs']],
+  key: [[['Mouse'], 'or'], [['A', 'D'], 'Move'], [['Space'], 'Ability']],
+  touch: [[['Hold left / right'], 'Move'], [['Fish button'], 'Ability']],
 };
 let controlsAt = -9;
 /** While the fish drops in (or waits to launch) and a moment after, the controls sit above the scrollbar. */

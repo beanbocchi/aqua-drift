@@ -308,7 +308,7 @@ body.online #pauseBtn { display: none; }
   .troll kbd { display: none; }
 }
 
-#duelHud[data-mode="sea"] .roster { top: 104px; transform: none; }
+#duelHud[data-mode="sea"] .roster { top: 104px; left: auto; right: 14px; transform: none; }
 
 #virusBar .troll.armed { outline: 2px solid #ffe36b; box-shadow: 0 0 14px #ffe36b; }
 body.placing #game { cursor: crosshair; }

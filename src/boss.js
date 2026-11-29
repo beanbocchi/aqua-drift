@@ -12,8 +12,7 @@ import { bossGate } from '../shared/run.js';
 
 export const BOSS_W = 384, BOSS_H = 200, BTN_W = 112, BTN_H = 34, BTN_GAP = 10;
 const TOP = 140, ENTER = 1.2, LIFT = 36, KID_Y = TOP - LIFT + BOSS_H + 22;
-export const PARRY = 0.2;
-const PARRY_CD = 0.6, REF_SPEED = 640, KID_ID = 100000;
+const REF_SPEED = 640, SMACK_SLOP = 8, KID_ID = 100000;
 
 export const btnX = (i) => (BOSS_W - 3 * BTN_W - 2 * BTN_GAP) / 2 + i * (BTN_W + BTN_GAP);
 export const BTN_Y = BOSS_H - BTN_H - 14;
@@ -94,7 +93,7 @@ function spawn() {
   sfx.error();
   G.shake = Math.max(G.shake, 8);
   say('boss', { force: true });
-  if (G.bossCleared < 0) addText(V.VW / 2, 520, 'Click or tap as an orb lands to reflect it!', '#fff2a0', 24, true);
+  if (G.bossCleared < 0) addText(V.VW / 2, 520, 'Hit the orbs with your fish!', '#fff2a0', 24, true);
   const p = G.bossPh;
   if (p && p.z === z) enterPhase(o, p.ph, p.uac);
   G.bossPh = null;
@@ -201,38 +200,43 @@ export function bossBlackout() {
   return 0;
 }
 
-function updateParry(dt) {
-  const P = G.paddle;
-  P.parry = Math.max(0, (P.parry || 0) - dt);
-  P.pcd = Math.max(0, (P.pcd || 0) - dt);
-  const f = G.fishes[0];
-  if (G.in.launch && P.pcd <= 0 && !G.spectate && f && f.launched) {
-    P.parry = PARRY; P.pcd = PARRY_CD;
-    P.glow = Math.max(P.glow, 0.5);
+/**
+ * A fish knocks an orb like a billiard ball, straight away from the fish's centre.
+ * Knocked upward it turns green and flies at the boss; knocked downward it stays an error orb.
+ */
+function smack(b) {
+  for (const f of G.fishes) {
+    if (!f.launched) continue;
+    const dx = b.x - f.x, dy = b.y - f.y, d = Math.hypot(dx, dy) || 1, reach = f.r + b.r + SMACK_SLOP;
+    if (d > reach) continue;
+    if (b.fake) { b.dead = true; addText(b.x, b.y - 30, 'Fake!', '#ffc8f4', 20); burst(b.x, b.y, 8, ['#ffffff', '#ffb0f0'], 'spark'); return true; }
+    const ux = dx / d, uy = dy / d;
+    b.x = f.x + ux * (reach + 1); b.y = f.y + uy * (reach + 1);
+    if (uy < 0) {
+      b.ref = 1; b.t = 0;
+      b.vx = ux * REF_SPEED; b.vy = uy * REF_SPEED;
+      burst(b.x, b.y, 16, ['#ffffff', '#bfffd8', '#5fe39a'], 'spark');
+      sfx.shield();
+      G.shake = Math.max(G.shake, 4);
+    } else {
+      const sp = REF_SPEED * 0.6;
+      b.vx = ux * sp; b.vy = Math.max(uy, 0.35) * sp;
+      sfx.clink();
+    }
+    return true;
   }
-}
-
-function reflect(b, o) {
-  const P = G.paddle;
-  b.ref = 1; b.t = 0;
-  b.y = PADDLE_Y - b.r - 1;
-  const dx = o.x + BOSS_W / 2 - b.x, dy = o.y + BOSS_H / 2 - b.y, d = Math.hypot(dx, dy) || 1;
-  b.vx = dx / d * REF_SPEED; b.vy = dy / d * REF_SPEED;
-  P.parry = 0; P.pcd = 0.15; P.glow = 1;
-  addText(b.x, PADDLE_Y - 60, 'Parry!', '#bfffd8', 26);
-  burst(b.x, PADDLE_Y, 16, ['#ffffff', '#bfffd8', '#5fe39a'], 'spark');
-  sfx.shield();
-  G.shake = Math.max(G.shake, 4);
+  return false;
 }
 
 const overlaps = (b, k) => b.x + b.r > k.x && b.x - b.r < k.x + k.w && b.y + b.r > k.y && b.y - b.r < k.y + k.h;
 
 function stepReflected(b, o, dt) {
   const dx = o.x + BOSS_W / 2 - b.x, dy = o.y + BOSS_H / 2 - b.y, d = Math.hypot(dx, dy) || 1;
-  const k = Math.min(1, dt * 4);
+  const k = Math.min(1, dt * 2.5);
   b.vx += (dx / d * REF_SPEED - b.vx) * k; b.vy += (dy / d * REF_SPEED - b.vy) * k;
   b.x += b.vx * dt; b.y += b.vy * dt;
-  if (b.t > 3) { b.dead = true; return; }
+  if (b.x < G.camX + b.r || b.x > G.camX + V.VW - b.r) { b.vx = -b.vx; b.x = Math.max(G.camX + b.r, Math.min(G.camX + V.VW - b.r, b.x)); }
+  if (b.t > 3 || b.y < -60) { b.dead = true; return; }
   for (const c of G.level.obs) {
     if (!c.kid || c.dead || c.kid === 'uac' || !overlaps(b, c)) continue;
     b.dead = true;
@@ -244,15 +248,20 @@ function stepReflected(b, o, dt) {
   if (!overlaps(b, o)) return;
   b.dead = true;
   burst(b.x, b.y, 20, ['#ffffff', '#bfffd8', '#5fe39a'], 'shard');
-  if (blocked(o, b.x, b.y + 40)) return;
+  blast(o, b.x, b.y, 'Reflected!');
+}
+
+/** A reflected orb or a Puff: two HP, wherever it lands on the dialog. */
+export function blast(o, x, y, what) {
+  if (o.t < ENTER || blocked(o, x, y + 40)) return;
   o.flash = 1;
   pushUpdate(o);
-  addText(b.x, b.y + 60, 'Reflected! -2 HP', '#bfffd8', 24);
+  addText(x, y + 60, `${what} -2 HP`, '#bfffd8', 24);
   addScore(200);
   sfx.close();
   G.shake = Math.max(G.shake, 7);
   if (coop()) { hooks.bossHit(-2); stress(o, 0.4); return; }
-  hurt(o, 2, b.x, b.y + 90, 0.4);
+  hurt(o, 2, x, y + 90, 0.4);
 }
 
 export function updateBoss(dt) {
@@ -269,7 +278,6 @@ export function updateBoss(dt) {
   const ease = 1 - (1 - k) ** 3;
   const range = Math.max(0, V.VW / 2 - BOSS_W / 2 - 70);
   move(o, dt, k, ease, range);
-  updateParry(dt);
 
   if (o.upd !== undefined && k >= 1) {
     o.upd += dt / (o.ph >= 2 ? 17 : 24);
@@ -307,6 +315,7 @@ export function updateBoss(dt) {
     if (b.ref) { stepReflected(b, o, dt); continue; }
     if (b.spin) { spinOrb(b, o); continue; }
     if (b.nag && nagHit(b, o)) continue;
+    if (!b.nag && smack(b) && (b.ref || b.dead)) continue;
     if (G.wind) b.vx += G.wind * 260 * dt;
     if (b.sway) b.vx += b.sway * Math.cos(b.t * 2.4) * dt * 2;
     if (b.home && b.y < PADDLE_Y - 140) b.vx += Math.max(-1, Math.min(1, (px + P.w / 2 - b.x) / 200)) * 160 * dt;
@@ -316,7 +325,6 @@ export function updateBoss(dt) {
     if (!G.spectate && b.y + (b.nag ? b.h / 2 : b.r) >= PADDLE_Y && b.x >= px - half && b.x <= px + P.w + half) {
       if (b.fake) { b.dead = true; addText(b.x, PADDLE_Y - 50, 'Fake!', '#ffc8f4', 20); burst(b.x, PADDLE_Y, 8, ['#ffffff', '#ffb0f0'], 'spark'); continue; }
       if (b.nag) { acceptNag(b, o); continue; }
-      if (P.parry > 0) { reflect(b, o); continue; }
       b.dead = true;
       if (spikes(b.x)) continue;
       G.nr = { phase: 'frozen', t: 0.55 };
@@ -629,7 +637,6 @@ function nagHit(b, o) {
 
 function acceptNag(b, o) {
   b.dead = true;
-  if (G.paddle.parry > 0) { addText(b.x, PADDLE_Y - 50, 'Declined!', '#bfffd8', 22); sfx.shield(); return; }
   o.upd = Math.min(0.97, (o.upd ?? 0) + 0.3);
   addText(b.x, PADDLE_Y - 50, 'Restart scheduled!', '#ffd0a0', 22);
   burst(b.x, PADDLE_Y, 12, ['#ffffff', '#ffd0a0'], 'spark');

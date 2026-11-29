@@ -2,7 +2,8 @@
 import { G, primary, breed, sweighted } from './state.js';
 import { CAPSULE_POOL, GOOD_CAPSULES, PADDLE_Y, AB_FLOOR } from './config.js';
 import { offY } from './level.js';
-import { destroyObs } from './scoring.js';
+import { destroyObs, crackPillar } from './scoring.js';
+import { blast } from './boss.js';
 import { burst, addText, puffWave } from './effects.js';
 import { sfx } from './audio.js';
 
@@ -37,10 +38,13 @@ export function abilitySpeed() {
 
 function puff(f) {
   for (const o of G.level.obs) {
-    if (o.dead || o.kid === 'uac' || (o.type !== 'brick' && o.type !== 'popup')) continue;
+    if (o.dead || o.kid === 'uac' || o.fixed) continue;
     const oy = o.y + offY(o);
     const cx = Math.max(o.x, Math.min(f.x, o.x + o.w)), cy = Math.max(oy, Math.min(f.y, oy + o.h));
-    if (Math.hypot(f.x - cx, f.y - cy) < PUFF_R) destroyObs(o, oy, 'shake');
+    if (Math.hypot(f.x - cx, f.y - cy) >= PUFF_R) continue;
+    if (o.type === 'boss') blast(o, cx, cy, 'Puff!');
+    else if (o.type === 'pillar') crackPillar(o, cx, cy, oy, 2);
+    else destroyObs(o, oy, 'shake');
   }
   f.sq = 1;
   G.shake = Math.max(G.shake, 12);

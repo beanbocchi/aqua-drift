@@ -33,7 +33,7 @@ export const freshWorld = () => ({
   camX: 0,
   scrollV: 0,
   aim: -1.25,
-  paddle: { x: 400, w: PADDLE_W, glow: 0, v: 0, parry: 0, pcd: 0 },
+  paddle: { x: 400, w: PADDLE_W, glow: 0, v: 0 },
   platformLocked: true,
   fishes: [],                 // fishes[0] is the one the camera follows
   fx: freshFx(),

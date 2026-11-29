@@ -98,10 +98,10 @@ export const PICS = {
   },
   parry(g) {
     sea(g); bar(g, 55, 80, 0.6);
-    g.save(); g.translate(95, BAR_Y - 17); art.errorOrb(g, 9); g.restore();
-    key(g, 12, 18, touch() ? 'tap' : 'click', 46);
-    arrow(g, 106, BAR_Y - 28, 130, 40, 150, 14);
-    label(g, 'right as it lands', 70, 56);
+    art.glassBubble(g, 88, 66, 12, true);
+    g.save(); g.translate(104, 46); art.errorOrb(g, 9); g.restore();
+    arrow(g, 112, 38, 140, 14, 150, 12);
+    label(g, 'hit it up', 60, 20);
   },
   nr(g) {
     g.fillStyle = lin(g, 0, PIC_H, [[0, '#8fe2ff'], [1, '#1677c9']]); g.fillRect(0, 0, PIC_W, PIC_H);

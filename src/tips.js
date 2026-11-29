@@ -14,7 +14,6 @@ const S = store.get(KEY, { shown: {}, learned: {}, lastRunFell: false });
 const save = () => store.set(KEY, S);
 const touch = () => document.body.classList.contains('touch');
 const E = () => (touch() ? 'tap the fish button' : 'press Space');
-const PARRY = () => (touch() ? 'tap' : 'click');
 
 /** Each tip: a few takes in the buddy's voice; a player sees at most two of them, never the same one twice. */
 const TIPS = {
@@ -43,8 +42,8 @@ const TIPS = {
     'pro move: move the scrollbar while you hit. the bubble curves the way you swiped.',
   ],
   parry: [
-    () => `when an error orb lands on the scrollbar, ${PARRY()} right then. you send it back. with interest.`,
-    () => `${PARRY()} just as an orb hits the scrollbar. it is called a parry. it is called being good at this.`,
+    'bonk an error orb with your fish from below. it flies back at the boss. with interest.',
+    'error orbs are billiard balls now. hit them up with the fish, not down onto your own scrollbar.',
   ],
   nr: [
     'hit the dialog a few times in a row and it stops responding. frozen windows take extra damage. just like real life.',
@@ -192,7 +191,7 @@ const PRO = [
   { pic: 'cut', text: () => 'Pro tip: slide the scrollbar as the bubble lands and it curves that way. Aim with it.' },
   { pic: 'close', text: () => 'Pro tip: hit the red X on a pop-up and it closes in one hit.' },
   { pic: 'ability', text: () => `Pro tip: ${E()} uses your fish's ability. The white line in the scrollbar shows what it costs.` },
-  { pic: 'parry', text: () => `Pro tip: in a boss fight, ${PARRY()} as an orb lands to send it back.` },
+  { pic: 'parry', text: () => 'Pro tip: hit error orbs upward with your fish. They fly back at the boss.' },
   { pic: 'nr', text: () => 'Pro tip: hit a boss dialog a few times in a row. Frozen dialogs take extra damage.' },
   { pic: 'capsule', text: () => 'Pro tip: catch capsules with the scrollbar. Most help. Read the label first.' },
   { pic: 'pearl', text: () => 'Pro tip: pearls and broken glass both refill your air.' },
