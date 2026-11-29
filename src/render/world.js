@@ -1,5 +1,5 @@
 import { Container, Sprite, Graphics, Text, Color, TilingSprite, Texture } from 'pixi.js';
-import { POWER, PILLAR_HP, VH, FISH_IMG, SKINS, ZONES, ZONE_LEN } from '../config.js';
+import { POWER, PILLAR_HP, VH, PADDLE_Y, FISH_IMG, SKINS, ZONES, ZONE_LEN } from '../config.js';
 import { settings } from '../settings.js';
 import { G, breed } from '../state.js';
 import { dashPower } from '../ability.js';
@@ -8,7 +8,7 @@ import { V, viewTop } from '../view.js';
 import { offY, popupClose, zoneByIdx } from '../level.js';
 import { predictPath } from '../fish.js';
 import { clamp } from '../util.js';
-import { BOSS_W, BOSS_H, BTN_W, BTN_H, BTN_Y, btnX, bossBlackout, nrFade } from '../boss.js';
+import { BOSS_W, BOSS_H, BTN_W, BTN_H, BTN_Y, btnX, bossBlackout, nrFade, PARRY } from '../boss.js';
 import { DL_SLOTS, SCAN_BTN, MONKEY } from '../web2.js';
 import { buddyPos } from '../powers.js';
 import { app, layers } from './stage.js';
@@ -333,6 +333,41 @@ const bosses = new Binder(obstacles, (o) => {
 });
 
 const orbs = new SpritePool(orbLayer);
+const cue = new Graphics();
+const cueText = new Text({ text: 'Click!', style: { fontFamily: art.FONT, fontWeight: '800', fontSize: 22, fill: '#eafff2', stroke: { color: '#0d6b3a', width: 4 } } });
+cueText.anchor.set(0.5, 1);
+cueText.resolution = V.DPR * V.S;
+orbLayer.addChild(cue, cueText);
+
+/**
+ * Parry cue: an orb about to land on the scrollbar gets a ring that closes in on it and
+ * a mark where it will land. Both turn green when a click right now would reflect it.
+ */
+function syncCue() {
+  cue.clear();
+  cueText.visible = false;
+  if (G.spectate || G.watching) return;
+  const P = G.paddle, px = G.camX + P.x;
+  let soon = null;
+  for (const b of G.bossOrbs) {
+    if (b.ref || b.fake || b.nag || b.spin || b.vy <= 0) continue;
+    const tti = (PADDLE_Y - b.r - b.y) / b.vy;
+    if (tti < 0 || tti > 0.9) continue;
+    const lx = b.x + b.vx * tti;
+    if (lx < px - b.r || lx > px + P.w + b.r) continue;
+    const k = clamp((tti - PARRY) / 0.7, 0, 1), now = tti <= PARRY + 0.03;
+    const col = now ? 0x5fe39a : 0xffffff;
+    cue.circle(b.x, b.y, b.r + 6 + 46 * k).stroke({ width: now ? 4 : 2.5, color: col, alpha: now ? 1 : 0.35 + 0.5 * (1 - k) });
+    cue.ellipse(lx, PADDLE_Y - 4, b.r + 8, 5).fill({ color: col, alpha: now ? 0.85 : 0.25 + 0.4 * (1 - k) });
+    if (now && (!soon || tti < soon.tti)) soon = { tti, x: b.x, y: b.y - b.r - 12 };
+  }
+  if (soon) {
+    cueText.visible = true;
+    cueText.text = document.body.classList.contains('touch') ? 'Tap!' : 'Click!';
+    cueText.position.set(soon.x, soon.y);
+  }
+}
+
 function syncOrbs() {
   orbs.begin();
   const t = baked('errorOrb', 64, 64, (g) => art.errorOrb(g, 15), { ox: 32, oy: 32 });
@@ -841,7 +876,7 @@ export function syncWorld() {
   else ribbon.clear();
   syncRecord(playing);
   syncBuddy(playing);
-  if (playing) syncOrbs(); else { orbs.begin(); orbs.end(); }
+  if (playing) { syncOrbs(); syncCue(); } else { orbs.begin(); orbs.end(); cue.clear(); cueText.visible = false; }
   syncShade(playing);
   syncParticles();
   syncAim();

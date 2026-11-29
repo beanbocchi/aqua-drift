@@ -12,7 +12,8 @@ import { bossGate } from '../shared/run.js';
 
 export const BOSS_W = 384, BOSS_H = 200, BTN_W = 112, BTN_H = 34, BTN_GAP = 10;
 const TOP = 140, ENTER = 1.2, LIFT = 36, KID_Y = TOP - LIFT + BOSS_H + 22;
-const PARRY = 0.2, PARRY_CD = 0.6, REF_SPEED = 640, KID_ID = 100000;
+export const PARRY = 0.2;
+const PARRY_CD = 0.6, REF_SPEED = 640, KID_ID = 100000;
 
 export const btnX = (i) => (BOSS_W - 3 * BTN_W - 2 * BTN_GAP) / 2 + i * (BTN_W + BTN_GAP);
 export const BTN_Y = BOSS_H - BTN_H - 14;

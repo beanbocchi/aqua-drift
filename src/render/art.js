@@ -720,6 +720,32 @@ export function hintPill(g, txt, tw) {
   g.fillText(txt, tw / 2, 20);
 }
 
+/** A glass pill of keycaps and what they do: [[['A', 'D'], 'Move'], [['Space'], 'Ability']]. */
+const CAP_FONT = `700 12px ${FONT}`, LBL_FONT = `600 15px ${FONT}`;
+const capW = (k) => measure(k, CAP_FONT) + 16;
+const itemW = ([keys, label]) => keys.reduce((a, k) => a + capW(k) + 4, 0) + 4 + measure(label, LBL_FONT);
+export const controlsWidth = (items) => items.reduce((a, it) => a + itemW(it), 0) + 26 * (items.length - 1) + 36;
+export function controlsCard(g, items, w) {
+  hintPill(g, '', w);
+  let x = 18;
+  g.textBaseline = 'middle';
+  for (const it of items) {
+    const [keys, label] = it;
+    for (const k of keys) {
+      const cw = capW(k);
+      rrect(g, x, 7, cw, 24, 5);
+      g.fillStyle = linear(g, 0, 7, 0, 31, [[0, '#ffffff'], [0.6, '#e4ecf3'], [1, '#b9c8d6']]); g.fill();
+      g.strokeStyle = 'rgba(30,60,100,0.6)'; g.lineWidth = 1; g.stroke();
+      g.font = CAP_FONT; g.fillStyle = '#123'; g.textAlign = 'center';
+      g.fillText(k, x + cw / 2, 19.5);
+      x += cw + 4;
+    }
+    g.font = LBL_FONT; g.fillStyle = '#0b4f7a'; g.textAlign = 'left';
+    g.fillText(label, x + 4, 20);
+    x += 4 + measure(label, LBL_FONT) + 26;
+  }
+}
+
 let measureCtx = null;
 export function measure(txt, font) {
   measureCtx ||= document.createElement('canvas').getContext('2d');

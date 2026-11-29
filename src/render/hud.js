@@ -79,8 +79,10 @@ const drops = [];
 let rainT = -1;
 const screenTexts = new Container();
 const hint = new Sprite();
+const controls = new Sprite();
+controls.anchor.set(0.5);
 hint.anchor.set(0.5, 0);
-H.addChild(vignette, peek, sweep, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, hot, water, grip, frozen, tip, flyLayer, flood, toolbar, rainBox, screenTexts, hint);
+H.addChild(vignette, peek, sweep, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, hot, water, grip, frozen, tip, flyLayer, flood, toolbar, rainBox, screenTexts, hint, controls);
 const texts = textBinder(screenTexts);
 
 const floodFill = new FillGradient({
@@ -280,7 +282,27 @@ function syncToolbar() {
   toolbarCount.position.set(V.VW - 14, 23);
 }
 
+const CONTROLS = {
+  key: [[['Mouse'], 'or'], [['A', 'D'], 'Move'], [['Space'], 'Ability'], [['Click'], 'Parry orbs']],
+  touch: [[['Hold left / right'], 'Move'], [['Fish button'], 'Ability'], [['Tap'], 'Parry orbs']],
+};
+let controlsAt = -9;
+/** While the fish drops in (or waits to launch) and a moment after, the controls sit above the scrollbar. */
+function syncControls(playing) {
+  const f0 = G.fishes[0];
+  if (playing && G.state === 'play' && !G.spectate && f0 && (!f0.launched || f0.sink)) controlsAt = G.t;
+  const left = 2.5 - (G.t - controlsAt);
+  controls.visible = playing && left > 0;
+  if (!controls.visible) return;
+  const items = document.body.classList.contains('touch') ? CONTROLS.touch : CONTROLS.key;
+  const w = art.controlsWidth(items);
+  controls.texture = baked(`controls:${items.length}:${Math.round(w)}`, w, 38, (g) => art.controlsCard(g, items, w));
+  controls.position.set(V.VW / 2, PADDLE_Y - 150);
+  controls.alpha = Math.min(1, left / 0.6);
+}
+
 function syncHint(playing) {
+  syncControls(playing);
   const f0 = G.fishes[0];
   hint.visible = playing && G.state === 'play' && f0 && !f0.launched;
   if (!hint.visible) return;
