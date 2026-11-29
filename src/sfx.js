@@ -244,6 +244,12 @@ export const sfx = {
     [4, 6, 7, 9].forEach((n, i) => bell(0.25 + i * 0.22, note(n), { vol: 0.05, dur: 1.2, idx: 0.5, pan: -0.5 + i * 0.33, wet: 0.6, ech: 0.3 }));
     wash(0, { dur: 1.6, a: 0.8, vol: 0.02, type: 'highpass', f0: 5000, wet: 0.6 });
   }),
+  /** Boss down: a bright rising arpeggio over a warm major pad. */
+  solved: wrap(() => {
+    [62, 66, 69, 74, 78, 81].forEach((m, i) => bell(i * 0.075, mtof(m + 12), { vol: 0.055, dur: 0.9, idx: 0.7, pan: (i - 2.5) * 0.15, ech: 0.3 }));
+    pad(0.42, [mtof(62), mtof(66), mtof(69), mtof(74)], { vol: 0.05, a: 0.08, dur: 1.4 });
+    bell(0.5, mtof(86), { vol: 0.05, dur: 1.4, idx: 0.5, ech: 0.4 });
+  }),
   plink: wrap((k = 0, pan = 0) => bell(0, note(3 + (k % 7)), { vol: 0.03, dur: 0.35, idx: 0.6, pan, ech: 0.1 })),
   sticky: wrap(() => { bell(0, mtof(81), { vol: 0.06, dur: 0.18, idx: 0.3, ech: 0 }); bell(0.09, mtof(88), { vol: 0.06, dur: 0.3, idx: 0.3, ech: 0 }); }),
   usbIn: wrap(() => { bell(0, mtof(76), { vol: 0.07, dur: 0.35, idx: 0.4, ech: 0 }); bell(0.12, mtof(83), { vol: 0.08, dur: 0.6, idx: 0.4, ech: 0.15 }); }),

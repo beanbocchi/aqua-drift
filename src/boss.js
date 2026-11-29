@@ -129,6 +129,7 @@ function defeat(o) {
   for (let k = 0; k < 8; k++) burst(o.x + rand(0, o.w), o.y + rand(0, o.h), 16, ['#ffffff', '#cfefff', '#8fd8ff', '#2a7bb0'], 'shard');
   addText(V.VW / 2, 230, `Problem solved! +${pts}`, '#d9ffb0', 40, true);
   sfx.shatter(8);
+  sfx.solved();
   G.shake = 18;
   spawnCapsule(o.x + o.w / 2, o.y + o.h, 1);
   unlock('boss');
