@@ -248,10 +248,14 @@
         <label class="opt-range"><span>Effects</span><input type="range" id="optSfx" min="0" max="100" step="5"></label>
       </fieldset>
       <fieldset>
+        <legend>Screen saver</legend>
+        <div class="opt-saver"><label for="optSaverKind">Show</label><select id="optSaverKind"><option value="none">(None)</option><option value="cycle">Take turns</option><option value="bubbles">Bubbles</option><option value="ribbons">Ribbons</option><option value="aurora">Aurora</option></select><button type="button" class="win-btn" id="optSaverPreview">Preview</button></div>
+        <small class="opt-note">Starts after 30 seconds on the menu.</small>
+      </fieldset>
+      <fieldset>
         <legend>Extras</legend>
         <label class="opt-check"><input type="checkbox" id="optNarrator">Desktop buddy comments</label>
         <label class="opt-check"><input type="checkbox" id="optHaptics">Vibrate on phones</label>
-        <label class="opt-check"><input type="checkbox" id="optSaver">Bubbles screensaver when idle</label>
         <label class="opt-check"><input type="checkbox" id="optLite">Battery saver (sharpness and blur turned down)</label>
       </fieldset>
       <div class="win-actions"><button class="win-btn" id="setPersonalize">Personalize…</button><button class="win-btn primary" id="setOk">OK</button></div>

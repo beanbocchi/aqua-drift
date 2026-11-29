@@ -5,6 +5,7 @@ import {
 } from './config.js';
 import { G, hooks } from './state.js';
 import { settings, setSetting } from './settings.js';
+import { previewSaver } from './screensaver.js';
 import { setLite, onStruggling } from './view.js';
 import { sfx } from './audio.js';
 import { V } from './view.js';
@@ -188,12 +189,13 @@ export function openAchievements(on) {
 export const achievementsOpen = () => !ui.ach.classList.contains('hidden');
 
 // ---------- Options ----------
-const OPT_CHECKS = { optNarrator: 'narrator', optHaptics: 'haptics', optSaver: 'saver', optLite: 'lite' };
+const OPT_CHECKS = { optNarrator: 'narrator', optHaptics: 'haptics', optLite: 'lite' };
 export function openSettings(on) {
   if (on) {
     $('optMusic').value = Math.round(settings.music * 100);
     $('optSfx').value = Math.round(settings.sfx * 100);
     for (const [id, k] of Object.entries(OPT_CHECKS)) $(id).checked = !!settings[k];
+    $('optSaverKind').value = settings.saver ? settings.saverKind : 'none';
   }
   show($('setWin'), on);
   if (on) $('setOk').focus();
@@ -204,6 +206,8 @@ function bindSettings() {
   for (const [id, k] of [['optMusic', 'music'], ['optSfx', 'sfx']]) $(id).addEventListener('input', (e) => setSetting(k, e.target.value / 100));
   $('optSfx').addEventListener('change', () => sfx.ding());
   for (const [id, k] of Object.entries(OPT_CHECKS)) $(id).addEventListener('change', (e) => { setSetting(k, e.target.checked); if (k === 'lite') applyLite(); });
+  $('optSaverKind').addEventListener('change', (e) => { const v = e.target.value; setSetting('saver', v !== 'none'); if (v !== 'none') setSetting('saverKind', v); });
+  $('optSaverPreview').addEventListener('click', () => previewSaver());
   for (const id of ['setBtn', 'pauseSetBtn']) $(id).addEventListener('click', () => openSettings(true));
   for (const id of ['setClose', 'setOk']) $(id).addEventListener('click', () => openSettings(false));
   $('setWin').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); openSettings(false); } });

@@ -9,7 +9,8 @@ Version 2026-11-29g
   * Spring showers: rain on the glass, air lasts twice as long
   * Flip 3D troll: the game tilts for a few seconds
   * A glint of light sweeps across the glass bricks
-  * Aurora screensaver, and rain on the menu on rainy days
+  * Aurora screensaver. Pick and preview screen savers in Options
+  * Rain on the menu on rainy days
   * Windows Mail on the desktop. Check your inbox!
   * Every error dialog boss now fires its own orb pattern
   * Each zone hides an Aqua Orb inside the glass. Find all five!

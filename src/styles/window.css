@@ -435,3 +435,8 @@ body.fxflip:not(.flip3d) #game { transform: perspective(1400px) rotateY(-14deg) 
 .dbadge { position: absolute; top: 2px; right: 14px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; line-height: 18px; color: #fff; background: radial-gradient(circle at 40% 30%, #ff9a8a, #e0321e 60%, #b01e10); border: 1px solid rgba(255, 255, 255, 0.85); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
 .dbadge.hidden { display: none; }
 @media (max-width: 560px) { .mail .win-body.mail-body { grid-template-columns: 1fr; grid-template-rows: 45% 1fr; } .mail-list { border-right: 0; border-bottom: 1px solid #c9d6e3; } }
+.opt-saver { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 10px; font-size: 14px; color: #222; }
+.opt-saver select { font: inherit; font-size: 13px; padding: 3px 4px; border: 1px solid #8ea4bb; border-radius: 3px; background: #fff; color: #111; }
+.opt-note { display: block; margin-top: 6px; font-size: 12px; color: #5a7690; }
+#setWin .win { max-height: calc(100dvh - 12px); overflow-y: auto; }
+@media (max-height: 460px) { .opt-note { display: none; } .opts fieldset { padding-top: 2px; padding-bottom: 6px; } }

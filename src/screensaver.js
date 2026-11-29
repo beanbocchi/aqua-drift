@@ -104,7 +104,7 @@ function auroraFrame(w, h, t) {
 function start() {
   if (on) return;
   on = true;
-  mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+  mode = MODES.includes(settings.saverKind) ? settings.saverKind : MODES[(MODES.indexOf(mode) + 1) % MODES.length];
   fade = 0;
   if (!cv) {
     cv = document.createElement('canvas');
@@ -202,6 +202,8 @@ function frame(now) {
   ctx.globalAlpha = 1;
   raf = requestAnimationFrame(frame);
 }
+
+export function previewSaver() { idleAt = performance.now(); start(); }
 
 export function bindScreensaver() {
   const wake = (e) => {
