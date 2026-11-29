@@ -13,6 +13,12 @@ const H = layers.hud;
 const ambientBubbles = new SpritePool(A);
 const decor = new Binder(A, makeJumper, syncJumper);
 
+// Holiday season: soft snow drifts over the menu wallpaper.
+const snow = new SpritePool(A);
+const flakes = [];
+const FESTIVE = (() => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6) || /[?&]snow\b/.test(location.search); })();
+let snowT = -1;
+
 const peek = new Sprite(Texture.WHITE);
 peek.tint = 0x9682ff;
 const currentStrip = new Sprite();
@@ -164,9 +170,35 @@ function syncAmbient(menu) {
     s.alpha = 0.35 + b.depth * 0.4;
   }
   ambientBubbles.end();
+  syncSnow(menu);
   decor.begin();
   if (menu) for (const d of G.decor) decor.bind(d);
   decor.end();
+}
+
+function syncSnow(menu) {
+  snow.begin();
+  if (FESTIVE && menu && !document.body.classList.contains('lite')) {
+    const dt = snowT < 0 ? 0 : Math.max(0, Math.min(0.05, G.t - snowT));
+    snowT = G.t;
+    if (flakes.length < 60 && Math.random() < dt * 22) flakes.push({ x: Math.random() * (V.VW + 80) - 40, y: -10, r: 1.5 + Math.random() * 3.5, vy: 28 + Math.random() * 46, ph: Math.random() * 6.28 });
+    const tex = baked('snowflake', 16, 16, (g) => {
+      const gr = g.createRadialGradient(8, 8, 0, 8, 8, 8);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 16, 16);
+    });
+    for (let i = flakes.length - 1; i >= 0; i--) {
+      const f = flakes[i];
+      f.y += f.vy * dt;
+      f.x += Math.sin(G.t * 0.9 + f.ph) * 18 * dt;
+      if (f.y > VH + 10) { flakes.splice(i, 1); continue; }
+      const sp = snow.next(tex);
+      sp.position.set(f.x, f.y);
+      sp.scale.set(f.r / 6);
+      sp.alpha = 0.55 + f.r / 12;
+    }
+  } else snowT = -1;
+  snow.end();
 }
 
 export function syncHud() {
