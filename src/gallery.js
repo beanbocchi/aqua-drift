@@ -43,12 +43,13 @@ async function store(canvas, caption) {
     c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k);
     c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
     const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
-    if (!blob) return;
+    if (!blob) return false;
     await tx('readwrite', (s) => s.add({ at: Date.now(), caption, blob }));
     const keys = await tx('readonly', (s) => s.getAllKeys());
     const old = keys.filter((id) => id !== settings.wallpaperPic);
     if (keys.length > MAX) await tx('readwrite', (s) => old.slice(0, keys.length - MAX).forEach((id) => s.delete(id)));
-  } catch { /* storage unavailable */ }
+    return true;
+  } catch { return false; }
 }
 
 function imageOf(blob) {
@@ -141,9 +142,10 @@ async function fix(kind) {
 }
 
 function toggleFix(on = $('picFix').classList.contains('hidden')) {
+  if (!on && $('picFix').contains(document.activeElement)) $('picMenu').querySelector('[data-m=fix]').focus();
   $('picFix').classList.toggle('hidden', !on);
   $('picMenu').querySelector('[data-m=fix]').classList.toggle('on', on);
-  if (!on && fixed) { $('picBig').src = urls[cur]; }
+  if (!on && urls[cur] && $('picBig').src !== urls[cur]) $('picBig').src = urls[cur];
   clearFix();
 }
 
@@ -272,7 +274,11 @@ export function bindGallery() {
     if (!fixed) return;
     const f = fixed;
     $('picFixSave').disabled = true;
-    await savePic(f.canvas, f.caption);
+    if (!(await savePic(f.canvas, f.caption))) {
+      $('picFixSave').disabled = false;
+      toast('Could not save', 'Your browser is not letting the gallery store pictures right now.', 'balloon', 4, '⚠️');
+      return;
+    }
     unlock('darkroom');
     sfx.ding();
     toast('Saved a copy', 'Your fixed picture is in the gallery next to the original.', 'balloon', 4, '🖼️');

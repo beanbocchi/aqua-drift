@@ -34,6 +34,7 @@ import { bindSystem } from './system.js';
 import { bindGallery } from './gallery.js';
 import { bindSticky } from './sticky.js';
 import { bindHelp } from './help.js';
+import { bindNote } from './notepad.js';
 import { bindGamepad, pollPad } from './gamepad.js';
 
 hooks.crash = crash;
@@ -72,6 +73,7 @@ bindSystem(openSettings);
 bindGallery();
 bindSticky(modalOpen);
 bindHelp(modalOpen);
+bindNote();
 bindGamepad();
 bindDesktop(handlers);
 {

@@ -39,15 +39,15 @@ export class SeaRoom extends BaseRoom {
     if (!p || !e || p.alive) return;
     const now = Date.now();
     const seed = daySeed(dayOf(now));
-    if (seed !== this.state.seed) { this.state.seed = seed; for (const x of this.extra.values()) x.cp = null; }
-    const cp = resume && e.cp ? e.cp : null;
+    if (seed !== this.state.seed) this.state.seed = seed;
+    const cp = resume && e.cp && e.cp.seed === seed ? e.cp : null;
     const zone = cp ? cp.zone : 0;
     const w = createWorld(this.state.seed, 'sea', zone, 0, p.breed);
     if (cp) w.s.score = cp.score;
     e.cp = null;
     Object.assign(e, {
       w, buf: new Map(), last: null, delay: EV_DELAY, snapAt: 0, worldAt: 0, reviveAt: 0,
-      t0: now, tOff: Math.round((now - this.t0) / TICK_MS), lastIn: now + 5000, deadAt: 0,
+      seed, t0: now, tOff: Math.round((now - this.t0) / TICK_MS), lastIn: now + 5000, deadAt: 0,
     });
     Object.assign(p, { alive: true, x: 0, y: 0, cam: zone ? w.s.camX : 0, score: w.s.score, dist: w.s.runDistance, air: 100, zone, place: 0, tick: 0, t0: e.tOff });
     this.clientOf(id)?.send('spawn', { seed: this.state.seed, zone, score: w.s.score, t0: e.tOff, breed: p.breed });
@@ -68,11 +68,12 @@ export class SeaRoom extends BaseRoom {
     if (e && e.w) {
       const i = worldInfo(e.w);
       Object.assign(p, { score: i.score, dist: i.dist, zone: i.zone });
-      e.cp = i.cleared >= 0 ? { zone: i.cleared + 1, score: Math.floor(i.score * 0.7) } : null;
+      e.cp = i.cleared >= 0 ? { zone: i.cleared + 1, score: Math.floor(i.score * 0.7), seed: e.seed } : null;
       e.w = null;
       e.deadAt = Date.now();
     }
-    const rank = submit({ name: p.name, score: p.score, dist: p.dist, breed: p.breed });
+    const today = !!e && e.seed === daySeed(dayOf(Date.now()));
+    const rank = submit({ name: p.name, score: p.score, dist: p.dist, breed: p.breed, today });
     this.broadcast('ko', { victim: p.name, id, reason, dist: p.dist, score: p.score, rank });
   }
 

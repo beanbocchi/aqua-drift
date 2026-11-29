@@ -27,6 +27,7 @@ import { ieOpen, openIE } from './iexplore.js';
 import { systemOpen, openSystem } from './system.js';
 import { stickyOpen, openSticky } from './sticky.js';
 import { helpOpen, openHelp } from './help.js';
+import { noteOpen, openNote } from './notepad.js';
 import { cascade } from './cascade.js';
 
 function begin(text, seed, zone = 0) {
@@ -261,9 +262,10 @@ export function toggleMute() {
 }
 
 /** Escape closes the achievements window first. Returns true if it handled the key. */
-export const modalOpen = () => helpOpen() || stickyOpen() || galleryOpen() || systemOpen() || ieOpen() || binOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
+export const modalOpen = () => noteOpen() || helpOpen() || stickyOpen() || galleryOpen() || systemOpen() || ieOpen() || binOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
 
 export function closeDialogs() {
+  if (noteOpen()) { openNote(false); return true; }
   if (helpOpen()) { openHelp(false); return true; }
   if (stickyOpen()) { openSticky(false); return true; }
   if (galleryOpen()) { galleryBack(); return true; }

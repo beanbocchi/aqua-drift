@@ -135,7 +135,7 @@
     <div class="gadget gtop hidden"><small>Top fish today</small><ol></ol></div>
   </aside>
   <div class="glass card menu-card">
-    <div class="sticker" aria-hidden="true"><span>NEW!<br>2007<br>edition</span></div>
+    <button type="button" class="sticker" id="newSticker" title="What's new" aria-label="What's new"><span>NEW!<br>2007<br>edition</span></button>
     <div class="menu-title">
       <h1>Aqua Drift</h1>
       <p class="edition">Ultimate Aero Household Edition™</p>
@@ -277,6 +277,14 @@
       </div>
       <span></span>
     </div>
+  </div>
+</div>
+
+<div id="noteWin" class="overlay hidden">
+  <div class="win notepad" role="dialog" aria-labelledby="noteTitle">
+    <div class="win-title"><span id="noteTitle">What's new.txt - Notepad</span><button class="win-x" id="noteClose" aria-label="Close">✕</button></div>
+    <div class="note-menu" aria-hidden="true"><span>File</span><span>Edit</span><span>Format</span><span>View</span><span>Help</span></div>
+    <textarea id="noteText" readonly spellcheck="false" aria-label="What's new"></textarea>
   </div>
 </div>
 

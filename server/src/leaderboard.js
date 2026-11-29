@@ -35,12 +35,12 @@ function insert(list, row) {
 }
 
 /** Record a finished open-sea run. Returns the rank today (1-based) or 0. */
-export function submit({ name, score, dist, breed }) {
+export function submit({ name, score, dist, breed, today = true }) {
   if (!name || !(score > 0)) return 0;
   const now = Date.now(), day = dayOf(now);
   if (board.day !== day) { board.day = day; board.today = []; }
   const row = { name: String(name).slice(0, 16), score: Math.floor(score), dist: Math.floor(dist / 10), breed, at: now };
-  const a = insert(board.today, row), b = insert(board.all, { ...row });
+  const a = today && insert(board.today, row), b = insert(board.all, { ...row });
   if (a || b) save();
   return a ? board.today.indexOf(row) + 1 : 0;
 }

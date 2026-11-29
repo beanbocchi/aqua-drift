@@ -29,12 +29,13 @@ export function spawnExtraFish(n) {
 }
 
 export function aeroShake() {
-  const x0 = G.camX - 40, x1 = G.camX + V.VW + 40;
+  const x0 = G.camX - 40, x1 = G.camX + V.VW + 40, hits = G.airHits;
   for (const o of G.level.obs) {
     if (o.dead || (o.type !== 'brick' && o.type !== 'popup')) continue;
     if (o.x + o.w < x0 || o.x > x1) continue;
     destroyObs(o, o.y + offY(o), 'shake');
   }
+  G.airHits = hits;
   G.shake = 22;
   nudgeScreen();
 }

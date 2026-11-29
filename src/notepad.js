@@ -1,0 +1,52 @@
+// Clicking the NEW! sticker opens What's new.txt in a Notepad window.
+const $ = (id) => document.getElementById(id);
+
+const TEXT = `Aqua Drift - What's new
+=======================
+
+Version 2026-11-29d
+  * One open-sea course per day, the same for everyone
+  * Sound schemes in Personalize: Aqua, Garden, Music Box, Quirky
+  * The Photo Gallery menu works: Fix, Info, File, Make a Movie
+  * Disk Cleanup sweeps bricks and pop-ups off the screen
+  * A 3-2-1 countdown when you resume
+  * Shake a window to clear the desktop
+
+Version 2026-11-29c
+  * Window colors in Personalize
+  * Aero Snap: drag a window to the top to maximize it
+  * Aqua Photo Gallery for your snips and records
+  * Game controller support
+  * Lifetime stats in High scores
+  * A Solitaire-style party when you beat your best distance
+  * F1 Help and Support, Ribbons screensaver, snow in December
+
+Earlier
+  * Five zones, each closed by an error dialog boss
+  * The open sea, Battle Royale, Fish vs Windows and Co-op
+  * Snipping Tool, Recycle Bin, Internet Explorer, Now Playing
+  * Unlockable bubble colors and lots of achievements
+
+Known issues
+  * Your fish may be slightly sticky after turning on Sticky Keys.
+  * Pop-ups say you have won a prize. You have not.
+`;
+
+export function openNote(on) {
+  if (!on && $('noteWin').contains(document.activeElement)) document.activeElement.blur();
+  $('noteWin').classList.toggle('hidden', !on);
+  if (!on) return;
+  const t = $('noteText');
+  if (!t.value) t.value = TEXT;
+  t.focus();
+  t.setSelectionRange(0, 0);
+  t.scrollTop = 0;
+}
+export const noteOpen = () => !$('noteWin').classList.contains('hidden');
+
+export function bindNote() {
+  $('newSticker').addEventListener('click', () => openNote(true));
+  $('noteClose').addEventListener('click', () => openNote(false));
+  $('noteWin').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') openNote(false); });
+  $('noteWin').addEventListener('click', (e) => { if (e.target.id === 'noteWin') openNote(false); });
+}
