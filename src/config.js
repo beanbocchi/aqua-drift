@@ -289,7 +289,7 @@ export const FISH = {
     name: 'Cherub', role: 'Breather', r: 33, speed: 1, drain: 1, air: 1.2, score: 0.9, caps: 1, luck: 0, angel: 0.3,
     blurb: 'Breathes easy.',
     passive: 'Guardian Angel',
-    ab: 'flap', cost: 0.24, cd: 7, dur: 0, abName: 'Flap', abDesc: 'Flaps back up once',
+    ab: 'flap', cost: 0.24, cd: 8, dur: 0, abName: 'Flap', abDesc: 'Flaps back up once',
   },
   goldie: {
     name: 'Goldie', role: 'Lucky', r: 33, speed: 1, drain: 1.06, air: 1, score: 1, caps: 1.4, luck: 0.5, gold: 0.15,
@@ -310,7 +310,7 @@ export const FISH = {
     ab: 'zap', cost: 0.12, cd: 4, dur: 0, zap: 5, abName: 'Zap', abDesc: 'Shocks the nearest glass',
   },
   tang: {
-    name: 'Tang', role: 'Support', r: 33, speed: 1, drain: 1.02, air: 1, score: 1, caps: 1.15, luck: 0,
+    name: 'Tang', role: 'Support', r: 33, speed: 1, drain: 1, air: 1, score: 1.04, caps: 1.15, luck: 0.4,
     blurb: 'Never swims alone.',
     passive: 'School',
     ab: 'twin', cost: 0.15, cd: 7, dur: 7, abName: 'Buddy', abDesc: 'Calls a buddy bubble',

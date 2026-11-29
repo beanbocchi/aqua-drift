@@ -18,8 +18,8 @@ export function rng32(seed) {
 
 export const SIM_HZ = 60;
 export const SIM_DT = 1 / SIM_HZ;
-export const SIM_W = 1280;
-export const VH = 720;
+export const SIM_W = 1424;
+export const VH = 800;
 export const BREEDS = ['electra', 'puffer', 'sword', 'cherub', 'goldie', 'parrot', 'wrasse', 'tang', 'trunk', 'foureye'];
 export const SKINS = ['classic', 'mint', 'rose', 'gold', 'violet', 'film', 'rain', 'prism', 'orb'];
 

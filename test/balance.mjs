@@ -5,7 +5,7 @@ import { createWorld, stepWorld } from '../server/sim/sim.mjs';
 import { FISH, FISH_IDS, PADDLE_Y } from '../src/config.js';
 
 const RUNS = Number(process.argv[2] || 24), CAP = Number(process.argv[3] || 300) * 60;
-const W = 1280;
+import { SIM_W as W } from '../shared/run.js';
 
 function rng(s) { return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -19,8 +19,8 @@ function landing(f, cam) {
 function play(kind, seed) {
   const w = createWorld(seed, 'solo', 0, 0, kind);
   const s = w.s, R = rng(seed * 7 + 1), B = FISH[kind];
-  let want = 640, err = 0, lastVy = 0, think = 0, uses = 0;
-  const inp = { dir: 0, drag: 1, px: 640, py: 300, moved: 0, launch: 1, dec: 0, acc: 0, ab: 0 };
+  let want = W / 2, err = 0, lastVy = 0, think = 0, uses = 0;
+  const inp = { dir: 0, drag: 1, px: W / 2, py: 300, moved: 0, launch: 1, dec: 0, acc: 0, ab: 0 };
   while (!w.dead && s.tick < CAP) {
     const f = s.fishes[0];
     inp.ab = 0;
