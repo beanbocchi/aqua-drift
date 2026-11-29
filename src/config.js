@@ -123,6 +123,7 @@ export const ACHIEVEMENTS = [
   { id: 'pnp', name: 'Plug and Play', desc: 'Connect a game controller' },
   { id: 'rated', name: 'Experience Index', desc: 'Rate your computer from the Computer icon' },
   { id: 'snap', name: 'Aero Snap', desc: 'Snap a window to the top of the screen' },
+  { id: 'sticky', name: 'Sticky Situation', desc: 'Press Shift five times' },
 ];
 
 // The narrator buddy speaks in the "beautiful frutiger aero household" meme voice.

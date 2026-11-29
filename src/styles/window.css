@@ -353,3 +353,6 @@ body.snaphint::before { content: ''; position: fixed; inset: 8px; z-index: 41; p
 .hs-table.mine tbody tr:nth-child(1) td:first-child { color: #4a6278; font-weight: 400; }
 .hs-table.mine td:first-child { color: #4a6278; max-width: none; }
 .hs-table.mine td:last-child { font-weight: 600; text-align: right; max-width: none; }
+#stickyWin { z-index: 45; }
+.win.sticky { width: min(420px, calc(100vw - 24px)); }
+.win.sticky p { font-size: 12.5px; color: #1b2a38; }

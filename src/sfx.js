@@ -237,6 +237,7 @@ export const sfx = {
     wash(0, { dur: 1.6, a: 0.8, vol: 0.02, type: 'highpass', f0: 5000, wet: 0.6 });
   }),
   plink: wrap((k = 0, pan = 0) => bell(0, note(3 + (k % 7)), { vol: 0.03, dur: 0.35, idx: 0.6, pan, ech: 0.1 })),
+  sticky: wrap(() => { bell(0, mtof(81), { vol: 0.06, dur: 0.18, idx: 0.3, ech: 0 }); bell(0.09, mtof(88), { vol: 0.06, dur: 0.3, idx: 0.3, ech: 0 }); }),
   usbIn: wrap(() => { bell(0, mtof(76), { vol: 0.07, dur: 0.35, idx: 0.4, ech: 0 }); bell(0.12, mtof(83), { vol: 0.08, dur: 0.6, idx: 0.4, ech: 0.15 }); }),
   usbOut: wrap(() => { bell(0, mtof(83), { vol: 0.07, dur: 0.35, idx: 0.4, ech: 0 }); bell(0.12, mtof(76), { vol: 0.07, dur: 0.6, idx: 0.4, ech: 0.15 }); }),
   signin: wrap(() => { bell(0, note(4), { vol: 0.07, dur: 0.5, idx: 0.5 }); bell(0.11, note(7), { vol: 0.07, dur: 0.7, idx: 0.5, ech: 0.3 }); }),

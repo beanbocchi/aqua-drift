@@ -32,6 +32,7 @@ import { bindBin } from './recycle.js';
 import { bindIE } from './iexplore.js';
 import { bindSystem } from './system.js';
 import { bindGallery } from './gallery.js';
+import { bindSticky } from './sticky.js';
 import { bindGamepad, pollPad } from './gamepad.js';
 
 hooks.crash = crash;
@@ -68,6 +69,7 @@ bindBin();
 bindIE();
 bindSystem(openSettings);
 bindGallery();
+bindSticky(modalOpen);
 bindGamepad();
 bindDesktop(handlers);
 {
