@@ -54,6 +54,7 @@ export const POWER = {
   shield:  { label: 'System Restore', msg: 'Restore point created', color: '#14c9a6', dur: 15 },
   magnet:  { label: 'Pearl Magnet', msg: 'Pearl Magnet', color: '#ffae1f', dur: 12 },
   pierce:  { label: 'Hyper Gloss', msg: 'HYPER GLOSS', color: '#ff5fc8', dur: 7 },
+  buddy:   { label: 'Buddy Bubble', msg: 'Buddy Bubble signed in', color: '#56d97a', dur: 9 },
   shake:   { label: 'Aero Shake', msg: 'AERO SHAKE!', color: '#3d8cff', dur: 0 },
   tiny:    { label: 'FREE mp3 Player!!', msg: 'lol scammed', color: '#ff3b3b', dur: 9, troll: true },
   reverse: { label: 'cute_fish.exe', msg: 'Controls reversed lol', color: '#ff7a1a', dur: 4, troll: true },
@@ -63,7 +64,7 @@ export const POWER = {
 };
 export const CAPSULE_POOL = [
   ['multi', 3], ['wide', 3], ['slow', 2], ['shield', 2], ['magnet', 2], ['pierce', 2],
-  ['shake', 1.4], ['tiny', 2.2], ['toolbar', 2], ['p2p', 1.6],
+  ['shake', 1.4], ['buddy', 1.6], ['tiny', 2.2], ['toolbar', 2], ['p2p', 1.6],
 ];
 
 export const POPUPS = [

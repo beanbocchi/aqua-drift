@@ -5,6 +5,7 @@ const TEXT = `Aqua Drift - What's new
 =======================
 
 Version 2026-11-29d
+  * New capsule: Buddy Bubble signs in and circles your fish
   * One open-sea course per day, the same for everyone
   * Sound schemes in Personalize: Aqua, Garden, Music Box, Quirky
   * The Photo Gallery menu works: Fix, Info, File, Make a Movie

@@ -11,6 +11,7 @@ const DESC = {
   magnet: 'Pulls nearby pearls to you.',
   pierce: 'The bubble cuts straight through glass.',
   shake: 'Every brick and pop-up on screen breaks.',
+  buddy: 'A friend bubble circles your fish and breaks what it touches.',
   air: 'Refills some bubble air.',
   tiny: 'Shrinks your scrollbar. Never trust FREE.',
   reverse: 'Swaps left and right for a few seconds.',

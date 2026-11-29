@@ -39,6 +39,25 @@ export function aeroShake() {
   nudgeScreen();
 }
 
+/** Where the Buddy Bubble is right now, circling the lead fish. */
+export function buddyPos() {
+  const f = primary();
+  if (!f || !f.launched || G.fx.buddy <= 0) return null;
+  const a = G.wt * 4.2, r = f.r + 40;
+  return { x: f.x + Math.cos(a) * r, y: f.y + Math.sin(a) * r * 0.8 };
+}
+
+function updateBuddy() {
+  const b = buddyPos();
+  if (!b) return;
+  for (const o of G.level.obs) {
+    if (o.dead || (o.type !== 'brick' && o.type !== 'popup')) continue;
+    const oy = o.y + offY(o);
+    const nx = Math.max(o.x, Math.min(b.x, o.x + o.w)), ny = Math.max(oy, Math.min(b.y, oy + o.h));
+    if ((nx - b.x) ** 2 + (ny - b.y) ** 2 < 14 * 14) destroyObs(o, oy, 'shake');
+  }
+}
+
 export function applyPower(kind, x, y) {
   if (kind === 'p2p') { openMp3(x, y); return; }
   const P = POWER[kind];
@@ -48,6 +67,11 @@ export function applyPower(kind, x, y) {
   switch (kind) {
     case 'multi': spawnExtraFish(2); say('multi', { cooldown: 40000 }); break;
     case 'shake': aeroShake(); break;
+    case 'buddy':
+      G.fx.buddy = P.dur;
+      sfx.signin();
+      toast('Buddy Bubble', 'has just signed in and wants to help.', 'msn', 4);
+      break;
     case 'wide': G.fx.wide = P.dur; G.fx.tiny = 0; unlock('ram'); break;
     case 'tiny':
       G.fx.tiny = P.dur; G.fx.wide = 0;
@@ -64,6 +88,7 @@ export function applyPower(kind, x, y) {
 }
 
 export function updateCapsules(dt) {
+  updateBuddy();
   const L = G.level;
   const px = G.camX + G.paddle.x;
   for (const c of L.capsules) {

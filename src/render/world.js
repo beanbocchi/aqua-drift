@@ -8,6 +8,7 @@ import { predictPath } from '../fish.js';
 import { clamp } from '../util.js';
 import { BOSS_W, BOSS_H, BTN_W, BTN_H, BTN_Y, btnX } from '../boss.js';
 import { DL_SLOTS, SCAN_BTN, MONKEY } from '../web2.js';
+import { buddyPos } from '../powers.js';
 import { layers } from './stage.js';
 import { baked, bakeTexture, photo } from './bake.js';
 import { Binder, SpritePool } from './binder.js';
@@ -28,7 +29,22 @@ const recordGate = new Graphics(), recordGlow = new Graphics(), recordBubbles = 
 const recordTag = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '700', fontSize: 15, fill: '#ffffff', stroke: { color: '#0a4a7a', width: 3 } } });
 recordTag.anchor.set(0.5, 0);
 record.addChild(recordGlow, recordBubbles, recordGate, recordTag);
-L.addChild(obstacles, record, pickups, aim, beadLayer, ribbon, fishLayer, fx, textLayer);
+const buddy = new Container();
+const buddyBody = new Sprite(), buddyFace = new Text({ text: '☺', style: { fontFamily: art.FONT, fontSize: 22, fontWeight: '700', fill: '#13652c' } });
+buddyBody.anchor.set(0.5); buddyFace.anchor.set(0.5, 0.55);
+buddy.addChild(buddyBody, buddyFace);
+L.addChild(obstacles, record, pickups, aim, beadLayer, ribbon, fishLayer, buddy, fx, textLayer);
+
+function syncBuddy(playing) {
+  const b = playing ? buddyPos() : null;
+  buddy.visible = !!b;
+  if (!b) return;
+  buddyBody.texture = baked('buddy:18', 42, 42, (g) => art.glassBubble(g, 0, 0, 18, true), { ox: 21, oy: 21 });
+  buddyBody.tint = 0x8dffa8;
+  buddy.position.set(b.x, b.y);
+  buddy.alpha = G.fx.buddy < 2 && Math.sin(G.t * 18) < 0 ? 0.35 : 1;
+  buddyFace.rotation = Math.sin(G.t * 3) * 0.2;
+}
 
 const SKIN = Object.fromEntries(SKINS.map((s) => [s.id, s]));
 const sprite = (texture, ax = 0, ay = 0) => { const s = new Sprite(texture); s.anchor.set(ax, ay); return s; };
@@ -591,6 +607,7 @@ export function syncWorld() {
   if (playing) syncRibbons([...G.ghosts.map((g) => [g, 0.4]), ...G.fishes.map((f) => [f, 1])]);
   else ribbon.clear();
   syncRecord(playing);
+  syncBuddy(playing);
   if (playing) syncOrbs(); else { orbs.begin(); orbs.end(); }
   syncParticles();
   syncAim();
