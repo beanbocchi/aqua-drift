@@ -939,6 +939,12 @@ function updateHudDom(dt) {
   document.querySelectorAll('#trollBar .troll[data-k]').forEach((b) => { b.disabled = me.charges < trollById(b.dataset.k).cost; });
 }
 
+function resetCountdown() {
+  countdown.classList.add('hidden');
+  countdown.innerHTML = '';
+  delete countdown.dataset.t;
+}
+
 function updateCountdown(dt) {
   let txt = '';
   if (G.duelHold > 0) txt = String(Math.ceil(G.duelHold));
@@ -986,7 +992,7 @@ function endSession(msg) {
   ghostMap.clear();
   G.ghosts = [];
   clearTrolls();
-  countdown.classList.add('hidden');
+  resetCountdown();
   if (inRun) { G.state = 'crashed'; toMenu(); }
   openMessenger();
   if (msg) status(msg);
@@ -1004,7 +1010,7 @@ export async function leaveSession() {
   ghostMap.clear();
   G.ghosts = [];
   clearTrolls();
-  countdown.classList.add('hidden');
+  resetCountdown();
   if (online()) { G.state = 'crashed'; toMenu(); }
   else showOverlay('menu');
 }

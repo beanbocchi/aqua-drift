@@ -327,9 +327,10 @@ function dew(W, H) {
 }
 
 /** The player's own picture from the Photo Gallery, with a slow Ken Burns drift. */
+let customTex = null;
 function custom(W, H) {
   const c = new Container();
-  const sp = new Sprite(Texture.from(img.custom));
+  const sp = new Sprite((customTex ??= Texture.from(img.custom)));
   sp.anchor.set(0.5);
   sp.position.set(W / 2, H / 2);
   const base = Math.max(W / img.custom.width, H / img.custom.height);
@@ -358,8 +359,11 @@ export const MENU_SCENES = MENU;
 export function setCustomScene(image) {
   img.custom = image;
   const s = scenes.get('custom');
-  if (s) { s.root.destroy({ children: true, texture: true, textureSource: true }); scenes.delete('custom'); }
-  if (!MENU.includes('custom')) MENU.push('custom');
+  if (s) { s.root.destroy({ children: true }); scenes.delete('custom'); }
+  customTex?.destroy(true);
+  customTex = null;
+  if (image && !MENU.includes('custom')) MENU.push('custom');
+  if (!image && MENU.includes('custom')) MENU.splice(MENU.indexOf('custom'), 1);
 }
 let t0 = 0, i0 = 0, from = -1, fadeT = -9;
 const shown = () => { const z = menuBlend(); return z.blend > 0.5 ? z.next : z.base; };

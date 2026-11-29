@@ -20,6 +20,9 @@ const FESTIVE = (() => { const d = new Date(); return d.getMonth() === 11 || (d.
 let snowT = -1;
 
 const peek = new Sprite(Texture.WHITE);
+const sweep = new Sprite();
+sweep.anchor.set(1, 0);
+sweep.blendMode = 'add';
 peek.tint = 0x9682ff;
 const currentStrip = new Sprite();
 const chevrons = new TilingSprite();
@@ -46,7 +49,7 @@ toolbar.addChild(toolbarBg, toolbarCount);
 const screenTexts = new Container();
 const hint = new Sprite();
 hint.anchor.set(0.5, 0);
-H.addChild(peek, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, hot, grip, frozen, tip, flood, toolbar, screenTexts, hint);
+H.addChild(peek, sweep, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, hot, grip, frozen, tip, flood, toolbar, screenTexts, hint);
 const texts = textBinder(screenTexts);
 
 const floodFill = new FillGradient({
@@ -120,6 +123,24 @@ function syncScrollbar() {
     tipSpin.rotation = G.t * 7;
     tip.position.set(Math.max(4, Math.min(V.VW - tw - 4, P.x + P.w / 2 - tw / 2)), PADDLE_Y - 40);
   }
+}
+
+function syncSweep(playing) {
+  const c = playing && G.state !== 'crashed' ? G.cleanup : null;
+  sweep.visible = !!c;
+  if (!c) return;
+  sweep.texture = baked('sweep', 160, 64, (g) => {
+    const grad = g.createLinearGradient(0, 0, 160, 0);
+    grad.addColorStop(0, 'rgba(120,220,255,0)');
+    grad.addColorStop(0.8, 'rgba(120,220,255,0.35)');
+    grad.addColorStop(0.97, 'rgba(255,255,255,0.95)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 160, 64);
+  });
+  sweep.height = VH;
+  sweep.x = -40 + c.p * (V.VW + 80);
+  sweep.alpha = Math.min(0.8, (1 - c.p) * 6);
 }
 
 function syncFlood() {
@@ -214,6 +235,7 @@ export function syncHud() {
   if (cur) chevrons.tilePosition.y = (G.t * 60) % 60;
   shield.visible = playing && G.fx.shield > 0 && !(G.fx.shield < 3 && Math.sin(G.t * 18) < 0);
   if (playing) syncFlood(); else flood.clear();
+  syncSweep(playing);
   toolbar.visible = false;
   if (playing) syncToolbar();
   texts.begin();

@@ -3,7 +3,7 @@ import { VH, FLOOD_H, ZONES, NUDGERS } from './config.js';
 import { G, primary, sr, srand, sweighted } from './state.js';
 import { V } from './view.js';
 import { extendLevel, offY, zoneAt } from './level.js';
-import { addScore } from './scoring.js';
+import { addScore, destroyObs } from './scoring.js';
 import { burst, addText, nudgeScreen } from './effects.js';
 import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
@@ -17,6 +17,7 @@ const inHouse = () => zoneAt(G.camX + V.VW / 2).key === 'house';
 // ---------- Scheduler ----------
 export function updateEvents(dt) {
   if (G.basic > 0 && (G.basic -= dt) <= 0) { toast('Aero is back', 'The color scheme has been restored to Aqua Aero.', 'balloon', 4, '✨'); if (!G.replay) unlock('basic'); }
+  if (G.cleanup) sweepCleanup(dt);
   const f = primary();
   if (!f || !f.launched || G.flush) return;
   G.eventT -= dt;
@@ -30,6 +31,7 @@ export function updateEvents(dt) {
   if (metres > 200) pool.push(['adware', 1.5]);
   if (metres > 80) pool.push(['shower', 2]);
   if (metres > 150 && G.basic <= 0) pool.push(['basic', 1.2]);
+  if (metres > 250 && !G.cleanup) pool.push(['cleanup', 1]);
   if (!triggerEvent(sweighted(pool))) G.eventT = 1.5;
 }
 
@@ -71,8 +73,29 @@ export function triggerEvent(kind) {
       sfx.ding();
       say('basic', { cooldown: 30000 });
       return true;
+    case 'cleanup':
+      G.cleanup = { p: 0, n: 0 };
+      toast('Disk Cleanup', 'Deleting Temporary Internet Files on Local Disk (C:)…', 'balloon', 3, '🧹');
+      sfx.gust();
+      say('cleanup', { cooldown: 30000 });
+      return true;
   }
   return false;
+}
+
+// ---------- Disk Cleanup: a sweep across the screen deletes bricks and pop-ups ----------
+function sweepCleanup(dt) {
+  const c = G.cleanup, x0 = G.camX - 40;
+  c.p = Math.min(1, c.p + dt / 1.6);
+  const x = x0 + c.p * (V.VW + 80);
+  for (const o of G.level.obs) {
+    if (o.dead || (o.type !== 'brick' && o.type !== 'popup') || o.x + o.w < x0 || o.x + o.w / 2 > x) continue;
+    destroyObs(o, o.y + offY(o), 'shake');
+    c.n++;
+  }
+  if (c.p < 1) return;
+  G.cleanup = null;
+  addText(V.VW / 2, 200, c.n ? `Disk Cleanup freed ${c.n * 12} MB` : 'Your disk is already clean', '#d9ffb0', 30, true);
 }
 
 // ---------- Pearl shower: a free arc of pearls ahead, the nice kind of surprise ----------

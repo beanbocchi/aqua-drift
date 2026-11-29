@@ -45,7 +45,8 @@ async function store(canvas, caption) {
     if (!blob) return;
     await tx('readwrite', (s) => s.add({ at: Date.now(), caption, blob }));
     const keys = await tx('readonly', (s) => s.getAllKeys());
-    if (keys.length > MAX) await tx('readwrite', (s) => keys.slice(0, keys.length - MAX).forEach((id) => s.delete(id)));
+    const old = keys.filter((id) => id !== settings.wallpaperPic);
+    if (keys.length > MAX) await tx('readwrite', (s) => old.slice(0, keys.length - MAX).forEach((id) => s.delete(id)));
   } catch { /* storage unavailable */ }
 }
 
@@ -69,12 +70,18 @@ async function useAsWallpaper(p) {
 
 /** On boot: bring back a gallery picture used as the wallpaper, or fall back to the slideshow. */
 export async function loadWallpaper() {
-  if (settings.wallpaper !== 'custom') return;
+  if (!settings.wallpaperPic) return;
   try {
-    const p = settings.wallpaperPic && await tx('readonly', (s) => s.get(settings.wallpaperPic));
+    const p = await tx('readonly', (s) => s.get(settings.wallpaperPic));
     if (!p) throw new Error('gone');
     setCustomScene(await imageOf(p.blob));
-  } catch { setSetting('wallpaper', 'slideshow'); }
+  } catch { dropWallpaper(); }
+}
+
+function dropWallpaper() {
+  setSetting('wallpaperPic', 0);
+  setCustomScene(null);
+  if (settings.wallpaper === 'custom') { wallpaperFade(); setSetting('wallpaper', 'slideshow'); }
 }
 
 function freeUrls() { for (const u of urls) URL.revokeObjectURL(u); urls = []; }
@@ -174,6 +181,7 @@ export function bindGallery() {
     const i = pics.indexOf(p);
     if (i < 0) return;
     sfx.crumple();
+    if (p.id === settings.wallpaperPic) dropWallpaper();
     URL.revokeObjectURL(urls[i]);
     pics.splice(i, 1); urls.splice(i, 1);
     view(pics.length ? Math.min(i, pics.length - 1) : -1);

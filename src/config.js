@@ -80,8 +80,8 @@ export const POPUPS = [
 
 /** Shown once to returning players after an update. */
 export const UPDATE = {
-  v: '2026-11-29c',
-  notes: 'New: window colors in Personalize, Aero Snap, a Photo Gallery for your snips and records, gamepad support, lifetime stats in High scores and a Solitaire-style party when you beat your best distance.',
+  v: '2026-11-29d',
+  notes: 'New: sound schemes in Personalize, a Disk Cleanup event, a 3-2-1 countdown when you resume, F1 help, Ribbons screensaver and your own pictures as the menu wallpaper.',
 };
 
 /** Bubble colors, unlocked by achievements. film: how strong the soap-film shimmer is. */
@@ -167,6 +167,7 @@ export const LINES = {
   best: ['this is my dream score, frutiger aero is so awesome man'],
   shower: ['wow, look at all these beautiful frutiger aero pearls', 'it is raining pearls in my glossy ocean'],
   basic: ['no no no, not the basic theme! where did my glass go', 'the color scheme has been changed. i am not okay'],
+  cleanup: ['disk cleanup is deleting the temporary internet files, and the bricks, apparently', 'ah yes, the sweet sound of a freshly cleaned hard drive'],
   shake: ['aero shake! the windows 7 classic, my desktop is so clean now'],
   record: ['wait, my fish has never swum this far before', 'new record, we are officially past the edge of the vista wallpaper'],
   multi: ['and not to mention the gorgeous fishes,'],

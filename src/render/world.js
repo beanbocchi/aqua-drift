@@ -496,11 +496,14 @@ function syncAim() {
 const binders = [ghosts, pillars, bricks, popups, downloads, monkeys, bosses, toilets, pearls, butterflies, capsules, jumpers, fishes, worldTexts];
 
 const trails = new WeakMap();
+let trailTick = -1;
 const TRAIL = 14;
 
 /** The glossy swoosh behind every swimming bubble (render-only history, never in the sim). */
 function syncRibbons(list) {
   ribbon.clear();
+  const ticked = G.tick !== trailTick;
+  trailTick = G.tick;
   for (const [f, a] of list) {
     let t = trails.get(f);
     if (!t) trails.set(f, (t = []));
@@ -509,7 +512,7 @@ function syncRibbons(list) {
     if (!t[0] || Math.hypot(f.x - t[0].x, f.y - t[0].y) > 0.5) {
       t.unshift({ x: f.x, y: f.y });
       if (t.length > TRAIL) t.pop();
-    } else if (G.state === 'play') t.pop();
+    } else if (ticked && G.state === 'play') t.pop();
     const n = t.length;
     if (n < 3) continue;
     const side = t.map((p, i) => {

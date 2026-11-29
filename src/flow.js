@@ -203,6 +203,7 @@ function bsod(then) {
 
 export function toMenu() {
   if (G.state === 'menu' || G.state === 'boot') return;
+  if (countdown) stopCountdown();
   G.state = 'menu';
   G.mode = 'solo';
   G.dead = null;
@@ -219,16 +220,18 @@ export function toMenu() {
 }
 
 let countdown = 0;
+const portrait = matchMedia('(orientation: portrait) and (pointer: coarse)');
 const cdEl = document.getElementById('countdown');
 function stopCountdown() {
   clearTimeout(countdown);
   countdown = 0;
   cdEl.classList.add('hidden');
   cdEl.innerHTML = '';
+  delete cdEl.dataset.t;
 }
 function tickResume(n) {
   if (G.state !== 'paused') { stopCountdown(); return; }
-  if (document.hidden || !document.hasFocus()) { stopCountdown(); showOverlay('pause'); return; }
+  if (document.hidden || !document.hasFocus() || modalOpen() || portrait.matches) { stopCountdown(); showOverlay('pause'); return; }
   if (n === 0) { stopCountdown(); G.state = 'play'; sfx.go(); return; }
   cdEl.innerHTML = `<span>${n}</span>`;
   cdEl.classList.remove('hidden');
