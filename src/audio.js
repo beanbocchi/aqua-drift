@@ -42,13 +42,22 @@ export function setMuted(m) {
   applyVolumes();
 }
 
+let started = false;
+/** Builds the sound graph before any gesture (the context waits suspended), so the first click only resumes it. */
+export function prepareAudio() {
+  if (ac) return ac;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  ac = new Ctx();
+  initSfx(ac);
+  return ac;
+}
+
 /** Must run inside a user gesture. */
 export function initAudio() {
-  if (!ac) {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    ac = new Ctx();
-    initSfx(ac);
+  if (!prepareAudio()) return;
+  if (!started) {
+    started = true;
     initMusic(ac);
     applyVolumes();
     const chime = () => { if (ac.state === 'running') raw.startup(); else setTimeout(chime, 50); };

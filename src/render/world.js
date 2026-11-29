@@ -1,5 +1,5 @@
 import { Container, Sprite, Graphics, Text, Color, TilingSprite, Texture } from 'pixi.js';
-import { POWER, PILLAR_HP, VH, PADDLE_Y, FISH_IMG, SKINS, ZONES, ZONE_LEN, SLOT_COLORS } from '../config.js';
+import { POWER, PILLAR_HP, PILLAR_W, VH, PADDLE_Y, FISH_IMG, SKINS, ZONES, ZONE_LEN, SLOT_COLORS } from '../config.js';
 import { settings } from '../settings.js';
 import { G, breed, shared, enterSlot } from '../state.js';
 import { dashPower, striking, strikeTarget, zapAim, chainWindow, abilityReady, CHAIN_CONE, CHAIN_WIN } from '../ability.js';
@@ -66,6 +66,10 @@ const tintOf = (css) => {
 };
 
 export const causticTex = () => baked('caustic', 128, 128, (g) => art.caustic(g, 128), { res: 1 });
+const pillarMid = (w, TH = art.pillarTileH()) => baked(`pillarMid:${w}:${TH}`, w, TH, (g) => art.pillarMid(g, w, TH));
+const pillarEnd = (w, cap) => baked(`pillarEnd:${w}:${cap}`, w, art.PILLAR_END, (g) => art.pillarEnd(g, w, cap));
+/** Bakes, in the menu, what the first seconds of a run would otherwise bake on the Play frame. */
+export function warmWorld() { causticTex(); pillarMid(PILLAR_W); pillarEnd(PILLAR_W, 'top'); pillarEnd(PILLAR_W, 'bottom'); }
 
 /** Course pieces keep their view across a server correction, which replaces every object. */
 const byId = (o) => o.id || o;
@@ -78,12 +82,12 @@ const pillars = new Binder(obstacles, (o) => {
   const endY = o.cap === 'top' && top === 0 ? 0 : o.cap === 'bottom' && bot === o.h ? o.h - E : null;
   const m0 = endY === 0 ? E : top, m1 = endY != null && endY > 0 ? endY : bot;
   const body = new Container();
-  const mid = new TilingSprite({ texture: baked(`pillarMid:${o.w}:${TH}`, o.w, TH, (g) => art.pillarMid(g, o.w, TH)), width: o.w, height: Math.max(1, m1 - m0) });
+  const mid = new TilingSprite({ texture: pillarMid(o.w, TH), width: o.w, height: Math.max(1, m1 - m0) });
   mid.y = m0;
   mid.tilePosition.y = (endY ?? 0) - m0;
   body.addChild(mid);
   if (endY != null) {
-    const end = new Sprite(baked(`pillarEnd:${o.w}:${o.cap}`, o.w, E, (g) => art.pillarEnd(g, o.w, o.cap)));
+    const end = new Sprite(pillarEnd(o.w, o.cap));
     end.y = endY;
     body.addChild(end);
   }

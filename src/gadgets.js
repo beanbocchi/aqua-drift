@@ -63,7 +63,7 @@ export function bindGadgets() {
   $('.gnews-line').textContent = headline(line);
   const tick = () => {
     if (G.state !== 'menu') document.body.classList.remove('peek', 'peeklock');
-    if (G.state !== 'menu' || getComputedStyle(bar).display === 'none') return;
+    if (G.state !== 'menu' || !bar.offsetWidth) return;
     const d = new Date();
     const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
     $('.clock .h').style.transform = `rotate(${h * 30}deg)`;
@@ -142,15 +142,14 @@ function bindPlayer(bar) {
   grad.addColorStop(0, '#1f9be0'); grad.addColorStop(0.6, '#7fe6ff'); grad.addColorStop(1, '#eaffff');
   const frame = () => {
     requestAnimationFrame(frame);
-    if (G.state !== 'menu' || getComputedStyle(bar).display === 'none') return;
+    if (G.state !== 'menu' || !bar.offsetWidth) return;
     const np = nowPlaying();
     const name = np.paused ? 'Paused' : (np.custom ? np.name : TITLES[np.name] || 'Aqua Drift theme');
     if (title.textContent !== name) { title.textContent = name; title.title = name; }
-    playBtn.textContent = np.paused ? '▶' : '❚❚';
     const tip = np.paused ? 'Play music' : 'Pause music';
-    if (playBtn.title !== tip) { playBtn.title = tip; playBtn.setAttribute('aria-label', tip); }
-    themeBtn.disabled = !np.custom;
-    nextBtn.disabled = np.custom;
+    if (playBtn.title !== tip) { playBtn.textContent = np.paused ? '▶' : '❚❚'; playBtn.title = tip; playBtn.setAttribute('aria-label', tip); }
+    if (themeBtn.disabled !== !np.custom) themeBtn.disabled = !np.custom;
+    if (nextBtn.disabled !== np.custom) nextBtn.disabled = np.custom;
     musicLevels(bins);
     g.clearRect(0, 0, cv.width, cv.height);
     const n = 16, w = cv.width / n;

@@ -2,7 +2,7 @@ import * as web2 from './web2.js';
 import { G, hooks, shared, slotOf } from './state.js';
 import { V, canvas, resizeView, reportFrame, onViewChange } from './view.js';
 import { loadAssets } from './assets.js';
-import { initAudio, updateAudio, isMuted, useOwnMusic, musicReady } from './audio.js';
+import { initAudio, prepareAudio, updateAudio, isMuted, useOwnMusic, musicReady } from './audio.js';
 import { update, stroke, sampleInput, useAbility } from './game.js';
 import { bindFishPicker, updateAbilityButton, cycleFish } from './fishpick.js';
 import { SIM_DT } from '../shared/run.js';
@@ -117,6 +117,7 @@ const ready = Promise.all([loadAssets().then(() => { if (rendererReady) resizeRe
   throw err;
 })]);
 showOverlay('boot');
+setTimeout(prepareAudio, 300);
 skipBoot = runBoot(ready, () => {
   G.state = 'menu';
   const code = pendingRoomCode();

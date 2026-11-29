@@ -4,7 +4,7 @@ import { rand } from '../util.js';
 import { initStage, resizeStage, relayoutStage, placeWorld, renderFrame } from './stage.js';
 import { clearBaked } from './bake.js';
 import { syncBackdrop, resetBackdrop } from './backdrop.js';
-import { syncWorld, resetWorld, causticTex } from './world.js';
+import { syncWorld, resetWorld, warmWorld } from './world.js';
 import { syncHud, resetHud } from './hud.js';
 
 let sized = null;
@@ -29,7 +29,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let warmed = false;
 export function draw() {
   // The thumb and flood caustics only show in a run: bake them while the menu is up instead of on Play.
-  if (!warmed && G.state === 'menu') { warmed = true; causticTex(); }
+  if (!warmed && G.state === 'menu') { warmed = true; warmWorld(); }
   syncBackdrop();
   const s = G.shake * (calm.matches ? 0.25 : 1);
   placeWorld(G.camX, s ? rand(-s, s) / V.S : 0, s ? rand(-s, s) / V.S : 0);
