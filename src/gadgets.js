@@ -3,8 +3,7 @@ import { G } from './state.js';
 import { pick } from './util.js';
 import { serverUrl } from './net/session.js';
 import { sfx } from './audio.js';
-import { nowPlaying, musicLevels, setMusicPaused, stopCustom } from './music.js';
-import { ZONES } from './config.js';
+import { nowPlaying, musicLevels, setMusicPaused, stopCustom, nextMenuTrack, TITLES } from './music.js';
 import { openBin } from './recycle.js';
 import { openIE } from './iexplore.js';
 import { openMail } from './mail.js';
@@ -125,16 +124,16 @@ function bindSlideShow(bar) {
   }, 1000);
 }
 
-const THEMES = Object.fromEntries(ZONES.map((z) => [z.key, `${z.name} (theme)`]));
 function bindPlayer(bar) {
   const box = bar.querySelector('.gwmp'), cv = box.querySelector('canvas'), g = cv.getContext('2d');
-  const title = box.querySelector('.wmp-title'), playBtn = box.querySelector('[data-w=play]'), themeBtn = box.querySelector('[data-w=theme]');
+  const title = box.querySelector('.wmp-title'), playBtn = box.querySelector('[data-w=play]'), themeBtn = box.querySelector('[data-w=theme]'), nextBtn = box.querySelector('[data-w=next]');
   const bins = new Uint8Array(32), peaks = new Float32Array(16);
   box.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-w]');
     if (!b) return;
     const np = nowPlaying();
     if (b.dataset.w === 'play') setMusicPaused(!np.paused);
+    else if (b.dataset.w === 'next') { nextMenuTrack(); setMusicPaused(false); }
     else if (b.dataset.w === 'open') document.getElementById('musicFile').click();
     else { stopCustom(); setMusicPaused(false); }
   });
@@ -144,12 +143,13 @@ function bindPlayer(bar) {
     requestAnimationFrame(frame);
     if (G.state !== 'menu' || getComputedStyle(bar).display === 'none') return;
     const np = nowPlaying();
-    const name = np.paused ? 'Paused' : (np.custom ? np.name : THEMES[np.name] || 'Aqua Drift theme');
+    const name = np.paused ? 'Paused' : (np.custom ? np.name : TITLES[np.name] || 'Aqua Drift theme');
     if (title.textContent !== name) { title.textContent = name; title.title = name; }
     playBtn.textContent = np.paused ? '▶' : '❚❚';
     const tip = np.paused ? 'Play music' : 'Pause music';
     if (playBtn.title !== tip) { playBtn.title = tip; playBtn.setAttribute('aria-label', tip); }
     themeBtn.disabled = !np.custom;
+    nextBtn.disabled = np.custom;
     musicLevels(bins);
     g.clearRect(0, 0, cv.width, cv.height);
     const n = 16, w = cv.width / n;

@@ -128,7 +128,7 @@ skipBoot = runBoot(ready, () => {
   }
 });
 
-const musicTrack = () => (!G.level || G.state === 'menu' || G.state === 'boot' ? 'lagoon' : zoneByIdx(G.zoneIdx).key);
+const musicTrack = () => (!G.level || G.state === 'menu' || G.state === 'boot' ? 'menu' : zoneByIdx(G.zoneIdx).key);
 
 // ---------- Loop ----------
 let last = performance.now(), acc = 0;

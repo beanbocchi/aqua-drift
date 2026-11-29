@@ -25,6 +25,8 @@ Version 2026-11-29g
   * Windows fade and shrink as they close
   * The score rolls up instead of jumping
   * Arrow keys move between desktop icons, and they have tooltips now
+  * The menu shuffles through every track. Skip one with Next in Now Playing
+  * Aquatic Ambience is now the Scizzie version
 
 Version 2026-11-29e
   * New capsule: Buddy Bubble signs in and circles your fish

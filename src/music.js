@@ -11,6 +11,16 @@ const tracks = KEYS.map((key) => {
 
 let ac = null, out, tone, muffled = false, volume = 0.32, tension = 0;
 let custom = null, an = null, paused = false, playing = '';
+let menuPick = 'lagoon';
+export const TITLES = { lagoon: 'Aquatic Ambience (Scizzie)', house: 'Editing a Mii', hills: 'Wii Fit Plaza', aurora: 'Lotus Waters', orbit: 'Forecast Channel (Night)' };
+
+/** Menu shuffle: crossfade into a random other track from its start. */
+export function nextMenuTrack() {
+  const keys = KEYS.filter((k) => k !== menuPick);
+  menuPick = keys[Math.floor(Math.random() * keys.length)];
+  const t = tracks.find((x) => x.key === menuPick);
+  try { t.el.currentTime = 0; } catch { /* not loaded yet */ }
+}
 
 export function musicReady(keys = ['lagoon'], timeout = 8000) {
   const wait = (t) => new Promise((res) => {
@@ -46,6 +56,11 @@ function fade(t, on) {
 
 export function updateMusic(want) {
   if (!ac || ac.state !== 'running') return;
+  if (want === 'menu') {
+    const t = tracks.find((x) => x.key === menuPick);
+    if (t.on && t.el.duration && t.el.currentTime > t.el.duration - 2.5) nextMenuTrack();
+    want = menuPick;
+  }
   const target = paused || (custom && custom.url) ? null : want;
   playing = custom && custom.url ? custom.name : want;
   for (const t of tracks) {

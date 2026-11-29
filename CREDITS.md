@@ -30,12 +30,12 @@ platform) is drawn live in code.
 ## Audio
 
 Sound effects are original and synthesised live with the Web Audio API
-(`src/sfx.js`). The music in `assets/music/` is cut from a fan-made Frutiger
+(`src/sfx.js`). The music in `assets/music/` is mostly cut from a fan-made Frutiger
 Aero playlist mix; every track belongs to its original composer and publisher:
 
 | File | Track |
 | --- | --- |
-| `lagoon.m4a` | Aquatic Ambience - Donkey Kong Country (David Wise, Rare/Nintendo) |
+| `lagoon.m4a` | Aquatic Ambience - Scizzie, a version of the Donkey Kong Country track (David Wise, Rare/Nintendo) |
 | `house.m4a` | Editing a Mii (Mii Maker) - Wii U (Nintendo) |
 | `hills.m4a` | Wii Fit Plaza (Nintendo) |
 | `aurora.m4a` | Lotus Waters - Yume 2kki OST |
