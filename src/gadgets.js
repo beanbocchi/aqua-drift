@@ -11,7 +11,7 @@ import { openMail } from './mail.js';
 import { openSystem } from './system.js';
 import { openGallery, recentPics, galleryVer } from './gallery.js';
 import { say } from './narrator.js';
-import { unlock } from './achievements.js';
+import { unlock, stats } from './achievements.js';
 
 const HEADLINES = [
   'Scientists confirm bubbles are now 200% glossier',
@@ -25,6 +25,19 @@ const HEADLINES = [
   'Pufferfish elected Minister of Defence',
   'New update installs itself, apologises',
 ];
+const fmt = (n) => (n || 0).toLocaleString('en-US');
+const LOCAL = [
+  () => stats.bricks > 20 && `Local fish breaks ${fmt(stats.bricks)} glass bricks; insurance furious`,
+  () => stats.runs > 3 && `Area fish has gone swimming ${fmt(stats.runs)} times, refuses to rest`,
+  () => stats.orbs > 0 && `Fish finds ${fmt(stats.orbs)} Aqua Orb${stats.orbs === 1 ? '' : 's'}; experts baffled`,
+  () => stats.popups > 2 && `Pop-up ads report ${fmt(stats.popups)} closures by a single fish`,
+  () => stats.crashes > 5 && `fish.exe has stopped working ${fmt(stats.crashes)} times. Fish: "it's fine"`,
+  () => (stats.days || []).length > 1 && `Fish swims on ${(stats.days || []).length} different days, calendar impressed`,
+];
+const headline = (i) => {
+  if (Math.random() < 0.35) { const l = LOCAL.map((f) => f()).filter(Boolean); if (l.length) return pick(l); }
+  return HEADLINES[i];
+};
 const WEATHER = [
   ['☀️', 'Sunny', 'Aqua Lagoon'], ['⛅', 'Glossy clouds', 'Blissful Hills'], ['🌧️', 'Indoor rain', 'Household'],
   ['🌌', 'Aurora likely', 'Aurora Desktop'], ['🛰️', 'Zero gravity', 'Glossy Orbit'],
@@ -46,7 +59,7 @@ export function bindGadgets() {
   $('.w-cond').textContent = cond;
   document.body.classList.toggle('wrain', ico === '🌧️');
   let line = (Math.random() * HEADLINES.length) | 0, cpu = 20, ram = 55, last = performance.now();
-  $('.gnews-line').textContent = HEADLINES[line];
+  $('.gnews-line').textContent = headline(line);
   const tick = () => {
     if (G.state !== 'menu') document.body.classList.remove('peek', 'peeklock');
     if (G.state !== 'menu' || getComputedStyle(bar).display === 'none') return;
@@ -66,7 +79,7 @@ export function bindGadgets() {
       last = performance.now();
       line = (line + 1 + ((Math.random() * 3) | 0)) % HEADLINES.length;
       const p = $('.gnews-line');
-      p.textContent = HEADLINES[line];
+      p.textContent = headline(line);
       p.classList.remove('in'); void p.offsetWidth; p.classList.add('in');
     }
   };
