@@ -52,6 +52,44 @@ function addBrick(level, x, y, w, h, hp, mov) {
   });
 }
 
+/** Each zone's own glass shape for the open water: lagoon arch, household shelf, hills mound, aurora ribbon, orbit ring. */
+function addFormation(level, key, midX, difficulty) {
+  const r = level.rng;
+  const hp = () => (r() < Math.min(0.15 + difficulty * 0.03, 0.45) ? 2 : 1);
+  const bw = 46, bh = 24, g = 6;
+  const top = TOP_MARGIN + 40 + r() * (VH - 600);
+  if (key === 'lagoon') {
+    const cy = top + 120;
+    for (let k = 0; k < 7; k++) {
+      const a = Math.PI * (1 + k / 6);
+      addBrick(level, midX + Math.cos(a) * 110 - bw / 2, cy + Math.sin(a) * 95 - bh / 2, bw, bh, hp(), null);
+    }
+    addPickup(level, midX, cy - 30);
+  } else if (key === 'house') {
+    const steps = 4, x0 = midX - (steps * (bw + g)) / 2;
+    for (let a = 0; a < steps; a++) for (let b = 0; b <= a; b++) addBrick(level, x0 + a * (bw + g), top + (steps - 1 - b) * (bh + g), bw, bh, hp(), null);
+    addPickup(level, x0 + bw / 2, top + 20);
+  } else if (key === 'hills') {
+    const rows = 4;
+    for (let b = 0; b < rows; b++) {
+      const n = rows - b, x0 = midX - (n * (bw + g) - g) / 2;
+      for (let a = 0; a < n; a++) addBrick(level, x0 + a * (bw + g), top + 150 - b * (bh + g), bw, bh, hp(), null);
+    }
+    addPickup(level, midX, top - 20);
+  } else if (key === 'aurora') {
+    const n = 5, x0 = midX - (n * (bw + g) - g) / 2, spd = 1 + r() * 0.6;
+    for (let a = 0; a < n; a++) addBrick(level, x0 + a * (bw + g), top + 70, bw, bh, hp(), { amp: 46, spd, ph: a * 0.75 });
+    addPickup(level, midX, top + 170);
+  } else {
+    const cy = top + 90;
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * TAU;
+      addBrick(level, midX + Math.cos(a) * 125 - bw / 2, cy + Math.sin(a) * 42 - bh / 2, bw, bh, hp(), null);
+    }
+    addPickup(level, midX, cy);
+  }
+}
+
 export function extendLevel(level, untilX) {
   const r = level.rng;
   const PW = PILLAR_W;
@@ -108,6 +146,8 @@ export function extendLevel(level, untilX) {
       if (r() < 0.5) addPickup(level, midX, py + h + 60 + r() * 60);
     } else if (difficulty >= 2 && roll < 0.26) {
       level.toilets.push({ x: midX, y: TOP_MARGIN + 130 + r() * (VH - 540), taken: false, ph: r() * TAU });
+    } else if (roll < 0.86 && i >= 2 && r() < 0.5) {
+      addFormation(level, zoneAt(midX).key, midX, difficulty);
     } else if (roll < 0.86) {
       const cols = 2 + ((r() * 2) | 0);
       const rows = 1 + ((r() * 2) | 0);
