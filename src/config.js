@@ -89,8 +89,8 @@ export const POPUPS = [
 export const RAINBOW = ['#ff6b6b', '#ffb347', '#fff36b', '#7dff8a', '#6bd5ff', '#8d7bff', '#e07bff'];
 
 export const UPDATE = {
-  v: '2026-11-29g',
-  notes: 'New: Windows Mail, rainbow prism bricks, spring showers, bosses with their own attacks and a Flip 3D troll. Click here for the full list.',
+  v: '2026-11-29h',
+  notes: 'New: five fish (Parrotfish, Wrasse, Tang, Trunkfish, Foureye), Cherub flaps instead of shielding, and floods you can float in. Click here for the full list.',
 };
 
 /** Bubble colors, unlocked by achievements. film: how strong the soap-film shimmer is. */
@@ -286,10 +286,10 @@ export const FISH = {
     ab: 'dash', cost: 0.07, cd: 1.5, dur: 0.75, windup: 0.15, force: 5, abName: 'Dash', abDesc: 'Rams through glass',
   },
   cherub: {
-    name: 'Cherub', role: 'Breather', r: 33, speed: 1, drain: 1, air: 1.35, score: 0.86, caps: 1, luck: 0, angel: 0.3,
+    name: 'Cherub', role: 'Breather', r: 33, speed: 1, drain: 1, air: 1.2, score: 0.9, caps: 1, luck: 0, angel: 0.3,
     blurb: 'Breathes easy.',
     passive: 'Guardian Angel',
-    ab: 'halo', cost: 0.24, cd: 6, dur: 4, abName: 'Halo', abDesc: 'Shields the floor',
+    ab: 'flap', cost: 0.24, cd: 7, dur: 0, abName: 'Flap', abDesc: 'Flaps back up once',
   },
   goldie: {
     name: 'Goldie', role: 'Lucky', r: 33, speed: 1, drain: 1.06, air: 1, score: 1, caps: 1.4, luck: 0.5, gold: 0.15,
@@ -297,9 +297,39 @@ export const FISH = {
     passive: 'Midas Touch',
     ab: 'wish', cost: 0.14, cd: 4, dur: 0, abName: 'Wish', abDesc: 'Pulls in good capsules',
   },
+  parrot: {
+    name: 'Parrotfish', role: 'Scorer', r: 33, speed: 1, drain: 1.04, air: 1, score: 1.12, caps: 1, luck: 0,
+    blurb: 'Crunches glass for points.',
+    passive: 'Coral Crunch',
+    ab: 'frenzy', cost: 0.16, cd: 9, dur: 4, abName: 'Frenzy', abDesc: 'Double points, faster scroll',
+  },
+  wrasse: {
+    name: 'Wrasse', role: 'Caster', r: 31, speed: 1, drain: 1, air: 0.95, score: 1, caps: 1, luck: 0,
+    blurb: 'Quick and sparky.',
+    passive: 'Blue Streak',
+    ab: 'zap', cost: 0.12, cd: 4, dur: 0, zap: 5, abName: 'Zap', abDesc: 'Shocks the nearest glass',
+  },
+  tang: {
+    name: 'Tang', role: 'Support', r: 33, speed: 1, drain: 1.02, air: 1, score: 1, caps: 1.15, luck: 0,
+    blurb: 'Never swims alone.',
+    passive: 'School',
+    ab: 'twin', cost: 0.15, cd: 7, dur: 7, abName: 'Buddy', abDesc: 'Calls a buddy bubble',
+  },
+  trunk: {
+    name: 'Trunkfish', role: 'Guard', r: 34, speed: 0.93, drain: 1, air: 1, score: 0.92, caps: 1, luck: 0, pw: 1.1,
+    blurb: 'Boxy and dependable.',
+    passive: 'Wide Load',
+    ab: 'brace', cost: 0.16, cd: 8, dur: 5, abName: 'Brace', abDesc: 'Widens the scrollbar',
+  },
+  foureye: {
+    name: 'Foureye', role: 'Seer', r: 33, speed: 1, drain: 1.04, air: 1, score: 1, caps: 1, luck: 0, wise: 1,
+    blurb: 'Never falls for junk.',
+    passive: 'False Eye',
+    ab: 'peek', cost: 0.12, cd: 6, dur: 3.5, abName: 'Peek', abDesc: 'Slows everything down',
+  },
 };
 export const FISH_IDS = Object.keys(FISH);
 /** Abilities are paid for in air, but never below this much. */
 export const AB_FLOOR = 0.08;
-export const FISH_IMG = { electra: 'fish', puffer: 'fish-puffer', sword: 'fish-sword', cherub: 'fish-cherub', goldie: 'fish-goldie' };
+export const FISH_IMG = { electra: 'fish', puffer: 'fish-puffer', sword: 'fish-sword', cherub: 'fish-cherub', goldie: 'fish-goldie', parrot: 'fish-parrot', wrasse: 'fish-wrasse', tang: 'fish-tang', trunk: 'fish-trunk', foureye: 'fish-foureye' };
 export const GOOD_CAPSULES = ['multi', 'wide', 'slow', 'shield', 'magnet', 'pierce', 'shake', 'buddy'];

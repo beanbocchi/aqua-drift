@@ -197,7 +197,7 @@ function enterZone(z) {
 
 function updatePaddle(dt) {
   const P = G.paddle;
-  const targetW = PADDLE_W * (G.fx.wide > 0 ? 1.55 : 1) * (G.fx.tiny > 0 ? 0.6 : 1);
+  const targetW = PADDLE_W * (breed().pw || 1) * (G.fx.wide > 0 ? 1.55 : 1) * (G.fx.tiny > 0 ? 0.6 : 1);
   const oldW = P.w;
   P.w += (targetW - P.w) * (1 - Math.exp(-dt * 10));
   P.x -= (P.w - oldW) / 2;                               // resize around the centre

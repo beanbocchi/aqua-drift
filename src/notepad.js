@@ -4,6 +4,15 @@ const $ = (id) => document.getElementById(id);
 const TEXT = `Aqua Drift - What's new
 =======================
 
+Version 2026-11-29h
+  * Five new fish: Parrotfish (Frenzy), Wrasse (Zap), Tang (Buddy),
+    Trunkfish (Brace) and Foureye (Peek, and it never falls for junk)
+  * Cherub flaps back up instead of shielding the floor
+  * Floods are real water now: your bubble floats and the scrollbar gets soggy
+  * Esc pauses the open sea too
+  * Bounce error orbs back with your fish, and Puff hits bosses
+  * Feedback on the desktop goes straight to the developer
+
 Version 2026-11-29g
   * Rainbow prism bricks fan out seven colored pearls
   * New capsule: Overclock doubles your points, but hold on tight

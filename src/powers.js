@@ -75,6 +75,7 @@ function walled(b) {
 export function applyPower(kind, x, y) {
   if (kind === 'p2p') { openMp3(x, y); return; }
   const P = POWER[kind];
+  if (P.troll && breed().wise) { addText(x, y - 30, 'Nice try', '#ffffff', 24); burst(x, y, 12, ['#ffffff', P.color], 'spark'); sfx.ding(); return; }
   addText(x, y - 30, P.msg, P.troll ? '#ffd2d2' : '#ffffff', 24);
   burst(x, y, 20, [P.color, '#ffffff'], 'spark');
   if (P.troll) sfx.scam(); else sfx.power();

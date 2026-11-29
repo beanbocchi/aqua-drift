@@ -8,7 +8,7 @@ import { burst, addText, puffWave } from './effects.js';
 import { sfx } from './audio.js';
 
 const GOOD = CAPSULE_POOL.filter(([k]) => GOOD_CAPSULES.includes(k));
-const PUFF_R = 190;
+const PUFF_R = 190, ZAP_R = 420;
 let brokeAt = -9;
 
 export const canAfford = (B = breed()) => G.air - B.cost >= AB_FLOOR;
@@ -63,12 +63,40 @@ function wish() {
   burst(px, 600, 24, ['#ffffff', '#ffd36b', '#ff8b45'], 'spark');
 }
 
+function flap(f) {
+  f.vy = -Math.abs(f.vy) - 40;
+  f.sq = 1;
+  burst(f.x, f.y + f.r * 0.6, 22, ['#ffffff', '#fff6d8', '#cdefff'], 'bubble');
+}
+
+function zap(f, n) {
+  const near = [];
+  for (const o of G.level.obs) {
+    if (o.dead || o.kid === 'uac' || o.fixed || (o.type !== 'brick' && o.type !== 'popup')) continue;
+    const oy = o.y + offY(o), d = Math.hypot(o.x + o.w / 2 - f.x, oy + o.h / 2 - f.y);
+    if (d < ZAP_R) near.push([d, o, oy]);
+  }
+  near.sort((a, b) => a[0] - b[0]);
+  let x = f.x, y = f.y;
+  for (const [, o, oy] of near.slice(0, n)) {
+    const tx = o.x + o.w / 2, ty = oy + o.h / 2;
+    for (let i = 1; i <= 5; i++) burst(x + (tx - x) * i / 5 + (Math.random() - 0.5) * 16, y + (ty - y) * i / 5 + (Math.random() - 0.5) * 16, 2, ['#ffffff', '#9fe6ff', '#4ab8ff'], 'spark');
+    destroyObs(o, oy, 'pierce');
+    x = tx; y = ty;
+  }
+}
+
 function activate(B, f) {
   G.abT = B.cd;
   G.air -= B.cost;
   G.abOn = B.dur;
   if (B.ab === 'puff') puff(f);
-  else if (B.ab === 'halo') G.fx.shield = Math.max(G.fx.shield, B.dur);
+  else if (B.ab === 'flap') flap(f);
+  else if (B.ab === 'frenzy') G.fx.overclock = Math.max(G.fx.overclock || 0, B.dur);
+  else if (B.ab === 'zap') zap(f, B.zap);
+  else if (B.ab === 'twin') G.fx.buddy = Math.max(G.fx.buddy || 0, B.dur);
+  else if (B.ab === 'brace') { G.fx.wide = Math.max(G.fx.wide || 0, B.dur); G.fx.tiny = 0; }
+  else if (B.ab === 'peek') G.fx.slow = Math.max(G.fx.slow || 0, B.dur);
   else if (B.ab === 'dash') { G.dashF = B.force; f.sq = 1; }
   else if (B.ab === 'wish') wish();
   addText(f.x, f.y - f.r - 30, B.abName + '!', '#fff2a0', 26);
