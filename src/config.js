@@ -292,8 +292,8 @@ export const FISH = {
     ab: 'zap', cost: 0.1, cd: 3, dur: 0, zapLen: 760, abName: 'Zap', abDesc: 'shoots lightning ahead',
   },
   cuda: {
-    name: 'Barracuda', role: 'Hunter', r: 29, speed: 1.03, drain: 1, air: 1, score: 1, caps: 1, luck: 0, keen: 1.1,
-    blurb: 'Leans toward glass. Small and fast.',
+    name: 'Barracuda', role: 'Hunter', r: 29, speed: 1.03, drain: 1, air: 1, score: 0.8, caps: 1, luck: 0, keen: 1.1,
+    blurb: 'Leans toward glass. Fast, but each pane pays less.',
     passive: 'Keen Eye',
     ab: 'strike', cost: 0.08, cd: 2, dur: 0.7, abName: 'Strike', abDesc: 'lunges and smashes the marked glass, then chains',
   },

@@ -4,7 +4,7 @@ import { CAPSULE_POOL, GOOD_CAPSULES, PADDLE_Y, AB_FLOOR, FISH, VH } from './con
 import { offY } from './level.js';
 import { V } from './view.js';
 import { destroyObs, crackPillar } from './scoring.js';
-import { blast } from './boss.js';
+import { blast, shielded } from './boss.js';
 import { burst, addText, puffWave, bolt } from './effects.js';
 import { sfx } from './audio.js';
 
@@ -143,6 +143,7 @@ function prey(f, range, cone, rise = true) {
   let best = null, bd = range;
   for (const o of G.level.obs) {
     if (o.dead || o.ghost || (o.type !== 'brick' && o.type !== 'popup' && o.type !== 'boss') || o.kid === 'uac' || !onScreen(o)) continue;
+    if (o.type === 'boss' && (o.vain > 0 || shielded())) continue;
     const oy = o.y + offY(o), tx = o.x + o.w / 2, ty = oy + o.h / 2;
     if ((!rise && ty < f.y) || (f.vy < 0 && oy > f.y)) continue;
     const cx = Math.max(o.x, Math.min(f.x, o.x + o.w)), cy = Math.max(oy, Math.min(f.y, oy + o.h));

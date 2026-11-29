@@ -44,7 +44,9 @@ Version 2026-11-30a
     "Skip to game" is the first Tab in the menu; Watch moved to N
   * Phones: Messenger and Personalize keep their buttons on screen
   * The toilet warp never skips past a boss you haven't beaten
-  * Barracuda's Strike only snaps at glass you can see
+  * Barracuda's Strike only snaps at glass you can see, and goes for
+    the dialogs shielding a boss instead of bouncing off the boss;
+    each pane pays a little less to make up for it
 
 Version 2026-11-29h
   * Five new fish: Parrotfish (Frenzy), Wrasse (Zap), Tang (Buddy),
