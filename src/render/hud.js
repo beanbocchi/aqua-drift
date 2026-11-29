@@ -47,6 +47,7 @@ const toolbarBg = new Sprite();
 const toolbarCount = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '600', fontSize: 12, fill: '#b13c3c' } });
 toolbarCount.anchor.set(1, 0.5);
 toolbar.addChild(toolbarBg, toolbarCount);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const rainbow = new Sprite();
 rainbow.anchor.set(0.5, 1);
 A.addChild(rainbow);
@@ -259,7 +260,7 @@ function syncRain(playing) {
       gr.addColorStop(0, 'rgba(230,248,255,0)'); gr.addColorStop(1, 'rgba(230,248,255,0.8)');
       g.fillStyle = gr; g.fillRect(1, 0, 2, 48);
     }, { ox: 2, oy: 24 });
-    if (on) for (let n = Math.random() < dt * 90 ? 2 : 0; n-- > 0;) streaks.push({ x: Math.random() * (V.VW + 200), y: viewTop() - 40, v: 900 + Math.random() * 500 });
+    if (on && !calm.matches) for (let n = Math.random() < dt * 90 ? 2 : 0; n-- > 0;) streaks.push({ x: Math.random() * (V.VW + 200), y: viewTop() - 40, v: 900 + Math.random() * 500 });
     for (let i = streaks.length - 1; i >= 0; i--) {
       const st = streaks[i];
       st.y += st.v * dt; st.x -= st.v * 0.25 * dt;
