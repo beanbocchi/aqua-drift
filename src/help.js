@@ -37,7 +37,7 @@ function fill() {
     const li = document.createElement('li');
     const b = document.createElement('b');
     b.textContent = z.name;
-    li.append(b, ` ${z.hint}.`);
+    li.append(b, ` ${z.hint}. Its boss: ${z.boss.twist}.`);
     $('helpZones').appendChild(li);
   }
 }

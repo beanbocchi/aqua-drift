@@ -4,13 +4,15 @@ const $ = (id) => document.getElementById(id);
 const TEXT = `Aqua Drift - What's new
 =======================
 
-Version 2026-11-29f
+Version 2026-11-29g
   * Rainbow prism bricks fan out seven colored pearls
   * Spring showers: rain on the glass, air lasts twice as long
   * Flip 3D troll: the game tilts for a few seconds
   * A glint of light sweeps across the glass bricks
   * Aurora screensaver, and rain on the menu on rainy days
   * Windows Mail on the desktop. Check your inbox!
+  * Every error dialog boss now fires its own orb pattern
+  * A rainbow after the rain
 
 Version 2026-11-29e
   * New capsule: Buddy Bubble signs in and circles your fish

@@ -66,13 +66,22 @@ export function updateBoss(dt) {
     const sx = o.x + BOSS_W / 2 + srand(-140, 140), sy = o.y + BOSS_H;
     const tx = G.camX + G.paddle.x + G.paddle.w / 2 + srand(-50, 50);
     const a = Math.atan2(PADDLE_Y - sy, tx - sx), sp = 230 + o.lvl * 25;
-    G.bossOrbs.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 15, t: 0 });
+    const shot = (da, extra = {}) => G.bossOrbs.push({ x: sx, y: sy, vx: Math.cos(a + da) * sp, vy: Math.sin(a + da) * sp, r: 15, t: 0, ...extra });
+    if (o.kind === 'house') { o.orbT *= 1.7; for (const da of [-0.28, 0, 0.28]) shot(da); }
+    else if (o.kind === 'hills') shot(0, { sway: srand(-1, 1) < 0 ? -170 : 170 });
+    else if (o.kind === 'aurora') shot(0, { home: 1 });
+    else if (o.kind === 'orbit') shot(srand(-0.5, 0.5), { bounce: 1 });
+    else shot(0);
     sfx.orb();
   }
 
   const px = G.camX + G.paddle.x;
   for (const b of G.bossOrbs) {
-    b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    b.t += dt;
+    if (b.sway) b.vx += b.sway * Math.cos(b.t * 2.4) * dt * 2;
+    if (b.home && b.y < PADDLE_Y - 140) b.vx += Math.max(-1, Math.min(1, (px + G.paddle.w / 2 - b.x) / 200)) * 160 * dt;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.bounce && (b.x < G.camX + b.r || b.x > G.camX + V.VW - b.r)) { b.vx = -b.vx; b.x = Math.max(G.camX + b.r, Math.min(G.camX + V.VW - b.r, b.x)); sfx.wall(); }
     if (b.y + b.r >= PADDLE_Y && b.x >= px - b.r && b.x <= px + G.paddle.w + b.r) {
       b.dead = true;
       G.nr = { phase: 'frozen', t: 0.9 };

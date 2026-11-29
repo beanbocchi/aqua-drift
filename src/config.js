@@ -35,15 +35,15 @@ export const PLASTIC_COLORS = ['#ff3355', '#2f7bff', '#ff5fae', '#1fbf5a', '#ff3
 
 export const ZONES = [
   { key: 'lagoon', name: 'Aqua Lagoon', hint: 'Catch falling air bubbles with the scrollbar',
-    boss: { title: 'aqua_lagoon.exe', lines: ['Aqua Lagoon has stopped working.', 'Windows is checking for a solution…'], buttons: ['Close', 'Wait', 'Debug'] } },
+    boss: { title: 'aqua_lagoon.exe', twist: 'its error orbs fly straight at your scrollbar', lines: ['Aqua Lagoon has stopped working.', 'Windows is checking for a solution…'], buttons: ['Close', 'Wait', 'Debug'] } },
   { key: 'house', name: 'Frutiger Aero Household', hint: 'The drain pulls your bubble down',
-    boss: { title: 'Critical Bubble Update', lines: ['Your fish must restart to finish', 'installing 247 important updates.'], buttons: ['Restart', 'Later', 'Never'] } },
+    boss: { title: 'Critical Bubble Update', twist: 'fires orbs three at a time, but less often', lines: ['Your fish must restart to finish', 'installing 247 important updates.'], buttons: ['Restart', 'Later', 'Never'] } },
   { key: 'hills', name: 'Blissful Hills', hint: 'Gusts blow your bubble and your scrollbar',
-    boss: { title: 'Bliss.jpg', lines: ['This wallpaper is corrupted', 'or too beautiful to display.'], buttons: ['OK', 'Cancel', 'Retry'] } },
+    boss: { title: 'Bliss.jpg', twist: 'the wind blows its orbs from side to side', lines: ['This wallpaper is corrupted', 'or too beautiful to display.'], buttons: ['OK', 'Cancel', 'Retry'] } },
   { key: 'aurora', name: 'Aurora Desktop', hint: 'The aurora swirls your bubble around',
-    boss: { title: 'Display Driver', lines: ['Display driver stopped responding', 'and has successfully recovered.'], buttons: ['OK', 'Report', 'Ignore'] } },
+    boss: { title: 'Display Driver', twist: 'its orbs drift toward your scrollbar', lines: ['Display driver stopped responding', 'and has successfully recovered.'], buttons: ['OK', 'Report', 'Ignore'] } },
   { key: 'orbit', name: 'Glossy Orbit', hint: 'No friction up here: the scrollbar slides',
-    boss: { title: 'Fatal Exception 0E', lines: ['A fatal exception has occurred', 'at 0028:C0FFEE in VXD FISH(01).'], buttons: ['Any key', 'OK', 'Panic'] } },
+    boss: { title: 'Fatal Exception 0E', twist: 'its orbs bounce off the screen edges', lines: ['A fatal exception has occurred', 'at 0028:C0FFEE in VXD FISH(01).'], buttons: ['Any key', 'OK', 'Panic'] } },
 ];
 
 // Capsules drop from broken glass. Troll capsules look like pop-up ads.
@@ -84,8 +84,8 @@ export const POPUPS = [
 export const RAINBOW = ['#ff6b6b', '#ffb347', '#fff36b', '#7dff8a', '#6bd5ff', '#8d7bff', '#e07bff'];
 
 export const UPDATE = {
-  v: '2026-11-29f',
-  notes: 'New: rainbow prism bricks, spring showers on the glass, a Flip 3D troll and a Buddy Bubble capsule. Click here for the full list.',
+  v: '2026-11-29g',
+  notes: 'New: Windows Mail, rainbow prism bricks, spring showers, bosses with their own attacks and a Flip 3D troll. Click here for the full list.',
 };
 
 /** Bubble colors, unlocked by achievements. film: how strong the soap-film shimmer is. */
