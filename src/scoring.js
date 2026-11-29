@@ -14,7 +14,7 @@ export const addAir = (a) => { G.air = Math.min(1, G.air + (a > 0 ? a * (G.mod.a
 export const comboMult = () => Math.min(8, 1 + Math.floor(G.combo / 3));
 
 export function addScore(base) {
-  const p = Math.round(base * comboMult() * (G.mod.score || 1) * breed().score);
+  const p = Math.round(base * comboMult() * (G.mod.score || 1) * breed().score * (G.fx.overclock > 0 ? 2 : 1));
   G.score += p;
   return p;
 }

@@ -378,6 +378,12 @@ function capsuleIcon(g, kind, r) {
       }
       g.globalAlpha = 1;
       break;
+    case 'overclock':
+      g.lineWidth = r * 0.12;
+      g.beginPath(); g.arc(0, r * 0.12, r * 0.46, Math.PI * 0.85, Math.PI * 2.15); g.stroke();
+      g.beginPath(); g.moveTo(0, r * 0.12); g.lineTo(r * 0.32, -r * 0.22); g.stroke();
+      circle(g, 0, r * 0.12, r * 0.09); g.fill();
+      break;
     case 'buddy':
       circle(g, -r * 0.2, -r * 0.14, r * 0.09); g.fill();
       circle(g, r * 0.2, -r * 0.14, r * 0.09); g.fill();

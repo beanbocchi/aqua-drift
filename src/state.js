@@ -2,7 +2,7 @@
 import { PADDLE_W, FISH } from './config.js';
 import { store } from './util.js';
 
-export const freshFx = () => ({ wide: 0, slow: 0, shield: 0, magnet: 0, pierce: 0, buddy: 0, tiny: 0, toolbar: 0, reverse: 0, flip: 0 });
+export const freshFx = () => ({ wide: 0, slow: 0, shield: 0, magnet: 0, pierce: 0, buddy: 0, tiny: 0, toolbar: 0, reverse: 0, flip: 0, overclock: 0 });
 export const freshInput = () => ({ dir: 0, drag: 0, px: 0, py: 0, moved: 0, launch: 0, dec: 0, acc: 0, ab: 0 });
 
 export const freshWorld = () => ({

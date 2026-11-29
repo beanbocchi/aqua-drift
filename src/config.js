@@ -55,6 +55,7 @@ export const POWER = {
   magnet:  { label: 'Pearl Magnet', msg: 'Pearl Magnet', color: '#ffae1f', dur: 12 },
   pierce:  { label: 'Hyper Gloss', msg: 'HYPER GLOSS', color: '#ff5fc8', dur: 7 },
   buddy:   { label: 'Buddy Bubble', msg: 'Buddy Bubble signed in', color: '#56d97a', dur: 9 },
+  overclock: { label: 'Overclock', msg: 'CPU overclocked!', color: '#ff9a1f', dur: 8 },
   shake:   { label: 'Aero Shake', msg: 'AERO SHAKE!', color: '#3d8cff', dur: 0 },
   tiny:    { label: 'FREE mp3 Player!!', msg: 'lol scammed', color: '#ff3b3b', dur: 9, troll: true },
   reverse: { label: 'cute_fish.exe', msg: 'Controls reversed lol', color: '#ff7a1a', dur: 4, troll: true },
@@ -65,7 +66,7 @@ export const POWER = {
 };
 export const CAPSULE_POOL = [
   ['multi', 3], ['wide', 3], ['slow', 2], ['shield', 2], ['magnet', 2], ['pierce', 2],
-  ['shake', 1.4], ['buddy', 1.6], ['tiny', 2.2], ['toolbar', 2], ['flip', 1.0], ['p2p', 1.6],
+  ['shake', 1.4], ['buddy', 1.6], ['overclock', 1.2], ['tiny', 2.2], ['toolbar', 2], ['flip', 1.0], ['p2p', 1.6],
 ];
 
 export const POPUPS = [
@@ -277,4 +278,4 @@ export const FISH = {
 };
 export const FISH_IDS = Object.keys(FISH);
 export const FISH_IMG = { electra: 'fish', puffer: 'fish-puffer', sword: 'fish-sword', cherub: 'fish-cherub', goldie: 'fish-goldie' };
-export const GOOD_CAPSULES = ['multi', 'wide', 'slow', 'shield', 'magnet', 'pierce', 'shake', 'buddy'];
+export const GOOD_CAPSULES = ['multi', 'wide', 'slow', 'shield', 'magnet', 'pierce', 'shake', 'buddy', 'overclock'];

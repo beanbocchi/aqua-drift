@@ -269,7 +269,7 @@ function scrollCamera(dt, wdt) {
     G.scrollV = n.v;
   } else {
     G.scrollV = G.camX >= stop - 1 ? 0
-      : scrollSpeed(G.zoneIdx, G.camX, (G.mod.scroll || 1) * (G.storm || 1));
+      : scrollSpeed(G.zoneIdx, G.camX, (G.mod.scroll || 1) * (G.storm || 1) * (G.fx.overclock > 0 ? 1.25 : 1));
     G.camX = Math.min(G.camX + G.scrollV * wdt, stop);
   }
   G.camX = Math.min(G.camX, Math.max(0, G.level.len - V.VW));

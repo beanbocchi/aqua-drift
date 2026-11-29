@@ -6,6 +6,7 @@ const TEXT = `Aqua Drift - What's new
 
 Version 2026-11-29g
   * Rainbow prism bricks fan out seven colored pearls
+  * New capsule: Overclock doubles your points, but hold on tight
   * Spring showers: rain on the glass, air lasts twice as long
   * Flip 3D troll: the game tilts for a few seconds
   * A glint of light sweeps across the glass bricks
