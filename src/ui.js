@@ -49,8 +49,8 @@ export function syncCssVars() {
 // ---------- HUD ----------
 let lastHud = '';
 let lastMult = 1;
-let lastAir = -1;
-export function resetHud() { lastHud = ''; chipsKey = null; lastMult = 1; lastAir = -1; }
+let lastAir = -1, shownScore = -1;
+export function resetHud() { lastHud = ''; chipsKey = null; lastMult = 1; lastAir = -1; shownScore = -1; }
 
 export function updateHud() {
   if (!G.level) return;
@@ -76,9 +76,13 @@ export function updateHud() {
     ui.airLabel.textContent = air + '%';
     ui.airBar.classList.toggle('low', air < 25);
   }
+  if (shownScore !== G.score) {
+    const d = G.score - shownScore;
+    shownScore = d < 3 || shownScore < 0 ? G.score : shownScore + Math.ceil(d * 0.2);
+    ui.score.textContent = shownScore.toLocaleString('en-US');
+  }
   if (key === lastHud) return;
   lastHud = key;
-  ui.score.textContent = G.score.toLocaleString('en-US');
   ui.stageLabel.textContent = metres + ' m';
   ui.zoneLabel.textContent = zone;
   [...orbDots.children].forEach((d, i) => d.classList.toggle('on', i < G.runOrbs));
