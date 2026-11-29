@@ -2,7 +2,7 @@
 // water bloops, filtered-noise splashes and soft pads, all in D major
 // pentatonic so they sit in key with the theme, through a shared reverb.
 
-let ac = null, out, dry, rev, echo, noiseBuf, bias = 0;
+let ac = null, out, dry, rev, echo, noiseBuf, bias = 0, pearlAt = -1, pearlRun = 0;
 export const setPanBias = (p) => { bias = p; };
 
 const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -188,7 +188,15 @@ export const sfx = {
     bloop(0, 320, 170, { vol: 0.26, dur: 0.1, type: 'triangle', wet: 0.15 });
     wash(0, { dur: 0.05, vol: 0.06, type: 'bandpass', f0: 2200, q: 2, wet: 0.1 });
   }),
-  pearl: wrap(() => { bell(0, note(8), { vol: 0.07, dur: 0.5 }); bell(0.05, note(10), { vol: 0.06, dur: 0.6 }); }),
+  /** Pearls picked up in quick succession climb the scale. */
+  pearl: wrap(() => {
+    const now = ac.currentTime;
+    pearlRun = now - pearlAt < 0.7 ? Math.min(pearlRun + 1, 6) : 0;
+    pearlAt = now;
+    const k = 4 + pearlRun;
+    bell(0, note(k), { vol: 0.07, dur: 0.5 }); bell(0.05, note(k + 2), { vol: 0.06, dur: 0.6 });
+    if (pearlRun === 6) bell(0.1, note(11), { vol: 0.05, dur: 0.8, ech: 0.35 });
+  }),
   butterfly: wrap(() => [5, 7, 8, 10, 11].forEach((k, i) => bell(i * 0.055, note(k), { vol: 0.06, dur: 0.8, ech: 0.35, pan: (i - 2) * 0.2 }))),
   gate: wrap(() => { pad(0, [mtof(62), mtof(66), mtof(69)], { vol: 0.045, a: 0.03, dur: 0.5 }); bell(0.02, note(8), { vol: 0.04, dur: 0.5 }); }),
   fall: wrap(() => {
