@@ -5,7 +5,7 @@ import { G } from './state.js';
 import { sfx } from './audio.js';
 import { toast } from './toast.js';
 import { unlock } from './achievements.js';
-import { savePic } from './gallery.js';
+import { savePic, openGallery } from './gallery.js';
 
 const $ = (id) => document.getElementById(id);
 let blob = null, url = '';
@@ -65,6 +65,7 @@ export function closeSnip() {
 export function bindSnip() {
   for (const id of ['snipBtn', 'pauseSnipBtn']) $(id)?.addEventListener('click', snip);
   $('snipClose').addEventListener('click', closeSnip);
+  $('snipGallery').addEventListener('click', () => { closeSnip(); openGallery(true); });
   $('snipSave').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = url; a.download = file().name; a.click();

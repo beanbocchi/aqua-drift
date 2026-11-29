@@ -3,7 +3,7 @@ import { sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX = 24;
-let dbp = null, pics = [], urls = [], cur = -1, show = 0, gen = 0;
+let saving = Promise.resolve(), dbp = null, pics = [], urls = [], cur = -1, show = 0, gen = 0;
 
 function db() {
   dbp ||= new Promise((res, rej) => {
@@ -27,7 +27,12 @@ async function tx(mode, fn) {
 }
 
 /** Store a picture (scaled to at most 1280 px wide) and drop the oldest past MAX. */
-export async function savePic(canvas, caption) {
+export function savePic(canvas, caption) {
+  saving = saving.then(() => store(canvas, caption));
+  return saving;
+}
+
+async function store(canvas, caption) {
   try {
     const k = Math.min(1, 1280 / canvas.width);
     const c = document.createElement('canvas');
@@ -94,6 +99,7 @@ function stopShow() { clearInterval(show); show = 0; $('picPlay').classList.remo
 async function load() {
   const g = ++gen;
   let list;
+  await saving;
   try { list = (await tx('readonly', (s) => s.getAll())).reverse(); } catch { list = []; }
   if (g !== gen || !galleryOpen()) return;
   freeUrls();
