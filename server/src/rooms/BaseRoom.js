@@ -17,6 +17,8 @@ const NUDGE_RANGE = 1400;
 const TEAM_WAIT = 30;
 const TEAM_MAX = 4;
 
+const GOING_AWAY = 1001;
+
 /**
  * Most modes run one server world per swimming player, stepped from that player's inputs.
  * Shared co-op (`this.sw`) runs one team world instead, stepped once every slot's input for a tick is in.
@@ -63,20 +65,28 @@ export class BaseRoom extends Room {
     let avatar = num(options.avatar, 0, AVATARS - 1) | 0;
     if (taken.includes(avatar)) avatar = [...Array(AVATARS).keys()].find((a) => !taken.includes(a)) ?? avatar;
     const p = new Player({ name: clean(options.name, NAME_MAX) || 'Guest', avatar, breed: BREEDS.includes(options.breed) ? options.breed : 'electra', skin: SKINS.includes(options.skin) ? options.skin : 'classic' });
+    // The same tab back after a reload: drop the seat its old session still holds, so it never shows up twice.
+    const tab = typeof options.tab === 'string' ? options.tab.slice(0, 40) : '';
+    if (tab) for (const e of this.extra.values()) if (e.tab === tab && e.rc) { e.rc.reject?.(); e.rc = null; }
     this.state.players.set(client.sessionId, p);
-    this.extra.set(client.sessionId, { lastChat: 0, lastNudge: 0, attacker: null, got: {}, w: null, view: '' });
+    this.extra.set(client.sessionId, { lastChat: 0, lastNudge: 0, attacker: null, got: {}, w: null, view: '', tab, rc: null });
     this.system(`${p.name} has signed in.`);
   }
 
-  onDrop(client) {
-    const p = this.state.players.get(client.sessionId);
+  /** A closed or reloaded tab (1001) is gone at once; only a lost connection keeps its seat for a while. */
+  onDrop(client, code) {
+    if (code === GOING_AWAY || code === 1000) return;
+    const p = this.state.players.get(client.sessionId), e = this.extra.get(client.sessionId);
     if (p) p.connected = false;
-    this.allowReconnection(client, this.state.phase === 'lobby' ? 3 : RECONNECT_S);
+    const rc = this.allowReconnection(client, this.state.phase === 'lobby' ? 3 : RECONNECT_S);
+    rc.catch?.(() => {});
+    if (e) e.rc = rc;
   }
 
   onReconnect(client) {
-    const p = this.state.players.get(client.sessionId);
+    const p = this.state.players.get(client.sessionId), e = this.extra.get(client.sessionId);
     if (p) p.connected = true;
+    if (e) e.rc = null;
   }
 
   onLeave(client) {

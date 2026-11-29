@@ -144,7 +144,13 @@ export function openMessenger(code = '') {
   else if (!profile.name) $('msnName').focus();
 }
 
-const joinOpts = () => ({ name: profile.name || 'Guest', avatar: profile.avatar, breed: myBreed(), skin: settings.skin });
+/** This tab, across reloads: lets the server drop the seat a reloaded tab left behind. */
+const tabId = (() => {
+  try { return sessionStorage.getItem('aquaDrift.tab') || (sessionStorage.setItem('aquaDrift.tab', Math.random().toString(36).slice(2, 12)), sessionStorage.getItem('aquaDrift.tab')); } catch { return ''; }
+})();
+const joinOpts = () => ({ name: profile.name || 'Guest', avatar: profile.avatar, breed: myBreed(), skin: settings.skin, tab: tabId || '' });
+// Closing or reloading the tab leaves the room for good, so the fish disappears at once.
+addEventListener('pagehide', () => { if (room) { leaving = true; room.leave(true).catch(() => {}); } });
 export function sendSkin(skin) { if (room) room.send('skin', { skin }); }
 export function sendBreed(b) { if (room) room.send('fish', { breed: b }); }
 
