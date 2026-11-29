@@ -317,7 +317,11 @@ body[data-role="win"] #hud .meters,
 body[data-role="win"] #abilityBtn,
 body[data-role="win"] #swimBtn { display: none; }
 .ranks.team { list-style: none; padding-left: 4px; }
-.msn-ready-row { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
-.msn-ready-row .msn-mode-info { flex: 1; margin: 0; }
-.msn-ready { min-width: 132px; padding: 7px 18px; font-size: 15px; font-weight: 700; }
+.msn-leave { margin-right: auto; }
+.msn-mode-info:empty { display: none; }
+.msn-ready.nag { animation: ready-nag 1s ease-in-out infinite; }
+@keyframes ready-nag { 50% { box-shadow: 0 0 0 3px rgba(76, 198, 245, 0.55), 0 0 14px rgba(76, 198, 245, 0.8); } }
+@media (prefers-reduced-motion: reduce) { .msn-ready.nag { animation: none; box-shadow: 0 0 0 3px rgba(76, 198, 245, 0.55); } }
+.msn-ready { min-width: 96px; font-weight: 700; }
+.msn-ready[hidden] { display: none; }
 .msn-ready[aria-pressed="true"] { color: #fff; border-color: #2a7a2a; background: linear-gradient(#a8ea8e, #4cb23a 48%, #2f9a22 52%, #63c94e); text-shadow: 0 1px 1px rgba(0, 60, 0, 0.6); }

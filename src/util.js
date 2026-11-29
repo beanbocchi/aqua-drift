@@ -3,6 +3,8 @@ export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const rand = (a, b) => a + Math.random() * (b - a);
 export const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+/** Air as O₂: an integer 0–100. */
+export const o2 = (v) => `${Math.round(v * 100)} O₂`;
 export const smooth = (x) => x * x * (3 - 2 * x);
 
 export function pickWeighted(pool) {

@@ -1,12 +1,11 @@
-// The narrator teaches the game now and then: only when a tip is useful right now, never once
-// you have shown you know it, at most twice per tip, two per run, with a long gap between them.
+// The narrator teaches the game after a death: a tip noticed during the run, never once
+// you have shown you know it, at most twice per tip.
 import { G, breed } from './state.js';
 import { V } from './view.js';
 import { PADDLE_Y } from './config.js';
 import { store } from './util.js';
 import { canAfford } from './ability.js';
 import { airFx } from './airfly.js';
-import { tipSay, talking } from './narrator.js';
 import { settings } from './settings.js';
 
 const KEY = 'aquaDrift.tips';
@@ -71,6 +70,8 @@ const TIPS = {
 };
 
 let runStart = 0, lastTip = -GAP, perRun = 0, runKey = null;
+/** A tip noticed during the run, said after the next death: the buddy only shitposts while you play. */
+let pending = '';
 let bounces = 0, prevVy = 0, lowSince = 0, poorSince = 0, wasOn = 0, fall = null;
 const spent = [], missed = [], gone = new WeakSet();
 
@@ -128,9 +129,17 @@ export function updateTips() {
   const now = performance.now();
   if (runKey !== G.level) { runKey = G.level; runStart = now; perRun = 0; bounces = 0; prevVy = 0; spent.length = 0; missed.length = 0; fall = null; }
   watch();
-  if (perRun >= PER_RUN || talking() || now - runStart < 8000) return;
+  if (perRun >= PER_RUN || now - runStart < 8000) return;
   const k = ORDER.find((t) => (t === 'fall' || t === 'lowair' || now - lastTip > GAP) && want(t));
   if (!k) return;
+  lastTip = now; perRun++;
+  pending = k;
+}
+
+function pendingNote() {
+  const k = pending;
+  pending = '';
+  if (!k) return null;
   const n = S.shown[k] || 0;
   const takes = TIPS[k];
   const start = S.first?.[k] ?? Math.floor(Math.random() * takes.length);
@@ -138,18 +147,16 @@ export function updateTips() {
   const line = takes[(start + n) % takes.length];
   S.shown[k] = n + 1;
   if (k === 'fall') S.lastRunFell = false;
-  save();
-  lastTip = now; perRun++;
-  tipSay(typeof line === 'function' ? line() : line, k);
+  return { why: true, text: typeof line === 'function' ? line() : line, pic: k };
 }
 
 // ---------- Why did I die ----------
 // Each cause: a picture and a few takes. Lines rotate so the same one never shows twice in a row.
 const WHY = {
   airAbility: { pic: 'cost', takes: [
-    'You spent {n}% of your air on abilities in the last 25 seconds. Your fish breathes that, you know.',
-    'Cause of death: ability spam. {n}% of your air went into special moves. Worth it? Probably.',
-    'Abilities cost air. You used {n}% of it on them. The fish would like a word.',
+    'You spent {n} O₂ on abilities in the last 25 seconds. Your fish breathes that, you know.',
+    'Cause of death: ability spam. {n} O₂ went into special moves. Worth it? Probably.',
+    'Abilities cost air. You spent {n} O₂ on them. The fish would like a word.',
   ] },
   airMissed: { pic: 'o2', takes: [
     '{n} O₂ bubbles fell right past your scrollbar. They were free.',
@@ -215,15 +222,16 @@ function diagnose(reason) {
 /** On death: why it happened, or a pro tip. { why, text, pic } */
 export function deathNote(reason) {
   const d = diagnose(reason);
+  let note = d ? null : pendingNote();
+  pending = '';
   S.lastRunFell = reason !== 'air' && !d && G.runDistance < 2500;
   S.deaths = (S.deaths || 0) + 1;
-  let note;
   if (d) {
     const [k, n] = d, W = WHY[k];
     const i = (S.why?.[k] || 0) % W.takes.length;
     S.why = { ...S.why, [k]: i + 1 };
     note = { why: true, text: W.takes[i].replaceAll('{n}', n), pic: W.pic };
-  } else {
+  } else if (!note) {
     const i = (S.pro || 0) % PRO.length;
     S.pro = i + 1;
     note = { why: false, text: PRO[i].text(), pic: PRO[i].pic };

@@ -73,7 +73,7 @@ export function updateHud() {
   if (air !== lastAir) {
     lastAir = air;
     ui.airBar.setAttribute('aria-valuenow', air);
-    ui.airBar.textContent = air + '%';
+    ui.airBar.textContent = air + ' O₂';
   }
   if (shownScore !== G.score) {
     const d = G.score - shownScore;

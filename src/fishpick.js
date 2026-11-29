@@ -3,26 +3,14 @@ import { FISH, FISH_IDS, FISH_IMG } from './config.js';
 import { G, breed } from './state.js';
 import { myBreed } from './flow.js';
 import { sendBreed } from './net/session.js';
-import { store, clamp } from './util.js';
+import { store, clamp, o2 } from './util.js';
 import { canAfford } from './ability.js';
 
 const src = (id) => `assets/${FISH_IMG[id]}.png`;
 const pickers = () => document.querySelectorAll('.fish-pick');
 
-function stat(label, v, invert = false) {
-  if (v === 1) return '';
-  const good = invert ? v < 1 : v > 1;
-  return `<span class="${good ? 'up' : 'down'}">${label} ${v > 1 ? '+' : ''}${Math.round((v - 1) * 100)}%</span>`;
-}
-
-const infoHtml = (F) => `<div class="fi-row"><span class="up">▲ ${F.pro}</span><span class="down">▼ ${F.con}</span></div>
-  <div class="fi-pas"><b>◆ ${F.passive}</b> · ${F.passiveDesc}</div>
-  <div class="fi-ab"><kbd>Space</kbd><b>${F.abName}</b> · ${F.abDesc} <i>−${Math.round(F.cost * 100)}% air · ${F.cd}s cooldown</i></div>`;
-
-function renderInfo() {
-  const html = infoHtml(FISH[myBreed()]);
-  for (const box of document.querySelectorAll('.fish-info')) box.innerHTML = html;
-}
+const infoHtml = (F) => `<p class="fi-blurb">${F.blurb}</p>
+  <div class="fi-ab"><kbd>Space</kbd><b>${F.abName}</b> · ${F.abDesc} <i>${o2(F.cost)}</i></div>`;
 
 /** Hover (or keyboard focus) on a fish card shows what that fish does, in a Win7 tooltip. */
 let tip = null, tipId = '', tipHide = 0;
@@ -72,7 +60,6 @@ function render() {
       box.appendChild(b);
     }
   }
-  renderInfo();
 }
 
 export function cycleFish(d) {
@@ -98,7 +85,8 @@ export function updateAbilityButton() {
     abKey = k;
     btn.querySelector('.ab-fish').src = src(k);
     btn.querySelector('.ab-name').textContent = F.abName;
-    btn.querySelector('.ab-cost').textContent = `−${Math.round(F.cost * 100)}%`;
+    btn.title = `${F.abName} (Space)`;
+    btn.querySelector('.ab-cost').textContent = o2(F.cost);
   }
   const poor = !canAfford(F);
   btn.classList.toggle('poor', poor);

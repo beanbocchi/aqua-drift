@@ -47,7 +47,7 @@ const typing = () => document.activeElement === input;
 
 export function bindChat() {
   input.maxLength = CHAT_MAX;
-  const ph = () => { input.placeholder = document.body.classList.contains('touch') ? 'Tap to chat with the open sea' : 'Press Enter to chat with the open sea'; };
+  const ph = () => { input.placeholder = document.body.classList.contains('touch') ? 'Tap to chat with the open sea' : 'Enter to chat'; };
   ph();
   window.addEventListener('pointerdown', ph);
   form.addEventListener('submit', (e) => {

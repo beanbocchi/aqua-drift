@@ -31,10 +31,10 @@ const log = $('msnLog');
 const feed = $('feed');
 
 const MODE_INFO = {
-  royale: 'Same course for everyone. Troll, KO, be the last fish. Out? Play virus. 2–3 players play best of 3.',
-  fvw: 'A third of you play Windows and drop pop-ups. Fish survive 2½ min.',
-  coop: 'Clear zones and close error dialogs together. Late arrivals jump straight in.',
-  any: "Happy with whatever wins. You still count as ready.",
+  royale: 'Last fish swimming wins.',
+  fvw: 'Some of you are Windows. Fish survive 2½ min.',
+  coop: 'Clear all 5 zones together.',
+  any: 'Whatever wins.',
 };
 const VOTES = [...VOTE_MODES, 'any'];
 const VOTE_LABEL = { ...Object.fromEntries(VOTE_MODES.map((k) => [k, MODES[k].label])), any: 'Any mode' };
@@ -590,7 +590,7 @@ function netUi(k, d) {
     virusUi(d.kind, d.from);
     feedLine(`☣ ${d.from} → you: ${virusById(d.kind).label}`, 'bad');
   } else if (k === 'storm') {
-    toast('Bandwidth upgrade', `Everyone now scrolls at ${Math.round(d.s * 100)}% speed`, 'bad');
+    toast('Bandwidth upgrade', 'Everyone scrolls faster', 'bad');
   } else if (k === 'bossDown') {
     if (d.by && d.by !== profile.name) addText(V.VW / 2, 280, `${d.by} closed it!`, '#ffffff', 24, true);
   }
@@ -777,7 +777,7 @@ function voteCard(k, s, me, n) {
     d.title = p.name;
     who.appendChild(d);
   }
-  b.append(el('b', '', VOTE_LABEL[k]), off ? el('em', 'msn-count', `Needs ${min}+ players`) : who);
+  b.append(el('b', '', VOTE_LABEL[k]), off ? el('em', 'msn-count', `${min}+ players`) : who);
   b.addEventListener('click', () => {
     if (!room || off) { sfx.wall(); return; }
     const cur = myP();
@@ -802,15 +802,15 @@ function mapChip(i, s, me) {
 }
 
 function lobbyLine(s, me) {
-  if (s.phase === 'over') return s.bo ? 'Next round of the set starts in a moment…' : 'Back to the lobby in a moment. Your vote carries over; press Ready to play again.';
+  if (s.phase === 'over') return s.bo ? 'Next round soon…' : 'Back to the lobby soon…';
   if (s.phase !== 'lobby') {
     const set = s.bo ? ` · best of 3, round ${[...s.players.values()].reduce((t, p) => t + p.sw, 0) + 1}` : '';
     return `${MODES[s.mode]?.label || ''}${s.map >= 0 ? ` · ${MAP_LABEL[s.map]}` : ''}${set}${s.mode === 'coop' && s.phase === 'play' ? ` · ♻ ${s.restores} restores` : ''}`;
   }
   const vs = voters(s);
   const slow = vs.filter((p) => !p.ready).map((p) => p.name);
-  if (s.startIn) return me && !me.ready ? `Starting in ${s.startIn} s · press Ready or sit this round out` : `Starting in ${s.startIn} s · waiting for ${slow.join(', ')} (anyone not ready sits out)`;
-  if (!me || !me.ready) return vs.length < 2 ? 'Press Ready to play Co-op on your own, or wait for more players.' : 'Vote a mode and a map, then press Ready. The round starts when everyone is ready.';
+  if (s.startIn) return `Starting in ${s.startIn} s`;
+  if (!me || !me.ready) return '';
   return `Waiting for ${slow.join(', ')}…`;
 }
 
@@ -829,16 +829,18 @@ function renderRoom(s) {
   const me = myP();
   const lobby = s.phase === 'lobby' || s.phase === 'over';
   $('msnVote').hidden = !lobby;
+  $('msnReady').hidden = !lobby;
   if (lobby) {
     const n = voters(s).length || 1;
     const modes = $('msnModes');
     modes.replaceChildren(...VOTES.map((k) => voteCard(k, s, me, Math.max(n, s.players.size))));
     $('msnMaps').replaceChildren(...[-1, ...ZONES.keys()].map((i) => mapChip(i, s, me)));
-    $('msnModeInfo').textContent = me && me.vote ? MODE_INFO[me.vote] : 'Vote a mode and a map. Most votes wins; a tie is a coin flip.';
+    $('msnModeInfo').textContent = me && me.vote ? MODE_INFO[me.vote] : '';
     const rb = $('msnReady'), on = !!me && me.ready;
     rb.textContent = on ? '✓ Ready' : 'Ready';
     rb.title = on ? 'Click to cancel' : 'Start as soon as everyone is ready';
     rb.setAttribute('aria-pressed', String(on));
+    rb.classList.toggle('nag', !on && !!s.startIn);
   }
   const box = $('msnContacts');
   box.innerHTML = '';
@@ -849,7 +851,7 @@ function renderRoom(s) {
     const w = el('div', 'contact waiting');
     w.innerHTML = '<div class="dp"></div><div class="who"><b></b><span class="st"></span></div>';
     w.querySelector('b').textContent = 'Waiting for someone…';
-    w.querySelector('.st').textContent = pub ? 'Anyone who opens Multiplayer lands here' : 'Share the room code or link';
+    w.querySelector('.st').textContent = pub ? '' : 'Share the code';
     box.appendChild(w);
   }
   const info = $('msnInfo');
@@ -1091,7 +1093,7 @@ function renderRoster(s, me) {
   const headText = s.mode === 'sea' ? `Open sea · ${alive} swimming`
     : s.mode === 'fvw' ? `⏱ ${clock} · 🐟 ${alive} swimming`
     : s.mode === 'royale'
-    ? `Alive ${alive}/${list.length}${s.storm > 1.001 ? ` · speed ${Math.round(s.storm * 100)}%` : ''}`
+    ? `Alive ${alive}/${list.length}${s.storm > 1.001 ? ' · faster' : ''}`
     : `Team · ♻ ${s.restores} restore${s.restores === 1 ? '' : 's'}`;
   const away = G.spectate || G.watching;
   let rows = list.slice(0, 7);

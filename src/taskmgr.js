@@ -44,7 +44,7 @@ function render() {
     tb.appendChild(tr);
   }
   const cpu = rows.reduce((t, p) => t + p.cpu, 0);
-  $('tmStatus').textContent = `Processes: ${rows.length}    CPU Usage: ${Math.min(100, cpu)}%    Physical Memory: ${Math.round((G.air || 0) * 100)}% air`;
+  $('tmStatus').textContent = `Processes: ${rows.length}    CPU Usage: ${Math.min(100, cpu)}%    Air: ${Math.round((G.air || 0) * 100)} O₂`;
   $('tmEnd').disabled = !pick;
 }
 

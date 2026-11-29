@@ -44,7 +44,8 @@
   .menu-card .menu-actions { margin-top: 10px; flex-wrap: wrap; }
   .menu-card .aero-btn { padding: 10px 44px; font-size: 19px; }
   .menu-card .menu-links { margin-top: 6px; }
-  .menu-card .link-btn { font-size: 12px; padding: 4px 8px; }
+  .menu-card .link-btn { font-size: 12px; padding: 4px 2px; }
+  .menu-card .menu-links { gap: 2px 14px; }
   .menu-card .menu-foot { margin-top: 6px; padding-top: 6px; font-size: 12px; }
   .menu-card .menu-foot .tag { display: none; }
   .menu-card .sticker { scale: 0.62; transform-origin: top right; }

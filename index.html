@@ -41,8 +41,8 @@
     </div>
   </div>
   <div id="chips"></div>
-  <button id="pauseBtn" class="glass icon-btn" aria-label="Pause game" title="Pause (P)">Pause</button>
-  <button id="muteBtn" class="glass icon-btn" aria-label="Toggle sound" title="Sound (M)">Sound</button>
+  <button id="pauseBtn" class="glass icon-btn" aria-label="Pause game" title="Pause (P)"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="4" width="3.6" height="12" rx="1.2"/><rect x="11.4" y="4" width="3.6" height="12" rx="1.2"/></svg></button>
+  <button id="muteBtn" class="glass icon-btn" aria-label="Toggle sound" title="Sound (M)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z"/><path class="wave" d="M13 7.2a4 4 0 0 1 0 5.6M15.4 5a7 7 0 0 1 0 10" fill="none" stroke-width="1.7" stroke-linecap="round"/><path class="x" d="M13 7.5l4.5 5M17.5 7.5l-4.5 5" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   <button id="swimBtn" class="glass swim-btn" aria-label="Launch">Launch</button>
   <button id="abilityBtn" class="glass ability-btn" title="Fish ability (Space or right click)"><img class="ab-fish" alt=""><span class="ab-name"></span><span class="ab-cost" title="Air cost"></span><kbd>Space</kbd><i class="ab-cd"></i></button>
   <div id="duelHud" class="hidden">
@@ -112,18 +112,16 @@
         <div class="msn-vote" id="msnVote">
           <div class="msn-modes" id="msnModes" role="radiogroup" aria-label="Vote for a mode"></div>
           <div class="msn-maps" id="msnMaps" role="radiogroup" aria-label="Vote for a map"></div>
-          <div class="msn-ready-row">
-            <p class="msn-mode-info" id="msnModeInfo"></p>
-            <button class="win-btn primary msn-ready" id="msnReady" type="button" aria-pressed="false">Ready</button>
-          </div>
+          <p class="msn-mode-info" id="msnModeInfo"></p>
         </div>
         <div class="msn-contacts" id="msnContacts"></div>
         <div class="fish-pick compact" role="radiogroup" aria-label="Choose your fish"></div>
         <div class="msn-log" id="msnLog" aria-live="polite"></div>
         <form class="msn-send" id="msnForm"><input id="msnInput" maxlength="160" placeholder="Type a message…" autocomplete="off" aria-label="Message"><button class="win-btn">Send</button></form>
         <div class="win-actions">
+          <button class="win-btn msn-leave" id="msnLeave">Leave room</button>
           <button class="win-btn" id="msnNudge">Nudge</button>
-          <button class="win-btn" id="msnLeave">Leave room</button>
+          <button class="win-btn primary msn-ready" id="msnReady" type="button" aria-pressed="false">Ready</button>
         </div>
       </section>
       <p class="msn-status" id="msnStatus"></p>
@@ -170,7 +168,6 @@
     <div class="menu-side">
       <p class="menu-label">Choose your fish</p>
       <div class="fish-pick" role="radiogroup" aria-label="Choose your fish"></div>
-      <div class="fish-info"></div>
     </div>
     <div class="menu-actions">
       <button class="aero-btn" id="playBtn"><span>Play</span></button>
@@ -178,11 +175,11 @@
     </div>
     <p class="online-line hidden" id="onlineLine" aria-live="polite"></p>
     <div class="menu-links">
-      <button type="button" class="link-btn" id="achBtn">🏆 Achievements <b id="achCount">0/0</b></button>
-      <label class="link-btn" title="Play an audio or video file from your computer instead of the built-in theme">♪ My music<input type="file" id="musicFile" accept="audio/*,video/mp4,video/webm" hidden></label>
-      <button type="button" class="link-btn" id="howtoBtn" aria-expanded="false" aria-controls="howto">? How to play</button>
-      <button type="button" class="link-btn" id="hsBtn">📊 High scores</button>
-      <button type="button" class="link-btn" id="setBtn">⚙ Options</button>
+      <button type="button" class="link-btn" id="achBtn">Achievements <b id="achCount">0/0</b></button>
+      <label class="link-btn" title="Play an audio or video file from your computer instead of the built-in theme">My music<input type="file" id="musicFile" accept="audio/*,video/mp4,video/webm" hidden></label>
+      <button type="button" class="link-btn" id="howtoBtn" aria-expanded="false" aria-controls="howto">How to play</button>
+      <button type="button" class="link-btn" id="hsBtn">High scores</button>
+      <button type="button" class="link-btn" id="setBtn">Options</button>
     </div>
     <div class="howto hidden" id="howto">
       <div><b class="no-touch">A D / ← →</b><b class="only-touch">Hold the left or right side</b> to move the scrollbar. Don't let your fish fall through.<span class="no-touch"> Game controllers work too.</span> <button type="button" class="link-btn help-more" id="helpMore">More help (F1)</button></div>
@@ -212,7 +209,7 @@
 
 <div id="chat" class="glass hidden">
   <div id="chatLog" aria-live="polite"></div>
-  <form id="chatForm" autocomplete="off"><input id="chatInput" type="text" placeholder="Press Enter to chat with the open sea" aria-label="Chat with everyone in the open sea"></form>
+  <form id="chatForm" autocomplete="off"><input id="chatInput" type="text" placeholder="Enter to chat" aria-label="Chat with everyone in the open sea"></form>
   <div id="emoteBar" class="emote-bar" role="toolbar" aria-label="Emotes"></div>
 </div>
 <div id="deadBar" class="glass hidden" role="status" aria-live="polite"></div>

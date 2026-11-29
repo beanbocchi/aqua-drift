@@ -39,7 +39,7 @@ export function updateAir(dt) {
     G.angel = G.zoneIdx;
     G.air = Math.max(G.air, 0) + B.angel;
     const f = G.fishes[0];
-    if (f) { addText(f.x, f.y - f.r - 40, 'Guardian angel! +30% air', '#fff2a0', 24); burst(f.x, f.y, 26, ['#ffffff', '#fff2a0', '#bff4ff'], 'spark'); }
+    if (f) { addText(f.x, f.y - f.r - 40, 'Guardian angel! +30 O₂', '#fff2a0', 24); burst(f.x, f.y, 26, ['#ffffff', '#fff2a0', '#bff4ff'], 'spark'); }
     sfx.solved();
   }
   if (G.air > 0) return true;

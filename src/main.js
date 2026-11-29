@@ -180,7 +180,7 @@ function tabTitle(now, pct) {
       : G.nr && G.nr.phase === 'frozen' ? 'fish.exe (Not Responding)'
         : pct >= 0 ? `Configuring updates ${pct}% · Aqua Drift`
           : G.boss && G.boss.B ? `${G.boss.B.title} has stopped working`
-            : G.air < 0.2 ? `${Math.round(G.air * 100)}% air · Aqua Drift` : 'Aqua Drift';
+            : G.air < 0.2 ? `${Math.round(G.air * 100)} O₂ · Aqua Drift` : 'Aqua Drift';
   if (document.title !== t) document.title = t;
 }
 
