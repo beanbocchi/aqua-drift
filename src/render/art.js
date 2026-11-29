@@ -510,10 +510,12 @@ function capsuleIcon(g, kind, r) {
       circle(g, 0, 0, r * 0.5); g.stroke();
       g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r * 0.32); g.moveTo(0, 0); g.lineTo(r * 0.24, r * 0.12); g.stroke();
       break;
-    case 'shield':
-      g.beginPath(); g.moveTo(0, -r * 0.55); g.lineTo(r * 0.45, -r * 0.35); g.lineTo(r * 0.38, r * 0.15);
-      g.quadraticCurveTo(r * 0.2, r * 0.45, 0, r * 0.58); g.quadraticCurveTo(-r * 0.2, r * 0.45, -r * 0.38, r * 0.15);
-      g.lineTo(-r * 0.45, -r * 0.35); g.closePath(); g.fill();
+    case 'net':
+      g.lineWidth = r * 0.11; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(-r * 0.58, -r * 0.3); g.quadraticCurveTo(0, r * 0.75, r * 0.58, -r * 0.3);
+      for (const k of [-0.32, 0, 0.32]) { g.moveTo(k * r * 1.6, -r * 0.3); g.lineTo(k * r, r * 0.3); }
+      g.moveTo(-r * 0.45, 0); g.quadraticCurveTo(0, r * 0.32, r * 0.45, 0);
+      g.stroke();
       break;
     case 'magnet':
       g.lineWidth = r * 0.26; g.lineCap = 'butt';
@@ -675,10 +677,17 @@ export function spinner(g, r) {
   g.beginPath(); g.arc(0, 0, r, 0.15, TAU * 0.92); g.stroke();
 }
 
-export function shieldBar(g, w) {
-  g.shadowColor = 'rgba(80,255,220,0.9)'; g.shadowBlur = 14;
-  g.fillStyle = linear(g, 0, -3, 0, 3, [[0, 'rgba(255,255,255,0.95)'], [1, 'rgba(60,230,200,0.8)']]);
-  g.fillRect(0, -3, w, 6);
+/** The Safety Net strung under the rail: a sagging mesh with a glowing top rope. */
+export function netBar(g, w) {
+  g.shadowColor = 'rgba(80,255,220,0.8)'; g.shadowBlur = 10;
+  g.strokeStyle = 'rgba(190,255,240,0.75)'; g.lineWidth = 1.2;
+  const sag = 9;
+  g.beginPath();
+  for (let x = 0; x <= w; x += 18) { g.moveTo(x, -2); g.lineTo(x + 9, sag); g.moveTo(x + 18, -2); g.lineTo(x + 9, sag); }
+  g.stroke();
+  g.strokeStyle = linear(g, 0, -3, 0, 3, [[0, 'rgba(255,255,255,0.95)'], [1, 'rgba(60,230,200,0.9)']]);
+  g.lineWidth = 3;
+  g.beginPath(); g.moveTo(0, -2); g.lineTo(w, -2); g.stroke();
 }
 
 export function toolbar(g, vw, h) {

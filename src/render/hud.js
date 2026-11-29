@@ -1,6 +1,6 @@
 import { Container, Sprite, Graphics, NineSliceSprite, TilingSprite, Text, Texture, FillGradient } from 'pixi.js';
 import { VH, PADDLE_Y, PADDLE_H, TRACK_Y, TRACK_H, ARROW_W, TOOLBAR_H } from '../config.js';
-import { G, breed } from '../state.js';
+import { G, breed, shared } from '../state.js';
 import { RAIN as RAIN_T } from '../events.js';
 import { V, viewTop } from '../view.js';
 import { layers } from './stage.js';
@@ -41,6 +41,11 @@ const hot = new NineSliceSprite({ texture: Texture.EMPTY, leftWidth: 6, rightWid
 let hotA = 0;
 const grip = new Sprite();
 const water = new Graphics();
+const own = new Container();
+const mates = new Container();
+const mateViews = [];
+/** Shared co-op: each player's thumb has its own color. */
+export const SLOT_COLORS = [0x2f9dff, 0xff8a2a, 0x4fcf3a, 0xc46bff];
 const flyLayer = new Container();
 const flyPool = new SpritePool(flyLayer);
 const vignette = new Sprite();
@@ -86,7 +91,8 @@ const hint = new Sprite();
 const controls = new Sprite();
 controls.anchor.set(0.5);
 hint.anchor.set(0.5, 0);
-H.addChild(vignette, peek, sweep, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, hot, water, grip, frozen, tip, flyLayer, flood, floodCaus, floodMask, toolbar, rainBox, screenTexts, hint, controls);
+own.addChild(glow, thumb, hot, water, grip);
+H.addChild(vignette, peek, sweep, currentStrip, chevrons, shield, track, trackCaus, mates, own, frozen, tip, flyLayer, flood, floodCaus, floodMask, toolbar, rainBox, screenTexts, hint, controls);
 const texts = textBinder(screenTexts);
 
 const floodFill = new FillGradient({
@@ -107,7 +113,7 @@ function layout() {
   trackCaus.blendMode = 'add';
   trackCaus.alpha = 0.07;
   trackCaus.tileScale.set(0.8, 0.5);
-  shield.texture = baked(`shield:${Math.round(V.VW)}`, V.VW - ARROW_W * 2 + 40, 40, (g) => art.shieldBar(g, V.VW - ARROW_W * 2), { ox: 20, oy: 20 });
+  shield.texture = baked(`net:${Math.round(V.VW)}`, V.VW - ARROW_W * 2 + 40, 40, (g) => art.netBar(g, V.VW - ARROW_W * 2), { ox: 20, oy: 20 });
   shield.position.set(ARROW_W - 20, TRACK_Y - 6 - 20);
   toolbarBg.texture = baked(`toolbar:${Math.round(V.VW)}`, V.VW, TOOLBAR_H, (g) => art.toolbar(g, V.VW, TOOLBAR_H));
   toolbarCount.resolution = V.DPR * V.S;
@@ -197,11 +203,49 @@ function syncAir(P) {
   }
 }
 
+function mateView(i) {
+  if (mateViews[i]) return mateViews[i];
+  const c = new Container();
+  const body = new NineSliceSprite({ texture: Texture.EMPTY, leftWidth: 6, rightWidth: 6, topHeight: 6, bottomHeight: 6 });
+  const air = new Graphics();
+  const tag = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '700', fontSize: 13, fill: '#ffffff', stroke: { color: '#0a3a66', width: 3 } } });
+  tag.anchor.set(0.5, 1);
+  c.addChild(body, air, tag);
+  mates.addChild(c);
+  return (mateViews[i] = { c, body, air, tag });
+}
+
+/** Shared co-op: every other live player's thumb, tinted in their color, with their air inside and their name above. */
+function syncMates(theme) {
+  let n = 0;
+  if (shared() && G.state === 'play') {
+    G.slots.forEach((s, i) => {
+      if (i === G.me || s.spectate || s.gone) return;
+      const v = mateView(n++), P = s.paddle;
+      v.c.visible = true;
+      v.body.texture = baked(`thumb:${theme}`, 24, PADDLE_H, (g) => art.thumb(g, 24, PADDLE_H, theme));
+      v.body.tint = SLOT_COLORS[i % SLOT_COLORS.length];
+      v.body.position.set(P.x, PADDLE_Y);
+      v.body.setSize(P.w, PADDLE_H);
+      v.air.clear();
+      const iw = P.w - 6, lw = iw * Math.max(0, Math.min(1, s.air));
+      v.air.roundRect(P.x + 3, PADDLE_Y + 3, iw, PADDLE_H - 6, 3).fill({ color: 0x002850, alpha: 0.15 });
+      if (lw > 1) v.air.roundRect(P.x + 3, PADDLE_Y + 3, lw, PADDLE_H - 6, 3).fill(s.air < 0.25 ? lowFill : waterFill);
+      if (s.nr && s.nr.phase === 'frozen') v.air.roundRect(P.x - 2, PADDLE_Y - 2, P.w + 4, PADDLE_H + 4, 5).fill({ color: 0xffffff, alpha: 0.7 });
+      if (v.tag.text !== s.name) { v.tag.text = s.name; v.tag.resolution = V.DPR * V.S; }
+      v.tag.position.set(P.x + P.w / 2, PADDLE_Y - 4);
+    });
+  }
+  for (let i = n; i < mateViews.length; i++) mateViews[i].c.visible = false;
+}
+
 function syncScrollbar() {
   trackCaus.tilePosition.set(-(G.camX || 0) * 0.5 + G.t * 10, Math.sin(G.t * 0.6) * 10);
   const P = G.paddle;
+  own.visible = !(shared() && G.spectate);
   const theme = G.fx.tiny > 0 ? 'tiny' : G.fx.wide > 0 ? 'wide' : 'normal';
   thumb.texture = baked(`thumb:${theme}`, 24, PADDLE_H, (g) => art.thumb(g, 24, PADDLE_H, theme));
+  syncMates(theme);
   thumb.position.set(P.x, PADDLE_Y);
   thumb.setSize(P.w, PADDLE_H);
   hotA += ((theme === 'normal' ? Math.min(1, Math.abs(P.v || 0) / 500) : 0) - hotA) * 0.2;
@@ -475,7 +519,7 @@ export function syncHud() {
   const cur = playing && G.scrollV > 0;
   currentStrip.visible = chevrons.visible = cur;
   if (cur) chevrons.tilePosition.y = (G.t * 60) % 60;
-  shield.visible = playing && G.fx.shield > 0 && !(G.fx.shield < 3 && Math.sin(G.t * 18) < 0);
+  shield.visible = playing && G.fx.net > 0 && !(G.fx.net < 3 && Math.sin(G.t * 18) < 0);
   if (playing) syncFlood(); else { flood.clear(); floodMask.clear(); floodCaus.visible = false; }
   syncSweep(playing);
   syncRain(playing);

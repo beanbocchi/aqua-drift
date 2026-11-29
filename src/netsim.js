@@ -1,12 +1,9 @@
 // Online world rules shared by the browser and the server: scheduled events, crashes, snapshots.
 import { VH, POPUPS } from './config.js';
-import { G, hooks, sr, SIM_KEYS } from './state.js';
+import { G, hooks, sr, SIM_KEYS, shared, leaveSlot, enterSlot, inSlots, lose, allFish } from './state.js';
 import { V } from './view.js';
-import { newFish } from './fish.js';
-import { netBossDown, netBossPhase, netUacOk, netRestorePoint } from './boss.js';
 import { remoteBrick, regrowPiece } from './scoring.js';
-import { applyAid } from './ability.js';
-import { addText, burst } from './effects.js';
+import { burst } from './effects.js';
 import { sfx } from './audio.js';
 import { rng32, bossGate } from '../shared/run.js';
 
@@ -70,16 +67,12 @@ function virus(kind, d) {
   }
 }
 
-function respawn() {
-  if (!G.spectate || G.state !== 'play') return;
-  G.spectate = false;
-  G.fishes = [newFish()];
-  G.air = 1;
-  G.nr = { phase: '', t: 0 };
-  G.platformLocked = true;
-  G.duelHold = 1.5;
-  addText(V.VW / 2, 260, 'System restored!', '#d9ffb0', 36, true);
-  sfx.power();
+/** Shared co-op: a player went AFK or left. `gone`: their thumb leaves the rail for good. */
+function slotOut(i, why = 'afk') {
+  const s = G.slots[i];
+  if (!s || s.gone) return;
+  if (why === 'gone') s.gone = true;
+  inSlots([s], () => lose(why));
 }
 
 function jumpToBoss() {
@@ -88,23 +81,17 @@ function jumpToBoss() {
   const d = target - G.camX;
   if (d <= 0) return;
   G.camX = G.runDistance = target;
-  for (const f of G.fishes) f.x += d;
+  for (const f of allFish()) f.x += d;
 }
 
 export function applyNetEvent(k, d) {
   if (k === 'troll') troll(d.kind);
   else if (k === 'virus') virus(d.kind, d);
   else if (k === 'storm') G.storm = d.s;
-  else if (k === 'bossDown') netBossDown(d.z);
-  else if (k === 'bossPhase') netBossPhase(d.z, d.ph, d.uac);
-  else if (k === 'uacOk') netUacOk(d.z);
-  else if (k === 'restorePt') netRestorePoint();
-  else if (k === 'respawn') respawn();
   else if (k === 'jump') jumpToBoss();
-  else if (k === 'die' && alive()) G.air = 1e-6;
+  else if (k === 'die') { if (shared()) slotOut(d.slot, d.why); else if (alive()) G.air = 1e-6; }
   else if (k === 'brick') remoteBrick(d.id, d.hp, d.cy);
   else if (k === 'brickBack') regrowPiece(d.id);
-  else if (k === 'aid') applyAid(d.k, d.by || 'A teammate');
   if (!G.replay) hooks.netUi(k, d);
 }
 
@@ -128,11 +115,76 @@ export function pruneWorld() {
 }
 
 export function summary() {
+  if (shared()) {
+    leaveSlot();
+    const out = [G.tick, G.score, Math.round(G.camX)];
+    for (const s of G.slots) { const f = s.fishes[0]; out.push(f ? Math.round(f.x) : 0, f ? Math.round(f.y) : 0, Math.round(s.air * 1000), s.spectate ? 0 : 1, Math.round(s.paddle.x)); }
+    return out;
+  }
   const f = G.fishes[0];
   return [G.tick, f ? Math.round(f.x) : 0, f ? Math.round(f.y) : 0, Math.round(G.air * 1000), G.score, G.spectate || G.state !== 'play' ? 0 : 1];
 }
 
+/** Shared co-op: after a restore, G holds this client's slot again. */
+function reenter() {
+  G.slot = null;
+  if (shared()) enterSlot(G.slots[G.me] || G.slots[0]);
+}
+
+/** Deep copy of plain data that keeps shared references, -0, undefined and NaN. `memo`: original → copy. */
+function copy(v, memo) {
+  if (v === null || typeof v !== 'object') return v;
+  let c = memo.get(v);
+  if (c) return c;
+  if (Array.isArray(v)) { c = new Array(v.length); memo.set(v, c); for (let i = 0; i < v.length; i++) c[i] = copy(v[i], memo); }
+  else { c = {}; memo.set(v, c); for (const k in v) c[k] = copy(v[k], memo); }
+  return c;
+}
+
+/** Copy back from a clone into the very objects it was taken from, so whatever holds them (like the renderer) keeps them. */
+function put(c, back, memo) {
+  if (c === null || typeof c !== 'object') return c;
+  let v = memo.get(c);
+  if (v) return v;
+  v = back.get(c);
+  if (Array.isArray(c)) {
+    if (!Array.isArray(v)) v = [];
+    memo.set(c, v);
+    v.length = c.length;
+    for (let i = 0; i < c.length; i++) v[i] = put(c[i], back, memo);
+  } else {
+    if (!v || Array.isArray(v)) v = {};
+    memo.set(c, v);
+    for (const k in v) if (!(k in c)) delete v[k];
+    for (const k in c) v[k] = put(c[k], back, memo);
+  }
+  return v;
+}
+
+/** An exact in-memory copy of the world for rollback. */
+export function cloneWorld() {
+  leaveSlot();
+  const o = {};
+  for (const k of SIM_KEYS) if (k !== 'rng' && k !== 'level') o[k] = G[k];
+  o.level = G.level ? { ...G.level, rng: null } : null;
+  const memo = new Map();
+  const data = copy(o, memo);
+  const back = new Map();
+  for (const [orig, c] of memo) back.set(c, orig === o.level ? G.level : orig);
+  back.delete(data);
+  return { data, back, rngS: G.rng.s, lrngS: G.level ? G.level.rng.s : 0 };
+}
+
+export function loadClone(c) {
+  const o = put(c.data, c.back, new Map());
+  for (const k of SIM_KEYS) if (k !== 'rng') G[k] = o[k];
+  G.rng = rng32(0); G.rng.s = c.rngS;
+  if (G.level) { G.level.rng = rng32(0); G.level.rng.s = c.lrngS; }
+  reenter();
+}
+
 export function snapshotWorld() {
+  leaveSlot();
   const o = {};
   for (const k of SIM_KEYS) o[k] = G[k];
   o.rng = G.rng.s;
@@ -147,4 +199,5 @@ export function restoreWorld(json) {
   G.rng = rng32(0); G.rng.s = o.rng;
   if (o.level) { G.level.rng = rng32(0); G.level.rng.s = o.level.rng; }
   G.boss = o.boss >= 0 && G.level ? G.level.obs[o.boss] : null;
+  reenter();
 }

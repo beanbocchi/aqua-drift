@@ -13,8 +13,15 @@ Version 2026-11-30a
   * Wrasse's Live Wire: broken glass sparks into the next brick.
     Zap fires a lightning bolt straight ahead (pillars stop it)
   * New fish: Barracuda leans toward glass, and Strike snaps at the
-    nearest brick. Land it and it is ready again: chain them!
+    brick ahead. Land it and it is ready again: chain them!
+  * Strike marks the glass it will hit and only fires with a target;
+    right after a hit, the next Strike can turn much wider
+  * System Restore capsule is now a Safety Net: it catches one fall,
+    then tears
   * Trunkfish has retired
+  * Co-op is one shared world: up to 4 thumbs on one rail, each player
+    with their own air. Any thumb catches any fish, and the team shares
+    its restores. Teammates' abilities and power-ups show as they happen
   * The playfield is taller and wider
 
 Version 2026-11-29h

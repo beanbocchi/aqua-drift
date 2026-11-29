@@ -1,7 +1,7 @@
 // The fish-in-a-bubble: creation, collision physics, and the aim-line prediction.
 import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H, PADDLE_KEY_SPEED, PILLAR_HP } from './config.js';
 import { dashPower, endDash, striking, chainStrike } from './ability.js';
-import { G, breed, hooks } from './state.js';
+import { G, breed, hooks, allPaddles } from './state.js';
 import { V, viewTop } from './view.js';
 import { offY, popupClose } from './level.js';
 import { destroyObs, addScore, addAir, crackPillar } from './scoring.js';
@@ -14,7 +14,7 @@ import { unlock } from './achievements.js';
 import { clamp } from './util.js';
 
 export function newFish() {
-  return { x: 0, y: 0, vx: 0, vy: 0, r: breed().r || FISH_R, speed: BASE_SPEED, launched: false, sq: 0, face: 1, tilt: 0, scale: 1 };
+  return { x: 0, y: 0, vx: 0, vy: 0, breed: G.breed, r: breed().r || FISH_R, speed: BASE_SPEED, launched: false, sq: 0, face: 1, tilt: 0, scale: 1 };
 }
 
 /** Rescale velocity to the fish's speed, keeping some vertical motion. */
@@ -236,10 +236,32 @@ export function stepFish(f, dt) {
   for (const j of G.level.jumpers) hitJumper(f, j);
   screenWalls(f);
 
-  // scrollbar thumb (paddle): a solid box. Landing on its top bounces with aim and cut;
-  // anything already level with it only gets knocked sideways, never lifted on top.
-  const pw = G.paddle.w;
-  const px = G.camX + G.paddle.x;
+  let over = false, touched = false;
+  for (const P of allPaddles()) {
+    const r = thumbHit(f, P);
+    over = over || r & 1; touched = touched || r & 2;
+  }
+  // Safety Net: catches the first fish that falls past every thumb, then tears.
+  if (!touched && G.fx.net > 0 && f.vy > 0 && !over && f.y + f.r >= TRACK_Y - 6) {
+    f.y = TRACK_Y - 6 - f.r;
+    f.vy = -Math.abs(f.vy);
+    normalizeSpeed(f);
+    f.sq = 1;
+    G.fx.net = 0;
+    sfx.shield();
+    addText(f.x, TRACK_Y - 50, 'Caught by the net!', '#bff8ea', 24);
+    burst(f.x, TRACK_Y - 6, 22, ['#ffffff', '#9ff5e4', '#14c9a6'], 'spark');
+  }
+}
+
+/**
+ * A scrollbar thumb is a solid box. Landing on its top bounces with aim and cut;
+ * anything already level with it only gets knocked sideways, never lifted on top.
+ * Returns bit 1 when the fish is over this thumb and bit 2 when it touched it.
+ */
+function thumbHit(f, P) {
+  const pw = P.w;
+  const px = G.camX + P.x;
   const overPaddle = f.x >= px - f.r * 0.7 && f.x <= px + pw + f.r * 0.7;
   const top = PADDLE_Y, bot = PADDLE_Y + PADDLE_H;
   let nx = f.x - clamp(f.x, px, px + pw), ny = f.y - clamp(f.y, top, bot);
@@ -253,7 +275,7 @@ export function stepFish(f, dt) {
   const touching = depth > 0;
   if (touching && ny < -0.7 && f.vy > 0) {
     const hit = clamp((f.x - (px + pw / 2)) / (pw / 2 + f.r * 0.4), -1, 1);
-    const cut = clamp((G.paddle.v || 0) / PADDLE_KEY_SPEED, -1.2, 1.2);
+    const cut = clamp((P.v || 0) / PADDLE_KEY_SPEED, -1.2, 1.2);
     const a = clamp(hit + cut * CUT, -1.15, 1.15);
     f.vx = Math.sin(a) * f.speed;
     f.vy = -Math.cos(a) * f.speed;
@@ -265,7 +287,7 @@ export function stepFish(f, dt) {
     }
     f.y = Math.min(f.y, PADDLE_Y - f.r);
     f.sq = 1;
-    G.paddle.glow = 1;
+    P.glow = 1;
     if (Math.abs(hit) > 0.93) closeCall(f.x);
     G.airHits = 0;
     sfx.paddle(hit, G.combo || 0);
@@ -273,7 +295,7 @@ export function stepFish(f, dt) {
     burst(f.x, PADDLE_Y, 6, ['#ffffff', '#bde6fd'], 'bubble');
   } else if (touching && ny >= -0.7) {
     f.x += nx * depth; f.y += ny * depth;
-    const rel = (f.vx - (G.paddle.v || 0)) * nx + f.vy * ny;
+    const rel = (f.vx - (P.v || 0)) * nx + f.vy * ny;
     if (rel < 0) {
       f.vx -= 2 * rel * nx; f.vy -= 2 * rel * ny;
       normalizeSpeed(f);
@@ -282,14 +304,8 @@ export function stepFish(f, dt) {
       sfx.wall();
       burst(f.x - nx * f.r, f.y - ny * f.r, 6, ['#ffffff', '#bde6fd'], 'bubble');
     }
-  } else if (!touching && G.fx.shield > 0 && f.vy > 0 && !overPaddle && f.y + f.r >= TRACK_Y - 6) {
-    f.y = TRACK_Y - 6 - f.r;
-    f.vy = -Math.abs(f.vy);
-    normalizeSpeed(f);
-    f.sq = 1;
-    sfx.shield();
-    burst(f.x, TRACK_Y - 6, 10, ['#ffffff', '#9ff5e4'], 'spark');
   }
+  return (overPaddle ? 1 : 0) | (touching ? 2 : 0);
 }
 
 /**

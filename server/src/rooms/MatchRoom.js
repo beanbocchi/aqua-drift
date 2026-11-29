@@ -1,8 +1,7 @@
 import { matchMaker } from '@colyseus/core';
 import { BaseRoom, num } from './BaseRoom.js';
 import {
-  MODES, VOTE_MODES, MATCH_MAX, OVER_S, BO_GAP_S, BO_PLAYERS, READY_S, JOIN_S, DROP_MS,
-  COUNTDOWN_MS, START_CHARGES,
+  MODES, VOTE_MODES, MATCH_MAX, OVER_S, BO_GAP_S, BO_PLAYERS, READY_S, JOIN_S, COUNTDOWN_MS, START_CHARGES,
 } from '../../../shared/duel.js';
 import { ZONE_COUNT } from '../../../shared/run.js';
 import { royale } from './modes/royale.js';
@@ -70,8 +69,7 @@ export class MatchRoom extends BaseRoom {
     if (s.startIn && s.startIn < JOIN_S) s.startIn = JOIN_S;
     if (this.running()) {
       p.sit = true;
-      if (this.cfg.dropIn) this.dropIn(id);
-      else this.watchIn(id);
+      this.watchIn(id);
     }
   }
 
@@ -87,7 +85,6 @@ export class MatchRoom extends BaseRoom {
     if (Number.isInteger(m.map) && m.map >= -1 && m.map < ZONE_COUNT) p.map = m.map;
     const e = this.extra.get(id);
     if (e) e.afk = false;
-    if (s.phase === 'play' && this.cfg.dropIn && p.sit && p.vote) this.dropIn(id);
   }
 
   ready(id, on) {
@@ -118,7 +115,7 @@ export class MatchRoom extends BaseRoom {
   /** Pick the round from the votes of the players in it. */
   pick(ids) {
     const ps = ids.map((id) => this.state.players.get(id));
-    const ok = VOTE_MODES.filter((k) => ps.length >= MODES[k].min);
+    const ok = VOTE_MODES.filter((k) => ps.length >= MODES[k].min && ps.length <= MODES[k].max);
     const mode = tally(ps.map((p) => p.vote).filter((v) => ok.includes(v)), ok);
     const map = tally(ps.map((p) => p.map).filter((v) => v >= 0), MAPS);
     return { mode: mode.v, map: map.v, tie: (mode.tie ? 1 : 0) | (map.tie ? 2 : 0) };
@@ -157,25 +154,15 @@ export class MatchRoom extends BaseRoom {
       });
       Object.assign(this.extra.get(id), { w: null, view: '' });
     }
+    this.sw = null;
     this.rule('start', ids);
-    for (const id of ids) if (s.players.get(id).role !== 'win') this.spawnWorld(id, { ms: COUNTDOWN_MS, t0: this.t0 });
+    if (this.cfg.shared) this.spawnShared(ids, { ms: COUNTDOWN_MS, t0: this.t0 });
+    else for (const id of ids) if (s.players.get(id).role !== 'win') this.spawnWorld(id, { ms: COUNTDOWN_MS, t0: this.t0 });
     for (const id of s.players.keys()) this.sendRun(id, { ms: COUNTDOWN_MS, tie: s.tie, bo: s.bo });
     this.countdown = this.clock.setTimeout(() => { this.countdown = null; if (s.phase === 'countdown') s.phase = 'play'; }, COUNTDOWN_MS);
   }
 
-  /** Co-op takes newcomers straight in at the start of the zone the team is on. */
-  dropIn(id) {
-    const s = this.state, p = s.players.get(id), e = this.extra.get(id);
-    if (!p || !e || e.w) return;
-    const zone = Math.max(0, s.cleared + 1);
-    p.sit = false;
-    p.role = '';
-    this.spawnWorld(id, { zone, ms: DROP_MS });
-    this.sendRun(id, { zone, ms: DROP_MS, late: true });
-    this.system(`${p.name} jumped in to help!`);
-  }
-
-  /** Royale and Fish vs Windows: a newcomer watches the round (and can play virus in Battle Royale). */
+  /** A newcomer watches the round (and can play virus in Battle Royale). */
   watchIn(id) {
     const p = this.state.players.get(id);
     Object.assign(p, { alive: false, role: 'watch', energy: 0 });
@@ -208,6 +195,7 @@ export class MatchRoom extends BaseRoom {
     s.startIn = 0;
     s.bo = 0;
     s.boss.active = false;
+    this.sw = null;
     for (const [id, p] of s.players) {
       const e = this.extra.get(id);
       Object.assign(p, { sit: false, ready: false, role: '', alive: false, sw: 0, watch: '' });

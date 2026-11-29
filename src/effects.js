@@ -3,9 +3,10 @@ import { G } from './state.js';
 import { rand, TAU } from './util.js';
 import { settings } from './settings.js';
 import { rumble } from './gamepad.js';
+import { hush } from './echo.js';
 
 export function burst(x, y, n, colors, kind) {
-  if (G.replay) return;
+  if (hush('b' + kind + colors[0], x, y)) return;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, s = rand(60, kind === 'spark' ? 420 : 260);
     G.particles.push({
@@ -37,7 +38,7 @@ export function buzz(ms) {
 
 /** Glass breaking: twinkling glints and a few soap bubbles that shimmer through the rainbow. */
 export function glassBurst(x, y, combo = 1) {
-  if (G.replay) return;
+  if (hush('glass', x, y)) return;
   const n = Math.min(10, 4 + combo);
   for (let i = 0; i < n; i++) {
     G.particles.push({ x: x + rand(-34, 34), y: y + rand(-16, 16), vx: rand(-30, 30), vy: rand(-50, 10), life: -rand(0, 0.25), max: rand(0.45, 0.8), size: rand(8, 16), kind: 'twinkle', rot: rand(0, TAU), vr: rand(-3, 3), color: '#ffffff' });
@@ -49,7 +50,7 @@ export function glassBurst(x, y, combo = 1) {
 
 /** The fish hitting the water: ripples on the surface, droplets thrown up and bubbles rising. */
 export function splash(x, y) {
-  if (G.replay) return;
+  if (hush('splash', x, y)) return;
   for (let i = 0; i < 3; i++) G.particles.push({ x, y, vx: 0, vy: 0, life: -i * 0.14, max: 1.1, size: 44 + i * 14, kind: 'ring', rot: 0, vr: 0, color: '#ffffff' });
   for (let i = 0; i < 16; i++) {
     const a = -Math.PI / 2 + rand(-0.9, 0.9), s = rand(180, 420);
@@ -62,20 +63,20 @@ export function splash(x, y) {
 
 /** Puffer's Puff: a shockwave that grows out to the radius it breaks glass in. */
 export function puffWave(x, y, r) {
-  if (G.replay) return;
+  if (hush('puff', x, y)) return;
   for (let i = 0; i < 2; i++) G.particles.push({ x, y, vx: 0, vy: 0, life: -i * 0.08, max: 0.45 + i * 0.12, size: r * 0.61, kind: 'ring', rot: 0, vr: 0, color: '#ffffff', flat: 1 });
 }
 
 /** Wrasse's Zap: lightning bolts, redrawn jagged every frame until they fade. */
 export const bolts = [];
 export function bolt(x1, y1, x2, y2) {
-  if (G.replay) return;
+  if (hush('bolt', x2, y2)) return;
   bolts.push({ x1, y1, x2, y2, life: 0, max: 0.38 });
 }
 
 /** The fish's bubble popping: a ring, flung droplets and a few soap-film shards. */
 export function popBubble(x, y, r) {
-  if (G.replay) return;
+  if (hush('pop', x, y)) return;
   G.particles.push({ x, y, vx: 0, vy: 0, life: 0, max: 0.4, size: r * 1.7, kind: 'ring', rot: 0, vr: 0, color: '#ffffff', flat: 1 });
   for (let i = 0; i < 18; i++) {
     const a = (i / 18) * TAU + rand(-0.15, 0.15), s = rand(160, 340);
@@ -88,7 +89,7 @@ export function popBubble(x, y, r) {
 
 /** World-space text by default; `screen` text is fixed to the viewport. */
 export function addText(x, y, txt, color = '#ffffff', size = 24, screen = false) {
-  if (G.replay) return;
+  if (hush('t' + txt, x, y)) return;
   G.texts.push({ x, y, txt, color, size, life: 0, max: screen ? 1.8 : 1.0, screen });
 }
 

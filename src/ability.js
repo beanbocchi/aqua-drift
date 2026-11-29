@@ -1,6 +1,6 @@
 // Fish class abilities (Space). Part of the shared simulation, so it runs on the server too.
-import { G, primary, breed, sweighted, hooks } from './state.js';
-import { CAPSULE_POOL, GOOD_CAPSULES, PADDLE_Y, AB_FLOOR, FISH } from './config.js';
+import { G, primary, breed, sweighted, shared, eachSlot } from './state.js';
+import { CAPSULE_POOL, GOOD_CAPSULES, PADDLE_Y, AB_FLOOR, FISH, VH } from './config.js';
 import { offY } from './level.js';
 import { destroyObs, crackPillar } from './scoring.js';
 import { blast } from './boss.js';
@@ -9,6 +9,8 @@ import { sfx } from './audio.js';
 
 const GOOD = CAPSULE_POOL.filter(([k]) => GOOD_CAPSULES.includes(k));
 const PUFF_R = 190, STRIKE_R = 700, STRIKE_CONE = 0.96, KEEN_R = 240, KEEN_CONE = 1.2;
+export const CHAIN_CONE = 1.31, CHAIN_WIN = 0.9;
+const CHAIN_R = 560, LOW_Y = VH * 0.6;
 let brokeAt = -9;
 
 export const canAfford = (B = breed()) => G.air - B.cost >= AB_FLOOR;
@@ -97,7 +99,7 @@ function zap(f, len) {
 
 const BLESS = 0.15;
 
-/** A support fish's ability, landing in this world (from yourself, or from a teammate through the server). */
+/** A support fish's ability landing on the current player: from themselves, or from teammate `by`. */
 export function applyAid(k, by) {
   if (G.state !== 'play' || G.spectate || !G.level) return;
   if (k === 'bless') { if (by) G.air = Math.min(1, G.air + BLESS); }
@@ -114,13 +116,21 @@ export function applyAid(k, by) {
   }
 }
 
-/** The nearest glass, pop-up or boss within `range` of fish `f` and within `cone` radians of where it is heading. */
-function prey(f, range, cone) {
+/** A support ability: Bless lifts every other teammate's air; the rest are team-wide power-ups, applied once. */
+function teamAid(k) {
+  if (k !== 'bless' || !shared()) { applyAid(k, ''); return; }
+  const me = G.slot, by = me.name;
+  eachSlot((s) => { if (s !== me) applyAid(k, by); }, true);
+}
+
+/** The nearest glass, pop-up or boss within `range` of fish `f` and within `cone` radians of where it is heading. `rise` false: nothing above the fish. */
+function prey(f, range, cone, rise = true) {
   const head = Math.atan2(f.vy, f.vx);
   let best = null, bd = range;
   for (const o of G.level.obs) {
     if (o.dead || (o.type !== 'brick' && o.type !== 'popup' && o.type !== 'boss') || o.kid === 'uac') continue;
     const oy = o.y + offY(o), tx = o.x + o.w / 2, ty = oy + o.h / 2;
+    if (!rise && ty < f.y) continue;
     const cx = Math.max(o.x, Math.min(f.x, o.x + o.w)), cy = Math.max(oy, Math.min(f.y, oy + o.h));
     const d = Math.hypot(cx - f.x, cy - f.y);
     if (d >= bd) continue;
@@ -133,19 +143,28 @@ function prey(f, range, cone) {
 }
 
 let chain = 0;
-/** A Strike that lands on glass or a boss is ready again at once: chain them while the air lasts. */
+/** A Strike that lands on glass or a boss is ready again at once, and for a moment the next one can turn much wider. */
 export function chainStrike(f) {
   G.abT = 0;
+  G.strikeW = CHAIN_WIN;
   if (++chain > 1) addText(f.x, f.y - f.r - 30, `Chain ×${chain}`, '#e8f4ff', 22);
 }
 
-/** Barracuda's Strike: snap at the nearest prey ahead. Nothing ahead: just a lunge, so it never pulls a falling fish back up. */
-function strike(f) {
-  const p = prey(f, STRIKE_R, STRIKE_CONE);
-  if (p) {
-    const dx = p[1] - f.x, dy = p[2] - f.y, d = Math.hypot(dx, dy) || 1;
-    f.vx = dx / d; f.vy = dy / d;
-  }
+/** Seconds left in the chain window (0 outside it). */
+export const chainWindow = () => (G.strikeW > 0 ? G.strikeW : 0);
+
+/** What Strike would snap at right now, or null. Wider during a chain window; never above a fish falling near the scrollbar. */
+export function strikeTarget(f = primary()) {
+  if (!f || !G.level) return null;
+  const rise = !(f.vy > 0 && f.y > LOW_Y);
+  return (chainWindow() > 0 && prey(f, CHAIN_R, CHAIN_CONE, rise)) || prey(f, STRIKE_R, STRIKE_CONE, rise);
+}
+
+/** Barracuda's Strike: snap at the prey strikeTarget picked. */
+function strike(f, p) {
+  G.strikeW = 0;
+  const dx = p[1] - f.x, dy = p[2] - f.y, d = Math.hypot(dx, dy) || 1;
+  f.vx = dx / d; f.vy = dy / d;
   const sp = Math.hypot(f.vx, f.vy) || 1;
   burst(f.x + f.vx / sp * f.r, f.y + f.vy / sp * f.r, 10, ['#ffffff', '#e8f4ff', '#9fb8d8'], 'spark');
   f.sq = 1;
@@ -160,18 +179,17 @@ export function keenEye(f, dt) {
   f.vx = Math.cos(a) * sp; f.vy = Math.sin(a) * sp;
 }
 
-function activate(B, f) {
+function activate(B, f, p) {
   G.abT = B.cd;
   G.air -= B.cost;
   G.abOn = B.dur;
   if (B.ab === 'puff') puff(f);
   else if (B.ab === 'dash') { G.dashF = B.force; f.sq = 1; }
   else if (B.ab === 'zap') zap(f, B.zapLen);
-  else if (B.ab === 'strike') strike(f);
+  else if (B.ab === 'strike') strike(f, p);
   if (B.team) {
     if (B.ab === 'bless') flap(f);
-    applyAid(B.ab, '');
-    hooks.aid(B.ab);
+    teamAid(B.ab);
   }
   addText(f.x, f.y - f.r - 30, B.abName + '!', '#fff2a0', 26);
   sfx.power();
@@ -182,9 +200,12 @@ export function updateAbility(dt) {
   const wound = dashK() === 0;
   if (G.abOn > 0) G.abOn = Math.max(0, G.abOn - dt);
   if (G.abT > 0 && G.abOn <= 0) chain = 0;
+  if (G.strikeW > 0) G.strikeW = Math.max(0, G.strikeW - dt);
   if (wound && dashK() > 0) { const f = primary(); if (f) { f.sq = 1; burst(f.x, f.y, 14, ['#ffffff', '#fff2a0', '#9fe6ff'], 'spark'); } sfx.launch(); }
   const f = primary();
   if (!G.in.ab || G.abT > 0 || !f || !f.launched || G.flush || G.spectate) return;
-  if (canAfford()) { activate(breed(), f); return; }
-  if (G.t - brokeAt > 1) { brokeAt = G.t; addText(f.x, f.y - f.r - 30, 'Not enough air!', '#ffb0a0', 22); sfx.ding(); }
+  const B = breed(), p = B.ab === 'strike' ? strikeTarget(f) : null;
+  const why = !canAfford() ? 'Not enough air!' : B.ab === 'strike' && !p ? 'No target' : '';
+  if (!why) { activate(B, f, p); return; }
+  if (G.t - brokeAt > 1) { brokeAt = G.t; addText(f.x, f.y - f.r - 30, why, '#ffb0a0', 22); sfx.ding(); }
 }

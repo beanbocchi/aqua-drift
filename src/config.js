@@ -55,7 +55,7 @@ export const POWER = {
   multi:   { label: 'Fish.exe ×3', msg: 'Fish.exe ×3', color: '#2fc6ff', dur: 0 },
   wide:    { label: 'Downloaded RAM', msg: 'Downloading more RAM… 100%', color: '#5fd12e', dur: 12 },
   slow:    { label: 'Aero Peek', msg: 'Aero Peek', color: '#8f7cff', dur: 8 },
-  shield:  { label: 'System Restore', msg: 'Restore point created', color: '#14c9a6', dur: 15 },
+  net:     { label: 'Safety Net', msg: 'Safety net: catches one fall', color: '#14c9a6', dur: 20 },
   magnet:  { label: 'Pearl Magnet', msg: 'Pearl Magnet', color: '#ffae1f', dur: 12 },
   pierce:  { label: 'Hyper Gloss', msg: 'HYPER GLOSS', color: '#ff5fc8', dur: 7 },
   buddy:   { label: 'Buddy Bubble', msg: 'Buddy Bubble signed in', color: '#56d97a', dur: 9 },
@@ -69,7 +69,7 @@ export const POWER = {
   p2p:     { label: 'free_song.mp3', msg: 'Downloading free_song.mp3…', color: '#3aa83a', dur: 0 },
 };
 export const CAPSULE_POOL = [
-  ['multi', 3], ['wide', 3], ['slow', 2], ['shield', 2], ['magnet', 2], ['pierce', 2],
+  ['multi', 3], ['wide', 3], ['slow', 2], ['net', 2], ['magnet', 2], ['pierce', 2],
   ['shake', 1.4], ['buddy', 1.6], ['overclock', 1.2], ['tiny', 2.2], ['toolbar', 2], ['flip', 1.0], ['p2p', 1.6],
 ];
 
@@ -295,7 +295,7 @@ export const FISH = {
     name: 'Barracuda', role: 'Hunter', r: 29, speed: 1.03, drain: 1, air: 1, score: 1, caps: 1, luck: 0, keen: 1.1,
     blurb: 'Leans toward glass. Small and fast.',
     passive: 'Keen Eye',
-    ab: 'strike', cost: 0.05, cd: 2, dur: 0.6, abName: 'Strike', abDesc: 'Snaps at glass ahead. A hit makes it ready again',
+    ab: 'strike', cost: 0.05, cd: 2, dur: 0.6, abName: 'Strike', abDesc: 'Snaps at the marked glass. A hit chains wider',
   },
   cherub: {
     name: 'Cherub', role: 'Healer', r: 33, speed: 1, drain: 1, air: 1.2, score: 0.85, caps: 1, luck: 0, angel: 0.3, team: 1,
@@ -333,4 +333,4 @@ export const CORE_IDS = FISH_IDS.filter((k) => !FISH[k].team);
 /** Abilities are paid for in air, but never below this much. */
 export const AB_FLOOR = 0.08;
 export const FISH_IMG = { electra: 'fish', puffer: 'fish-puffer', sword: 'fish-sword', cherub: 'fish-cherub', goldie: 'fish-goldie', parrot: 'fish-parrot', wrasse: 'fish-wrasse', tang: 'fish-tang', cuda: 'fish-cuda', foureye: 'fish-foureye' };
-export const GOOD_CAPSULES = ['multi', 'wide', 'slow', 'shield', 'magnet', 'pierce', 'shake', 'buddy'];
+export const GOOD_CAPSULES = ['multi', 'wide', 'slow', 'net', 'magnet', 'pierce', 'shake', 'buddy'];

@@ -1,6 +1,6 @@
 // Score, combo multiplier, and breaking obstacles.
 import { COMBO_TIME, PILLAR_HP, AIR_GAIN, AIR_DROP, RAINBOW, PADDLE_Y } from './config.js';
-import { G, sr, breed, hooks } from './state.js';
+import { G, sr, breed, hooks, isMe, eachSlot } from './state.js';
 import { V } from './view.js';
 import { spawnCapsule, spawnAir, offY } from './level.js';
 import { burst, addText, glassBurst, hitStop } from './effects.js';
@@ -11,9 +11,10 @@ import { say } from './narrator.js';
 export const comboTime = () => Math.max(1.5, COMBO_TIME - G.zoneIdx * 0.3);
 /** x, y: where the air was won (defaults to the fish); the client flies it into the thumb. */
 export const addAir = (a, x, y) => {
+  if (G.wctx) { eachSlot(() => addAir(a), true); return; }
   const b = G.air;
   G.air = Math.min(1, G.air + (a > 0 ? a * (G.mod.airGain || 1) : a));
-  if (G.air > b) hooks.airFly(G.air - b, x, y);
+  if (G.air > b && isMe()) hooks.airFly(G.air - b, x, y);
 };
 
 export const comboMult = () => Math.min(8, 1 + Math.floor(G.combo / 3));

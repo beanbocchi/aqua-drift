@@ -14,7 +14,7 @@ import { say } from './narrator.js';
 import { triggerEvent, WINUPD } from './events.js';
 import { applyPower } from './powers.js';
 import {
-  startGame, restartRun, restoreRun, crash, toMenu, togglePause, toggleMute, closeDialogs, modalOpen, watchNext,
+  startGame, restartRun, restoreRun, crash, slotDown, toMenu, togglePause, toggleMute, closeDialogs, modalOpen, watchNext,
 } from './flow.js';
 import { clamp, store } from './util.js';
 import { UPDATE } from './config.js';
@@ -46,6 +46,7 @@ import { bindBubbleWrap } from './bubblewrap.js';
 import { bindGamepad, pollPad } from './gamepad.js';
 
 hooks.crash = crash;
+hooks.slotDown = slotDown;
 
 let rendererReady = false;
 function resize() {

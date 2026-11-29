@@ -1,6 +1,6 @@
 // Screen flow: menu → run → crash dialog → restart / menu, plus pause and sound toggles.
 import { CRASH_TITLES, CRASH_MSGS, FISH, FISH_IMG } from './config.js';
-import { G, hooks } from './state.js';
+import { G, hooks, shared } from './state.js';
 import { V, setFixedWidth } from './view.js';
 import { SIM_W, checkpointOf, breedFor } from '../shared/run.js';
 import { resetRun, dropsIn } from './game.js';
@@ -8,6 +8,7 @@ import { showDeadBar, hideDeadBar } from './deadbar.js';
 import { netCrash } from './netsim.js';
 import { zoneByIdx } from './level.js';
 import { addText, buzz, popBubble } from './effects.js';
+import { hush as seenFx } from './echo.js';
 import { sfx, initAudio, isMuted, setMuted } from './audio.js';
 import { setMusicPaused } from './music.js';
 import { resetAirFly } from './airfly.js';
@@ -121,7 +122,15 @@ export function stopNetRun() {
   G.spectate = false;
 }
 
+/** Shared co-op: one teammate is out. Only our own fish gets the full crash treatment. */
+export function slotDown(s, reason, f) {
+  if (G.slots[G.me] !== s || seenFx('down')) return;
+  if (reason === 'air' && f) { popBubble(f.x, f.y, f.r * (f.scale || 1)); sfx.pop(); }
+  sfx.fall(); G.shake = 14; buzz([40, 50, 90]);
+}
+
 export function crash(reason) {
+  if (shared()) return;
   const f = G.fishes[0];
   if (reason === 'air' && f && !G.replay) { popBubble(f.x, f.y, f.r * (f.scale || 1)); sfx.pop(); }
   if (dropsIn()) { rest(reason); return; }

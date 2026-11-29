@@ -4,6 +4,7 @@ import { store } from './util.js';
 import { settings, onSetting } from './settings.js';
 import { G } from './state.js';
 import { V } from './view.js';
+import { hush } from './echo.js';
 
 const quiet = () => {};
 // Impacts pan toward where the bubble is on screen.
@@ -16,7 +17,7 @@ function follow() {
 }
 export const sfx = new Proxy(raw, {
   get: (t, k) => {
-    if (G.replay) return quiet;
+    if (hush('s' + String(k))) return quiet;
     if (!PLACED.has(k)) return t[k];
     return (placed[k] ||= (...a) => { setPanBias(follow()); try { t[k](...a); } finally { setPanBias(0); } });
   },

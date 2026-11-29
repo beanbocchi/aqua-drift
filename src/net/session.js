@@ -6,12 +6,12 @@ import {
 import { ZONE_COUNT, SIM_DT } from '../../shared/run.js';
 import { TICK_MS, SEND_EVERY, IDLE_EVERY, packBatch, unpackBatch, packInput, idleInput } from '../../shared/netcode.js';
 import { FISH_R, ZONES } from '../config.js';
-import { G, hooks } from '../state.js';
+import { G, hooks, shared } from '../state.js';
 import { V } from '../view.js';
 import { startNetRun, stopNetRun, toMenu, myBreed } from '../flow.js';
-import { remoteBossHit } from '../boss.js';
 import { applyGone } from '../scoring.js';
-import { simStep } from '../game.js';
+import { simStep, initSlots, setInputs } from '../game.js';
+import { rb, rbStart, rbStop, rbInputs, rbFrames, rbEvent, rbCheck, rbReset } from './rollback.js';
 import { queueEvent, applyNetEvent, summary, restoreWorld } from '../netsim.js';
 import { showOverlay } from '../ui.js';
 import { addText, nudgeScreen } from '../effects.js';
@@ -205,12 +205,11 @@ function bindRoom() {
     sfx.nudge();
     addText(V.VW / 2, 200, `${m.from} nudged you!`, '#fff2a0', 24, true);
   });
-  room.onMessage('uacPing', (m) => {
-    if (!m || G.state !== 'play') return;
-    addText(V.VW / 2, 360, `${m.by} clicked Allow! Hit the UAC dialog now`, '#fff2a0', 26, true);
-    sfx.ding();
-  });
   room.onMessage('snap', onSnap);
+  room.onMessage('fin', (m) => { if (m && rbFrames(m.t, m.f)) G.net.fixes = rb.fixes; });
+  room.onMessage('tev', rbEvent);
+  room.onMessage('tsnap', (sum) => { if (!rbCheck(sum)) askResync(0); });
+  room.onMessage('tworld', teamWorld);
   room.onMessage('world', (m) => (m.view ? watchWorld(m) : restore(m.s)));
   room.onMessage('trollSent', (m) => { fired(m.kind); if (G.mode === 'royale') feedLine(`You → ${m.to}: ${trollById(m.kind).label}`, 'me'); });
   room.onMessage('virusSent', (m) => { fired(m.kind); feedLine(`☣ You → ${m.to}: ${virusById(m.kind).label}`, 'me'); });
@@ -224,7 +223,6 @@ function bindRoom() {
   });
   room.onMessage('moveTo', moveTo);
   room.onMessage('ko', onKo);
-  room.onMessage('bossHit', remoteBossHit);
   room.onDrop(() => status('Connection lost. Reconnecting…'));
   room.onReconnect(() => { status('Reconnected.', true); askResync(0); });
   room.onLeave(() => {
@@ -261,9 +259,14 @@ function feedLine(text, kind = '') {
   setTimeout(() => d.remove(), 4700);
 }
 
-const SHORT = { air: 'ran out of air', crash: 'fell through', forfeit: 'signed out', afk: 'went AFK' };
+const SHORT = { air: 'ran out of air', crash: 'fell through', forfeit: 'signed out', afk: 'went AFK', gone: 'signed out' };
 function onKo(m) {
   const mine = !!room && m.id === room.sessionId, byMe = !!room && !!m.by && m.by === room.sessionId;
+  if (G.mode === 'coop') {
+    const left = room ? room.state.restores : 0;
+    feedLine(`${m.victim} ${SHORT[m.reason] || 'crashed'}${m.reason === 'afk' || m.reason === 'forfeit' ? '' : left ? ` · ♻ ${left} left` : ' · waiting for a restore point'}`, mine ? 'bad' : '');
+    return;
+  }
   if (G.mode === 'sea') {
     if (!mine) feedLine(`${m.victim} ${SHORT[m.reason] || 'crashed'} · ${metres(m.dist || 0)}${m.rank ? ` · #${m.rank} today!` : ''}`, m.rank === 1 ? 'me' : '');
     else if (m.rank) {
@@ -359,7 +362,7 @@ function follow(s, me) {
 
 function askView() {
   const now = performance.now();
-  if (!room || !watchId || (view && view.id === watchId) || now - viewAskAt < 500) return;
+  if (!room || !watchId || rb.on || (view && view.id === watchId) || now - viewAskAt < 500) return;
   viewAskAt = now;
   room.send('view', { id: watchId });
 }
@@ -477,7 +480,34 @@ function onViewInputs({ t, d }) {
   view.top = Math.max(view.top, t + list.length);
 }
 
+/** Shared co-op: the team world from the server, after a drift, a reconnect, or when we only watch. */
+function teamWorld({ s, t0, view: watch }) {
+  if (!room || typeof s !== 'string') return;
+  if (watch) {
+    if (!viewer() || rb.on) return;
+    G.me = -1;
+    restoreWorld(s);
+    G.state = 'play';
+    G.watching = true;
+    myT0 = t0 | 0;
+    netT0 = performance.now() - G.tick * TICK_MS; pausedMs = 0;
+    netOn = true;
+    rbStart();
+    return;
+  }
+  if (rb.on) rbReset(s);
+}
+
 export function netBeforeTick() {
+  if (rb.on) {
+    if (G.me >= 0 && netOn && room && G.state === 'play') {
+      if (!pending.length) pendingN = G.tick;
+      pending.push(G.in);
+      if (pending.length >= SEND_EVERY) flushInputs();
+    }
+    setInputs(rbInputs(G.me >= 0 ? G.in : null));
+    return;
+  }
   if (view) {
     const i = view.buf.get(G.tick);
     if (i) { view.last = i; view.buf.delete(G.tick); }
@@ -501,6 +531,7 @@ function flushInputs() {
 }
 
 export function netAfterTick() {
+  if (rb.on) return;
   if (view) {
     const c = view.check;
     if (c && c[0] <= G.tick) { if (c[0] === G.tick && c.join() !== summary().join()) askResync(0); view.check = null; }
@@ -577,6 +608,7 @@ function startWorlds() {
 
 function stopWorlds() {
   netOn = false;
+  rbStop();
   pending = [];
   view = null;
   G.watching = false;
@@ -598,7 +630,7 @@ function netUi(k, d) {
 }
 
 function syncGhosts(s) {
-  if (!online() || lastPhase !== 'play') {
+  if (!online() || lastPhase !== 'play' || shared()) {
     if (lastPhase !== 'over') { ghostMap.clear(); G.ghosts = []; }
     return;
   }
@@ -1001,7 +1033,7 @@ function reveal(mode, map, tie, bo, late) {
 }
 
 /** Every run starts here: your own world (a round, a co-op drop-in, a dive into the open sea) or one you watch. */
-function beginRun({ ms = 0, seed, zone = 0, mode, map = 0, tie = 0, bo = 0, late = false, t0 = 0, breed, role = '', score = 0, gone }) {
+function beginRun({ ms = 0, seed, zone = 0, mode, map = 0, tie = 0, bo = 0, late = false, t0 = 0, breed, role = '', score = 0, gone, slots, me = -1 }) {
   mode = mode || room.state.mode || 'royale';
   myRole = role;
   myT0 = t0 | 0;
@@ -1017,12 +1049,18 @@ function beginRun({ ms = 0, seed, zone = 0, mode, map = 0, tie = 0, bo = 0, late
     reveal(mode, map, tie, bo, late);
   }
   startNetRun(mode, seed, ms, zone, breed || myBreed(), map);
+  G.me = -1;
+  if (Array.isArray(slots) && slots.length) {
+    G.me = me;
+    initSlots(slots, ms / 1000);
+  }
   if (gone) applyGone(gone);
   if (score) G.score = score;
   if (viewer()) {
-    Object.assign(G, { spectate: true, fishes: [], duelHold: 0 });
+    if (!shared()) Object.assign(G, { spectate: true, fishes: [], duelHold: 0 });
     introT = 6;
   } else startWorlds();
+  if (shared() && !viewer()) rbStart();
   if (mode === 'sea') lastPhase = 'play';
   armed = '';
   renderArmed();
@@ -1083,7 +1121,7 @@ function rosterRow(p, mine, lead, watched) {
   setDp(dp, p.avatar);
   const gap = Math.round((p.dist - lead) / 10);
   const right = G.mode === 'fvw' && p.role === 'win' ? `🪟 ${p.energy} RAM` : !p.alive && G.mode === 'sea' ? 'resting' : !p.alive ? (p.respawn > 0 ? `${Math.ceil(p.respawn)} s` : p.place && G.mode === 'royale' ? `☣ #${p.place}` : 'out')
-    : mine ? metres(p.dist) : gap >= 0 ? `+${gap} m` : `${gap} m`;
+    : G.mode === 'coop' ? `${p.air} O₂` : mine ? metres(p.dist) : gap >= 0 ? `+${gap} m` : `${gap} m`;
   const name = el('span', 'n', p.name);
   const bar = el('span', 'a');
   bar.style.setProperty('--w', (p.alive ? p.air : 0) + '%');
@@ -1251,10 +1289,6 @@ export function updateSession(dt) {
   syncFile();
   pollPing();
   autoWatch(dt);
-  if (G.mode === 'coop' && G.boss && room && room.state.boss.active && room.state.boss.zone === G.boss.lvl) {
-    const b = room.state.boss, me = myP();
-    Object.assign(G.boss, { hp: b.hp, maxHp: b.maxHp, target: me ? me.bt : 1 });
-  }
   updateHudDom(dt);
 }
 
@@ -1279,13 +1313,6 @@ function endSession(msg) {
   if (inRun) { G.state = 'crashed'; toMenu(); }
   openMessenger();
   if (msg) status(msg);
-}
-
-/** Co-op: someone watching (they joined late or sat the vote out) jumps into the run. */
-function jumpIn() {
-  const me = myP();
-  if (!room || myRole !== 'watch' || !rules().dropIn || !me) return;
-  room.send('vote', { mode: me.vote || 'coop' });
 }
 
 /** Leave the room but stay in Messenger, back at the quick match / private room choice. */
@@ -1330,7 +1357,6 @@ export function bindSession() {
     connect('join', code);
   };
   $('msnJoinForm').addEventListener('submit', joinCode($('msnCode')));
-  $('spectate').addEventListener('click', jumpIn);
   $('msnForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const inp = $('msnInput');
@@ -1370,7 +1396,6 @@ export function bindSession() {
     if (e.repeat) return;
     const i = '12345'.indexOf(e.key);
     if (e.key === 'Escape' && armed) { armed = ''; renderArmed(); e.stopImmediatePropagation(); return; }
-    if (e.key === 'Enter' && myRole === 'watch' && rules().dropIn) { jumpIn(); e.preventDefault(); return; }
     const virus = canInfect();
     if (i >= 0 && virus && VIRUS[i]) { sendVirus(VIRUS[i].id); e.preventDefault(); }
     else if (i >= 0 && !virus && TROLLS[i]) { sendTroll(TROLLS[i].id); e.preventDefault(); }

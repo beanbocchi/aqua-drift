@@ -58,13 +58,14 @@ export const FVW_GUARD = 1500;
 
 /**
  * What each mode allows, read by the server rules and the client UI alike.
- * virus: who may infect ('out' = knocked-out fish, 'win' = the Windows team). respawn: a crashed fish keeps its world and comes back.
+ * virus: who may infect ('out' = knocked-out fish, 'win' = the Windows team). respawn: a crashed fish comes back.
+ * shared: the whole team plays in one world (thumbs on one rail), stepped once every slot's input for a tick is in.
  * spectate: knocked-out fish and late joiners watch someone else's world.
  */
 export const MODES = {
   royale: { label: 'Battle Royale', min: 2, max: 8, trolls: true, virus: 'out', guard: VIRUS_GUARD, spectate: true, ownBoss: true },
   fvw: { label: 'Fish vs Windows', min: 2, max: 8, virus: 'win', guard: FVW_GUARD, spectate: true, ownBoss: true },
-  coop: { label: 'Co-op', min: 1, max: 8, respawn: true, dropIn: true, emotes: true, spectate: true },
+  coop: { label: 'Co-op', min: 1, max: 4, respawn: true, shared: true, emotes: true, spectate: true },
   sea: { label: 'Open sea', min: 1, max: 12, emotes: true },
 };
 export const fvwWindows = (n) => Math.max(1, Math.ceil(n / 3));

@@ -1,8 +1,8 @@
 import { Container, Sprite, Graphics, Text, Color, TilingSprite, Texture } from 'pixi.js';
 import { POWER, PILLAR_HP, VH, PADDLE_Y, FISH_IMG, SKINS, ZONES, ZONE_LEN } from '../config.js';
 import { settings } from '../settings.js';
-import { G, breed } from '../state.js';
-import { dashPower, striking } from '../ability.js';
+import { G, breed, shared, enterSlot } from '../state.js';
+import { dashPower, striking, strikeTarget, chainWindow, abilityReady, CHAIN_CONE, CHAIN_WIN } from '../ability.js';
 import { burst, bolts } from '../effects.js';
 import { V, viewTop } from '../view.js';
 import { offY, popupClose, zoneByIdx } from '../level.js';
@@ -41,6 +41,9 @@ buddy.addChild(buddyBody, buddyFace);
 const zapG = new Graphics();
 zapG.blendMode = 'add';
 L.addChild(obstacles, record, pickups, shade, orbLayer, aim, beadLayer, ribbon, fishLayer, buddy, fx, zapG, textLayer, cursorLayer);
+const lockG = new Graphics();
+lockG.blendMode = 'add';
+L.addChildAt(lockG, L.getChildIndex(fishLayer));
 
 function syncBuddy(playing) {
   const b = playing ? buddyPos() : null;
@@ -577,7 +580,15 @@ function moodFish(c, f) {
   if (now < m.wiggle) p.tilt.rotation += Math.sin(now * 32) * 0.18 * (m.wiggle - now) / 0.6;
 }
 
-/** Puffer's Puff: 0 → 1 → 0 over the half second after the ability fires. Your own fish only. */
+/** Shared co-op: run fn inside the slot that owns this fish, so ability state reads as its player's. */
+function asOwner(f, fn) {
+  const k = shared() ? mateKey.get(f) : undefined, s = k === undefined ? null : G.slots[k >> 4], back = G.slot;
+  if (!s || s === back) return fn();
+  enterSlot(s);
+  try { return fn(); } finally { enterSlot(back); }
+}
+
+/** Puffer's Puff: 0 → 1 → 0 over the half second after the ability fires. A player's lead fish only. */
 function puffK(f) {
   if (f.name || f !== G.fishes[0]) return 0;
   const B = breed();
@@ -586,8 +597,10 @@ function puffK(f) {
   return t < 0.5 ? Math.sin(Math.PI * t / 0.5) : 0;
 }
 
-function syncFish(c, f) {
-  const p = c.parts;
+function syncFish(c, f) { asOwner(f, () => drawFish(c, f)); }
+
+function drawFish(c, f) {
+  const p = c.parts, lead = !f.name && f === G.fishes[0];
   c.position.set(f.x, f.y);
   p.swirl.visible = !!f.spin && Math.abs(f.spin) > 0.1;
   if (p.swirl.visible) { p.swirl.rotation = G.t * 16 * Math.sign(f.spin); p.swirl.alpha = Math.min(1, Math.abs(f.spin) * 1.3); }
@@ -608,7 +621,7 @@ function syncFish(c, f) {
   p.body.position.set(-f.vx * lag, -f.vy * lag + Math.sin(G.t * 5) * 1.2);
   p.flip.scale.x = f.face;
   p.tilt.rotation = f.tilt;
-  if (f === G.fishes[0] && !f.name) moodFish(c, f);
+  if (lead) moodFish(c, f);
   if (p.img) {
     const fw = f.r * 1.95;
     p.img.height = fw * p.img.texture.height / p.img.texture.width;
@@ -625,11 +638,11 @@ function syncFish(c, f) {
   p.bubble.tint = sk.tint;
   p.iri.alpha = Math.min(1, (0.42 + 0.12 * Math.sin(G.t * 1.3)) * sk.film);
   p.iri2.alpha = Math.min(1, (0.22 + 0.1 * Math.sin(G.t * 0.9 + 2)) * sk.film);
-  const hunt = !f.name && f === G.fishes[0] && striking();
-  const ram = hunt || (!f.name && f === G.fishes[0] && G.dashF > 0 && G.abOn > 0);
+  const hunt = lead && striking();
+  const ram = hunt || (lead && G.dashF > 0 && G.abOn > 0);
   p.ring.visible = (G.fx.pierce > 0 || ram) && !f.name;
   p.ring.alpha = hunt ? 0.95 : ram ? 0.35 + 0.6 * dashPower() / (breed().force || 4) : 0.5 + 0.4 * Math.sin(G.t * 12);
-  syncTalk(p, f, f.name ? f : f === G.fishes[0] ? G.talk : null);
+  syncTalk(p, f, f.name ? f : lead && !mateName.has(f) ? G.talk : null);
 }
 
 /** Chat bubbles and emotes over a fish: yours from G.talk, everyone else's from their ghost. */
@@ -659,7 +672,26 @@ function syncTalk(p, f, src) {
   p.emo.alpha = Math.min(1, (2.5 - age) / 0.5);
 }
 
-const fishes = new Binder(fishLayer, makeFish, syncFish);
+// Shared co-op rewinds the world, so a fresh fish can come back as a new object: key fish by slot and place, not identity.
+const fishKey = (f) => (shared() ? mateKey.get(f) ?? f : f);
+const fishes = new Binder(fishLayer, makeFish, syncFish, null, fishKey);
+
+/** Shared co-op: a teammate's fish, full strength, with their name. Filled each frame by syncWorld. */
+const mateName = new Map(), mateKey = new Map();
+const mates = new Binder(fishLayer, (f) => {
+  const c = makeFish(f);
+  const tag = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '700', fontSize: 15, fill: '#ffffff', stroke: { color: '#0a4a7a', width: 3 } } });
+  tag.anchor.set(0.5, 1);
+  tag.position.set(0, -f.r - 8);
+  tag.resolution = V.DPR * V.S;
+  c.addChildAt(tag, c.children.indexOf(c.parts.sayBg));
+  c.parts.tag = tag;
+  return c;
+}, (c, f) => {
+  syncFish(c, f);
+  const name = mateName.get(f) || '';
+  if (c.parts.tag.text !== name) c.parts.tag.text = name;
+}, null, fishKey);
 
 const ghosts = new Binder(fishLayer, (f) => {
   const c = makeFish(f);
@@ -688,6 +720,39 @@ const tex = {
   bead: () => baked('bead:6', 24, 24, (g) => art.bead(g, 6), { ox: 12, oy: 12 }),
   ring: () => baked('ripple', 68, 68, (g) => { g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2.5; g.beginPath(); g.arc(34, 34, 31, 0, Math.PI * 2); g.stroke(); g.strokeStyle = 'rgba(160,230,255,0.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(34, 34, 27, 0, Math.PI * 2); g.stroke(); }),
 };
+
+let lockO = null, lockAt = 0;
+/** Barracuda: lock-on brackets on what Strike would hit now; a fin-wide arc while a chain is ready. */
+function syncLock(playing) {
+  lockG.clear();
+  const f = G.fishes[0];
+  if (!playing || G.state !== 'play' || G.spectate || G.watching || G.flush || !f || f.name || !f.launched || breed().ab !== 'strike' || !abilityReady()) { lockO = null; return; }
+  const cw = chainWindow() / CHAIN_WIN, p = strikeTarget(f);
+  if (cw > 0) {
+    const h = Math.atan2(f.vy, f.vx), r = f.r + 12;
+    lockG.arc(f.x, f.y, r, h - CHAIN_CONE, h + CHAIN_CONE).stroke({ width: 8, color: 0x4ab8ff, alpha: 0.15 + 0.2 * cw, cap: 'round' });
+    lockG.arc(f.x, f.y, r, h - CHAIN_CONE, h + CHAIN_CONE).stroke({ width: 2.2, color: 0xffffff, alpha: 0.4 + 0.55 * cw, cap: 'round' });
+  }
+  if (!p) { lockO = null; return; }
+  const o = p[0];
+  if (o !== lockO) { lockO = o; lockAt = G.t; }
+  const k = Math.min(1, (G.t - lockAt) / 0.14), oy = o.y + offY(o);
+  const pad = 5 + 16 * (1 - k) * (1 - k) + Math.sin(G.t * 7) * 1.2;
+  const x0 = o.x - pad, y0 = oy - pad, x1 = o.x + o.w + pad, y1 = oy + o.h + pad;
+  const L2 = Math.min(14, (x1 - x0) / 3, (y1 - y0) / 2.2);
+  const cx = Math.max(o.x, Math.min(f.x, o.x + o.w)), cy = Math.max(oy, Math.min(f.y, oy + o.h));
+  const dx = cx - f.x, dy = cy - f.y, d = Math.hypot(dx, dy) || 1;
+  for (let s = f.r + 10 + (G.t * 90) % 20; s < d - 8; s += 20) lockG.circle(f.x + dx / d * s, f.y + dy / d * s, 1.8);
+  lockG.fill({ color: 0xbff4ff, alpha: 0.32 * k });
+  const corners = () => {
+    for (const [x, y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
+      lockG.moveTo(x + sx * L2, y).lineTo(x, y).lineTo(x, y + sy * L2);
+    }
+  };
+  const a = 0.55 + 0.45 * k;
+  corners(); lockG.stroke({ width: 7, color: cw > 0 ? 0x8fe4ff : 0x4ab8ff, alpha: (cw > 0 ? 0.4 : 0.25) * a, cap: 'round', join: 'round' });
+  corners(); lockG.stroke({ width: 2.2, color: 0xffffff, alpha: 0.95 * a, cap: 'round', join: 'round' });
+}
 
 /** Zap bolts: a fresh jagged path every frame, glow then body then white core. */
 function syncBolts() {
@@ -911,19 +976,23 @@ export function syncWorld() {
       const b = g.boss, own = G.boss;
       if (b && b.x < x1 && b.x + BOSS_W > x0 && !(own && own.lvl === b.lvl && Math.abs(own.x - b.x) + Math.abs(own.y - b.y) < 80)) bossGhosts.bind(b);
     }
-    for (const f of G.fishes) fishes.bind(f);
+    mateName.clear(); mateKey.clear();
+    if (shared()) G.slots.forEach((s, i) => s.fishes.forEach((f, j) => { mateKey.set(f, i * 16 + j); if (i !== G.me) mateName.set(f, s.name); }));
+    for (const f of G.fishes) if (!mateName.has(f)) fishes.bind(f);
+    for (const f of mateName.keys()) mates.bind(f);
     for (const tx of G.texts) if (!tx.screen) worldTexts.bind(tx);
     for (const c of G.cursors) cursorViews.bind(c);
   }
   for (const b of binders) b.end();
   if (playing) warmBoss();
-  if (playing) syncRibbons([...G.ghosts.map((g) => [g, 0.4]), ...G.fishes.map((f) => [f, 1])]);
+  if (playing) syncRibbons([...G.ghosts.map((g) => [g, 0.4]), ...G.fishes.filter((f) => !mateName.has(f)).map((f) => [f, 1]), ...[...mateName.keys()].map((f) => [f, 0.8])]);
   else ribbon.clear();
   syncRecord(playing);
   syncBuddy(playing);
   if (playing) { syncOrbs(); syncCue(); } else { orbs.begin(); orbs.end(); cue.clear(); }
   syncShade(playing);
   syncParticles();
+  syncLock(playing);
   syncBolts();
   syncAim();
 }

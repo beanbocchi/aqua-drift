@@ -2,7 +2,8 @@
 import { POWER, PADDLE_Y, VH, MAX_FISH, AIR_DROP } from './config.js';
 import { addAir, addScore } from './scoring.js';
 import { pingBoss } from './boss.js';
-import { G, primary, breed, hooks } from './state.js';
+import { G, primary, breed, shared, inSlots, slotOf, liveSlots } from './state.js';
+import { revive, stranded } from './game.js';
 import { V } from './view.js';
 import { offY } from './level.js';
 import { newFish } from './fish.js';
@@ -111,34 +112,51 @@ export function applyPower(kind, x, y) {
   }
 }
 
-export function updateCapsules(dt) {
-  updateBuddy();
+/** Whether this thumb or one of these fish catches capsule c. */
+function catches(c, P, fishes) {
+  const px = G.camX + P.x;
+  if (c.y + c.r >= PADDLE_Y && c.y - c.r < PADDLE_Y + 20 && c.dx > px - c.r && c.dx < px + P.w + c.r) return true;
+  if (!c.air) for (const f of fishes) if (Math.hypot(f.x - c.dx, f.y - c.y) < f.r + c.r) return true;
+  return false;
+}
+
+/** Who catches capsule c: a slot (null outside shared co-op), or undefined for nobody. Every live thumb can catch; the first in slot order wins. */
+function catcher(c) {
+  if (!shared()) return catches(c, G.paddle, G.fishes) ? null : undefined;
+  return liveSlots().find((s) => { const v = slotOf(s); return catches(c, v.paddle, v.fishes); });
+}
+
+/** `swim`: the players still swimming this tick; each has their own Buddy Bubble while it lasts. */
+export function updateCapsules(dt, swim = [null]) {
+  inSlots(swim, updateBuddy);
   const L = G.level;
-  const px = G.camX + G.paddle.x;
   for (const c of L.capsules) {
     c.y += (c.air ? AIR_DROP.fall : 125) * dt;
     c.x += G.scrollV * dt;
     c.dx = c.x + Math.sin(G.t * 3 + c.ph) * 6;
-    let got = c.y + c.r >= PADDLE_Y && c.y - c.r < PADDLE_Y + 20 && c.dx > px - c.r && c.dx < px + G.paddle.w + c.r;
-    if (!got && !c.air) for (const f of G.fishes) if (Math.hypot(f.x - c.dx, f.y - c.y) < f.r + c.r) { got = true; break; }
-    if (got && c.air) {
-      c.dead = true;
-      const gasp = G.air < 0.08;
-      addAir(AIR_DROP.value * breed().air * (c.gold ? 1.5 : 1), c.dx, PADDLE_Y - c.r);
-      if (c.gold) addText(c.dx, PADDLE_Y - 40, `Golden bubble! +${addScore(150)}`, '#ffd76a', 26);
-      else addText(c.dx, PADDLE_Y - 40, gasp ? 'Last breath!' : '+Air', gasp ? '#fff2a0' : '#bff4ff', gasp ? 28 : 24);
-      burst(c.dx, PADDLE_Y, 16, ['#ffffff', '#bff4ff', '#5fd8ff'], 'bubble');
-      sfx.pearl();
-      G.paddle.glow = 1;
-      pingBoss(c.dx);
-    } else if (got && c.restore) {
-      c.dead = true;
-      hooks.restorePt();
-      addText(c.dx, PADDLE_Y - 50, 'Restore point caught!', '#d9ffb0', 26);
-      burst(c.dx, PADDLE_Y, 20, ['#ffffff', '#d9ffb0', '#5fe39a'], 'spark');
-      sfx.solved();
-    } else if (got) { c.dead = true; applyPower(c.kind, c.dx, c.y); }
-    else if (c.y > VH + 40 || c.x < G.camX - 400) c.dead = true;
+    const by = catcher(c);
+    if (by === undefined) { if (c.y > VH + 40 || c.x < G.camX - 400) c.dead = true; continue; }
+    inSlots([by], () => take(c));
   }
   L.capsules = L.capsules.filter((c) => !c.dead);
+}
+
+function take(c) {
+  c.dead = true;
+  if (c.air) {
+    const gasp = G.air < 0.08;
+    addAir(AIR_DROP.value * breed().air * (c.gold ? 1.5 : 1), c.dx, PADDLE_Y - c.r);
+    if (c.gold) addText(c.dx, PADDLE_Y - 40, `Golden bubble! +${addScore(150)}`, '#ffd76a', 26);
+    else addText(c.dx, PADDLE_Y - 40, gasp ? 'Last breath!' : '+Air', gasp ? '#fff2a0' : '#bff4ff', gasp ? 28 : 24);
+    burst(c.dx, PADDLE_Y, 16, ['#ffffff', '#bff4ff', '#5fd8ff'], 'bubble');
+    sfx.pearl();
+    G.paddle.glow = 1;
+    pingBoss(c.dx);
+  } else if (c.restore) {
+    const down = shared() ? stranded()[0] : null;
+    if (down) revive(down);
+    addText(c.dx, PADDLE_Y - 50, 'Restore point caught!', '#d9ffb0', 26);
+    burst(c.dx, PADDLE_Y, 20, ['#ffffff', '#d9ffb0', '#5fe39a'], 'spark');
+    sfx.solved();
+  } else applyPower(c.kind, c.dx, c.y);
 }

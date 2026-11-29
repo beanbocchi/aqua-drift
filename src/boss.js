@@ -1,5 +1,5 @@
 import { VH, ZONE_LEN, PADDLE_Y, AIR_GAIN, SPAWN_FLOOR } from './config.js';
-import { G, hooks, sr, srand, sweighted, breed, freshFx } from './state.js';
+import { G, hooks, sr, srand, sweighted, breed, freshFx, shared, eachSlot, inSlots, liveSlots, slotOf, allPaddles, allFish } from './state.js';
 import { V } from './view.js';
 import { addScore, addAir, destroyObs, spikes } from './scoring.js';
 import { spawnCapsule, spawnAir, zoneByIdx } from './level.js';
@@ -8,11 +8,12 @@ import { sfx } from './audio.js';
 import { unlock } from './achievements.js';
 import { say } from './narrator.js';
 import { rand, TAU } from './util.js';
-import { bossGate } from '../shared/run.js';
+import { bossGate, bossHp } from '../shared/run.js';
+import { revive } from './game.js';
 
 export const BOSS_W = 384, BOSS_H = 200, BTN_W = 112, BTN_H = 34, BTN_GAP = 10;
 const TOP = 140, ENTER = 1.2, LIFT = 36, KID_Y = TOP - LIFT + BOSS_H + 22;
-const REF_SPEED = 640, SMACK_SLOP = 8, KID_ID = 100000;
+const REF_SPEED = 640, SMACK_SLOP = 8;
 
 export const btnX = (i) => (BOSS_W - 3 * BTN_W - 2 * BTN_GAP) / 2 + i * (BTN_W + BTN_GAP);
 export const BTN_Y = BOSS_H - BTN_H - 14;
@@ -38,49 +39,8 @@ function clearKids() {
   for (const k of G.level.obs) if (k.kid && !k.dead) { k.dead = true; burst(k.x + k.w / 2, k.y + k.h / 2, 12, ['#ffffff', '#cfefff'], 'shard'); }
 }
 
-/** Co-op: the server says the team closed this zone's dialog. */
-export function netBossDown(z) {
-  if (G.bossCleared >= z) return;
-  if (G.boss && G.boss.lvl === z) defeat(G.boss);
-  else { G.bossCleared = z; clearKids(); }
-}
-
-/** Co-op: the shared HP crossed a phase line. */
-export function netBossPhase(z, ph, uac) {
-  if (G.boss && G.boss.lvl === z) enterPhase(G.boss, ph, uac);
-  else if (z > G.bossCleared) G.bossPh = { z, ph, uac };
-}
-
-/** Co-op: two teammates clicked Allow in time. */
-export function netUacOk(z) {
-  if (!G.boss || G.boss.lvl !== z || !G.level) return;
-  for (const k of G.level.obs) {
-    if (k.kid !== 'uac' || k.dead) continue;
-    k.dead = true;
-    burst(k.x + k.w / 2, k.y + k.h / 2, 30, ['#ffffff', '#ffe36b', '#8fd8ff'], 'shard');
-  }
-  addText(V.VW / 2, 300, 'Allowed! The dialog is open to attack', '#d9ffb0', 30, true);
-  sfx.solved();
-}
-
-/** Co-op: the boss drops a restore point while a teammate is down. */
-export function netRestorePoint() {
-  const o = G.boss;
-  if (!o || G.spectate || !G.level) return;
-  const x = o.x + BOSS_W / 2;
-  G.level.capsules.push({ x, y: o.y + BOSS_H, kind: 'restore', r: 19, ph: 0, dx: x, restore: true });
-  addText(x, o.y + BOSS_H + 40, 'Restore point! Catch it to bring a teammate back', '#d9ffb0', 22);
-  sfx.power();
-}
-
-export function remoteBossHit(m) {
-  if (G.boss) { G.boss.flash = 1; stress(G.boss, m.crit ? 0.4 : 0.25, false); }
-  G.shake = Math.max(G.shake, m.crit ? 6 : 3);
-  sfx.close();
-}
-
 function spawn() {
-  const z = G.zoneIdx, hp = Math.min(18, 8 + z * 2);
+  const z = G.zoneIdx, hp = bossHp(z, shared() ? liveSlots().length : 1);
   const zone = zoneByIdx(z);
   const B = zone.boss;
   const o = {
@@ -94,9 +54,6 @@ function spawn() {
   G.shake = Math.max(G.shake, 8);
   say('boss', { force: true });
   if (G.bossCleared < 0) addText(V.VW / 2, 520, 'Hit the orbs with your fish!', '#fff2a0', 24, true);
-  const p = G.bossPh;
-  if (p && p.z === z) enterPhase(o, p.ph, p.uac);
-  G.bossPh = null;
 }
 
 function enterPhase(o, ph, uac = 0) {
@@ -117,7 +74,7 @@ function spawnKids(o, ph, uac) {
   const X = G.camX, W = V.VW;
   const add = (k, x, y, w, h, hp, extra) => G.level.obs.push({
     type: 'popup', kid: style, x, y, w, h, hp, maxHp: hp, v: 0, mov: null, flash: 1, open: 0, ghost: true,
-    seed: (o.lvl * 131 + ph * 17 + k * 7) % 997, id: coop() ? -(KID_ID + o.lvl * 100 + ph * 10 + k) : 0, ...extra,
+    seed: (o.lvl * 131 + ph * 17 + k * 7) % 997, id: 0, ...extra,
   });
   if (style === 'uac') add(0, X + W / 2 - 170, KID_Y - 6, 340, 124, 1, { boss: o.kind });
   else if (style === 'bsod') {
@@ -180,10 +137,12 @@ function fire(sx, sy, tx, sp, extra = {}) {
 
 /** Update installed: power-ups gone, some air lost, scrollbar frozen for a moment. */
 function forcedRestart() {
-  if (G.spectate) return;
+  if (!liveSlots().length) return;
   G.fx = freshFx();
-  G.air = Math.max(0.08, G.air - 0.25);
-  G.nr = { phase: 'frozen', t: 0.6 };
+  eachSlot(() => {
+    G.air = Math.max(0.08, G.air - 0.25);
+    G.nr = { phase: 'frozen', t: 0.6 };
+  }, true);
   if (G.boss) G.boss.clean = false;
   G.shake = Math.max(G.shake, 12);
   addText(V.VW / 2, 300, 'Restarting… 247 updates installed', '#ffd0a0', 30, true);
@@ -205,7 +164,7 @@ export function bossBlackout() {
  * Knocked upward it turns green and flies at the boss; knocked downward it stays an error orb.
  */
 function smack(b) {
-  for (const f of G.fishes) {
+  for (const f of allFish()) {
     if (!f.launched) continue;
     const dx = b.x - f.x, dy = b.y - f.y, d = Math.hypot(dx, dy) || 1, reach = f.r + b.r + SMACK_SLOP;
     if (d > reach) continue;
@@ -260,7 +219,6 @@ export function blast(o, x, y, what) {
   addScore(200);
   sfx.close();
   G.shake = Math.max(G.shake, 7);
-  if (coop()) { hooks.bossHit(-2); stress(o, 0.4); return; }
   hurt(o, 2, x, y + 90, 0.4);
 }
 
@@ -293,7 +251,7 @@ export function updateBoss(dt) {
   if (k >= 1 && !o.mv && !(o.nrT > 0) && (o.orbT -= dt) <= 0) {
     o.orbT = Math.max(1.1, 2.8 - o.lvl * 0.25) * (o.panic ? 0.6 : 1);
     const sx = o.x + BOSS_W / 2 + srand(-140, 140), sy = o.y + BOSS_H;
-    const tx = G.camX + G.paddle.x + G.paddle.w / 2 + srand(-50, 50);
+    const tx = paddleX(shotAt(o)) + srand(-50, 50);
     const sp = 230 + o.lvl * 25;
     if (o.kind === 'house') { o.orbT *= 1.7; for (const da of [-90, 0, 90]) fire(sx, sy, tx + da * 2, sp); }
     else if (o.kind === 'hills') fire(sx, sy, tx, sp, { sway: srand(-1, 1) < 0 ? -170 : 170 });
@@ -306,10 +264,9 @@ export function updateBoss(dt) {
   for (const c of G.level.obs) {
     if (c.kid !== 'tile' || c.dead || k < 1 || (c.sh -= dt) > 0) continue;
     c.sh = o.ph >= 2 ? 2.6 : 3.4;
-    fire(c.x + c.w / 2, c.y + c.h, G.camX + G.paddle.x + G.paddle.w / 2 + srand(-60, 60), 210 + o.lvl * 20);
+    fire(c.x + c.w / 2, c.y + c.h, paddleX(shotAt(o)) + srand(-60, 60), 210 + o.lvl * 20);
   }
 
-  const P = G.paddle, px = G.camX + P.x;
   for (const b of G.bossOrbs) {
     b.t += dt;
     if (b.ref) { stepReflected(b, o, dt); continue; }
@@ -318,19 +275,22 @@ export function updateBoss(dt) {
     if (!b.nag && smack(b) && (b.ref || b.dead)) continue;
     if (G.wind) b.vx += G.wind * 260 * dt;
     if (b.sway) b.vx += b.sway * Math.cos(b.t * 2.4) * dt * 2;
-    if (b.home && b.y < PADDLE_Y - 140) b.vx += Math.max(-1, Math.min(1, (px + P.w / 2 - b.x) / 200)) * 160 * dt;
+    if (b.home && b.y < PADDLE_Y - 140) b.vx += Math.max(-1, Math.min(1, (nearestX(b.x) - b.x) / 200)) * 160 * dt;
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.bounce && (b.x < G.camX + b.r || b.x > G.camX + V.VW - b.r)) { b.vx = -b.vx; b.x = Math.max(G.camX + b.r, Math.min(G.camX + V.VW - b.r, b.x)); sfx.wall(); }
     const half = b.nag ? b.w / 2 : b.r;
-    if (!G.spectate && b.y + (b.nag ? b.h / 2 : b.r) >= PADDLE_Y && b.x >= px - half && b.x <= px + P.w + half) {
+    const s = b.y + (b.nag ? b.h / 2 : b.r) >= PADDLE_Y ? thumbUnder(b.x, half) : undefined;
+    if (s !== undefined) {
       if (b.fake) { b.dead = true; addText(b.x, PADDLE_Y - 50, 'Fake!', '#ffc8f4', 20); burst(b.x, PADDLE_Y, 8, ['#ffffff', '#ffb0f0'], 'spark'); continue; }
       if (b.nag) { acceptNag(b, o); continue; }
       b.dead = true;
-      if (spikes(b.x)) continue;
-      G.nr = { phase: 'frozen', t: 0.55 };
-      o.clean = false;
-      burst(b.x, PADDLE_Y, 14, ['#ffffff', '#ff8080'], 'spark');
-      sfx.zap();
+      inSlots([s], () => {
+        if (spikes(b.x)) return;
+        G.nr = { phase: 'frozen', t: 0.55 };
+        o.clean = false;
+        burst(b.x, PADDLE_Y, 14, ['#ffffff', '#ff8080'], 'spark');
+        sfx.zap();
+      });
     } else if (b.y > VH + 40 || b.t > 9) b.dead = true;
   }
   G.bossOrbs = G.bossOrbs.filter((b) => !b.dead);
@@ -344,7 +304,6 @@ export function pingBoss(x) {
   pushUpdate(o);
   addText(x, PADDLE_Y - 70, 'Ping! -1 HP', '#d9ffb0', 22);
   sfx.close();
-  if (coop()) { hooks.bossHit(-1); stress(o, 0.2); return; }
   hurt(o, 1, x, PADDLE_Y - 100, 0.2);
 }
 
@@ -354,7 +313,6 @@ function glance(o, c) {
   o.flash = 0.5;
   sfx.clink();
   addScore(25);
-  if (coop()) { hooks.bossHit(-3); stress(o, 0.12); return; }
   o.chip = (o.chip || 0) + (breed().dmg || 1);
   if (o.chip < 2) { stress(o, 0.12); addText(c.cx, c.cy + 40, 'Glancing hit', '#e6f4ff', 18); return; }
   o.chip -= 2;
@@ -371,19 +329,16 @@ export function hitBoss(o, c) {
   if (blocked(o, c.cx, c.cy + 50)) return;
   const any = o.anyKey > 0;
   const crit = any || i === o.target;
-  const team = coop();
-  if (team) { hooks.bossHit(any ? i + 10 : i); stress(o, crit ? 0.45 : 0.3); }
   o.flash = 1;
   pushUpdate(o);
-  addAir(team ? AIR_GAIN.bossHit * 2 : crit ? AIR_GAIN.bossHit * 3 : AIR_GAIN.bossHit);
-  if (crit && !team) spawnAir(c.cx, c.cy + 20);
-  const pts = addScore(team ? 150 : crit ? 300 : 100);
+  addAir(crit ? AIR_GAIN.bossHit * 3 : AIR_GAIN.bossHit);
+  if (crit) spawnAir(c.cx, c.cy + 20);
+  const pts = addScore(crit ? 300 : 100);
   addText(c.cx, c.cy + 50, crit ? `${o.B.buttons[i]}! Critical +${pts}` : `${o.B.buttons[i]} +${pts}`, crit ? '#fff2a0' : '#ffffff', crit ? 28 : 22);
   burst(c.cx, c.cy, crit ? 26 : 12, ['#ffffff', '#cfefff', '#8fd8ff'], 'shard');
   sfx.close();
   G.shake = Math.max(G.shake, crit ? 9 : 5);
   react(o, i);
-  if (team) return;
   if (crit && !any) {
     let n = i;
     while (n === i) n = (sr() * 3) | 0;
@@ -408,7 +363,11 @@ function defeat(o) {
   G.bossOrbs = [];
   G.bossCleared = G.zoneIdx;
   clearKids();
-  if (G.fishes.length) G.air = 1;
+  eachSlot(() => { if (G.fishes.length) G.air = 1; }, true);
+  if (shared()) {
+    G.spares = Math.min(9, G.spares + 1);
+    for (const s of G.slots) if (slotOf(s).spectate) revive(s);
+  }
   const pts = addScore(1500);
   for (let k = 0; k < 8; k++) burst(o.x + rand(0, o.w), o.y + rand(0, o.h), 16, ['#ffffff', '#cfefff', '#8fd8ff', '#2a7bb0'], 'shard');
   addText(V.VW / 2, 230, `Problem solved! +${pts}`, '#d9ffb0', 40, true);
@@ -434,7 +393,21 @@ const MEDLEY = ['spinner', 'nag', 'seeds', 'beam', 'decoy'];
 const MOVE_GAP = [6.5, 5, 4];
 const say2 = (txt, col = '#ffffff', size = 26) => addText(V.VW / 2, 470, txt, col, Math.min(size, 26), true);
 const center = (o) => ({ x: o.x + BOSS_W / 2, y: o.y + BOSS_H / 2 });
-const paddleX = () => G.camX + G.paddle.x + G.paddle.w / 2;
+/** Shared co-op: the boss picks on each live thumb in turn. focusOf keeps one target for a few seconds; shotAt moves on every shot. */
+const thumbs = () => { const ps = allPaddles(); return ps.length ? ps : [G.paddle]; };
+const focusOf = (o) => { const ps = thumbs(); return ps[Math.floor((o.t || 0) / 5) % ps.length]; };
+function shotAt(o) { const ps = thumbs(); o.shot = ((o.shot || 0) + 1) % 1e6; return ps[o.shot % ps.length]; }
+const paddleX = (P = focusOf(G.boss || {})) => G.camX + P.x + P.w / 2;
+function nearestX(x) {
+  let best = paddleX(thumbs()[0]);
+  for (const P of thumbs()) { const px = paddleX(P); if (Math.abs(px - x) < Math.abs(best - x)) best = px; }
+  return best;
+}
+/** The live slot whose thumb is under x (null outside shared co-op), or undefined. */
+function thumbUnder(x, half) {
+  if (!shared()) { const P = G.paddle, px = G.camX + P.x; return !G.spectate && x >= px - half && x <= px + P.w + half ? null : undefined; }
+  return liveSlots().find((s) => { const P = slotOf(s).paddle, px = G.camX + P.x; return x >= px - half && x <= px + P.w + half; });
+}
 
 function fan(o, n, spread, sp, extra = {}) {
   const sx = o.x + BOSS_W / 2, sy = o.y + BOSS_H;
@@ -500,7 +473,7 @@ const MOVE = {
   // Display Driver: glitchy, and it lies to you
   decoy: {
     start(o) {
-      const real = (sr() * 3) | 0, tx = paddleX();
+      const real = (sr() * 3) | 0, tx = paddleX(shotAt(o));
       for (let i = 0; i < 3; i++) fire(o.x + BOSS_W * (0.2 + 0.3 * i), o.y + BOSS_H, tx + (i - 1) * 140, 230 + o.lvl * 20, { home: 1, fake: i !== real });
       say2('Which one is real?', '#ffc8f4', 24);
       sfx.orb();
@@ -509,7 +482,7 @@ const MOVE = {
   },
   lowres: {
     start() {
-      if (G.spectate) return;
+      if (!liveSlots().length) return;
       G.fx.tiny = Math.max(G.fx.tiny, 5); G.fx.wide = 0;
       say2('Switching to 640×480, 16 colours', '#ffffff', 26);
       sfx.error();
@@ -523,23 +496,27 @@ const MOVE = {
       if (m.t < 0.6) return false;
       o.mt += Math.PI / (0.45 + o.lvl * 0.05);
       o.flash = 1;
-      const tx = paddleX();
+      const tx = paddleX(shotAt(o));
       fire(o.x + BOSS_W * 0.3, o.y + BOSS_H, tx - 60, 250, { home: 1 });
       fire(o.x + BOSS_W * 0.7, o.y + BOSS_H, tx + 60, 250, { home: 1 });
       return true;
     },
   },
   beam: {
-    start(o, m) { m.x = paddleX(); say2('Refreshing display…', '#e6f6ff', 24); },
+    start(o, m) { m.x = paddleX(shotAt(o)); say2('Refreshing display…', '#e6f6ff', 24); },
     step(o, m) {
-      if (m.t > 1.1 && m.t < 1.55 && !m.hit && !G.spectate && Math.abs(paddleX() - m.x) < G.paddle.w / 2 + 30) {
-        m.hit = 1;
-        if (spikes(m.x)) return false;
-        G.nr = { phase: 'frozen', t: 0.8 };
-        o.clean = false;
-        addText(m.x - G.camX, PADDLE_Y - 60, 'Screen refreshed!', '#e6f6ff', 24, true);
-        burst(m.x, PADDLE_Y, 18, ['#ffffff', '#bfe9ff'], 'spark');
-        sfx.zap();
+      if (m.t > 1.1 && m.t < 1.55 && !m.hit) {
+        const hit = shared() ? liveSlots().filter((s) => { const P = slotOf(s).paddle; return Math.abs(G.camX + P.x + P.w / 2 - m.x) < P.w / 2 + 30; })
+          : !G.spectate && Math.abs(paddleX(G.paddle) - m.x) < G.paddle.w / 2 + 30 ? [null] : [];
+        if (hit.length) m.hit = 1;
+        inSlots(hit, () => {
+          if (spikes(m.x)) return;
+          G.nr = { phase: 'frozen', t: 0.8 };
+          o.clean = false;
+          addText(m.x - G.camX, PADDLE_Y - 60, 'Screen refreshed!', '#e6f6ff', 24, true);
+          burst(m.x, PADDLE_Y, 18, ['#ffffff', '#bfe9ff'], 'spark');
+          sfx.zap();
+        });
       }
       if (m.t > 1.1 && !m.snd) { m.snd = 1; sfx.shield(); }
       return m.t > 1.6;
@@ -601,7 +578,7 @@ function react(o, i) {
   else if (o.kind === 'house' && i === 1 && o.upd !== undefined) { o.upd = Math.max(0, o.upd - 0.3); addText(V.VW / 2, 520, 'Postponed… for 10 minutes', '#d9ffb0', 22, true); }
   else if (o.kind === 'house' && i === 2) {
     addText(V.VW / 2, 520, '"Never" is not an option.', '#ffd0a0', 24, true);
-    const tx = paddleX();
+    const tx = paddleX(shotAt(o));
     for (const da of [-90, 0, 90]) fire(o.x + BOSS_W / 2, o.y + BOSS_H, tx + da * 2, 260 + o.lvl * 25);
     if (o.upd !== undefined) o.upd = Math.min(0.95, o.upd + 0.1);
   } else if (o.kind === 'hills' && ++o.hits % 2 === 0) {
@@ -614,7 +591,7 @@ function spinOrb(b, o) {
   const c = center(o), a = b.spin.a + b.t * 3.2;
   b.x = c.x + Math.cos(a) * 250; b.y = c.y + Math.sin(a) * 150;
   if (b.t < b.spin.at) return;
-  const dx = paddleX() + srand(-70, 70) - b.x, dy = PADDLE_Y - b.y, d = Math.hypot(dx, dy) || 1;
+  const dx = paddleX(shotAt(o)) + srand(-70, 70) - b.x, dy = PADDLE_Y - b.y, d = Math.hypot(dx, dy) || 1;
   const sp = 220 + o.lvl * 20;
   b.vx = dx / d * sp; b.vy = Math.max(sp * 0.35, dy / d * sp);
   b.spin = null;
@@ -622,7 +599,7 @@ function spinOrb(b, o) {
 }
 
 function nagHit(b, o) {
-  for (const f of G.fishes) {
+  for (const f of allFish()) {
     if (!f.launched || Math.abs(f.x - b.x) > b.w / 2 + f.r || Math.abs(f.y - b.y) > b.h / 2 + f.r) continue;
     b.dead = true;
     if (o.upd !== undefined) o.upd = Math.max(0, o.upd - 0.12);

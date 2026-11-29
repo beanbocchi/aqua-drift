@@ -1,8 +1,9 @@
 // The single mutable game state shared by every module.
 import { PADDLE_W, FISH } from './config.js';
 import { store } from './util.js';
+import { RESPAWN_S } from '../shared/duel.js';
 
-export const freshFx = () => ({ wide: 0, slow: 0, shield: 0, magnet: 0, pierce: 0, buddy: 0, tiny: 0, toolbar: 0, reverse: 0, flip: 0, overclock: 0 });
+export const freshFx = () => ({ wide: 0, slow: 0, net: 0, magnet: 0, pierce: 0, buddy: 0, tiny: 0, toolbar: 0, reverse: 0, flip: 0, overclock: 0 });
 export const freshInput = () => ({ dir: 0, drag: 0, px: 0, py: 0, moved: 0, launch: 0, dec: 0, acc: 0, ab: 0 });
 
 export const freshWorld = () => ({
@@ -12,6 +13,7 @@ export const freshWorld = () => ({
   abT: 0,                     // ability cooldown left
   abOn: 0,                    // ability time left
   dashF: 0,                   // Swordfish dash: glass it can still break
+  strikeW: 0,                 // Barracuda: chain window left after a Strike lands
   duelHold: 0,                // online countdown before the auto-launch
   spectate: false,            // online: crashed, watching / waiting for a restore
   storm: 1,
@@ -62,6 +64,9 @@ export const freshWorld = () => ({
   angel: -1,                  // Cherub: zone where the guardian angel was used
   runButterflies: 0,
   runOrbs: 0,
+  slots: [],                  // shared co-op: one entry per player; empty in every other mode
+  spares: 0,                  // shared co-op: team respawns left
+  restoreT: 0,                // shared co-op: seconds until the boss drops a restore point
 });
 
 export const SIM_KEYS = Object.keys(freshWorld());
@@ -81,6 +86,9 @@ export const G = {
   recordBeat: false,
   checkpoint: null,
   restores: 0,
+  slot: null,                 // shared co-op: the slot whose state is in G right now
+  me: -1,                     // shared co-op: this client's slot index
+  wctx: false,                // shared co-op: running team-wide code, not one player's
   particles: [],
   texts: [],
   ambientBubbles: [],
@@ -93,7 +101,68 @@ export const G = {
 };
 
 export const primary = () => G.fishes[0] || null;
-export const breed = () => FISH[G.breed] || FISH.electra;
+const TEAM = { r: FISH.electra.r, speed: 1, drain: 1, air: 1, score: 1, caps: 1, luck: 0 };
+export const breed = () => (G.wctx ? TEAM : FISH[G.breed] || FISH.electra);
+
+// ---------- Shared co-op: every player's own state lives in a slot and is swapped into G while that player's code runs ----------
+export const PLAYER_KEYS = ['breed', 'abT', 'abOn', 'dashF', 'strikeW', 'in', 'paddle', 'fishes', 'air', 'airDropT', 'airWarn', 'spikeT', 'angel', 'spectate', 'platformLocked', 'aim', 'duelHold', 'nr'];
+export const shared = () => G.slots.length > 0;
+
+export function leaveSlot() {
+  const s = G.slot;
+  if (s) for (const k of PLAYER_KEYS) s[k] = G[k];
+}
+
+export function enterSlot(s) {
+  if (G.slot === s) return;
+  leaveSlot();
+  G.slot = s;
+  if (s) for (const k of PLAYER_KEYS) G[k] = s[k];
+}
+
+/** Run fn once per slot (or once, as is, outside shared co-op). `live`: skip slots that are down. */
+export function eachSlot(fn, live = false) {
+  if (!shared()) { if (!live || !G.spectate) fn(null, 0); return; }
+  const back = G.slot, w = G.wctx;
+  G.wctx = false;
+  G.slots.forEach((s, i) => { enterSlot(s); if (!live || !G.spectate) fn(s, i); });
+  enterSlot(back);
+  G.wctx = w;
+}
+
+/** Run fn inside each of these slots (null = the one player outside shared co-op). */
+export function inSlots(list, fn) {
+  if (!shared()) { for (const s of list) fn(s); return; }
+  const back = G.slot, w = G.wctx;
+  G.wctx = false;
+  for (const s of list) { enterSlot(s); fn(s); }
+  enterSlot(back);
+  G.wctx = w;
+}
+
+/** A slot's live values: the entered one lives in G. */
+export const slotOf = (s) => (s === G.slot ? G : s);
+export const liveSlots = () => (shared() ? G.slots.filter((s) => !slotOf(s).spectate) : G.spectate ? [] : [null]);
+export const allPaddles = () => (shared() ? liveSlots().map((s) => slotOf(s).paddle) : [G.paddle]);
+export const allFish = () => (shared() ? G.slots.flatMap((s) => slotOf(s).fishes) : G.fishes);
+/** This client's own player (always true outside shared co-op). */
+export const isMe = () => !shared() || (!G.wctx && G.slots[G.me] === G.slot);
+
+/** The current player is out. Shared co-op keeps the world going: a team respawn if one is left, and only a full wipe ends the run. */
+export function lose(reason = 'crash') {
+  if (!shared()) { hooks.crash(reason); return; }
+  const s = G.slot;
+  if (!s || G.spectate) return;
+  const f = G.fishes[0];
+  G.spectate = true;
+  G.fishes = [];
+  G.nr = { phase: '', t: 0 };
+  G.abOn = 0;
+  s.why = reason;
+  if (reason !== 'afk' && reason !== 'gone' && G.spares > 0) { G.spares--; s.respawnT = RESPAWN_S; } else s.respawnT = 0;
+  hooks.slotDown(s, reason, f);
+  if (G.slots.every((q) => slotOf(q).spectate && !(q.respawnT > 0))) hooks.crash('wipe');
+}
 
 /** World randomness: seeded per run so the server and every client agree. */
 export const sr = () => G.rng();
@@ -107,4 +176,4 @@ export function sweighted(pool) {
 }
 
 /** Late-bound callbacks so game logic never imports the flow/UI layer. */
-export const hooks = { crash() {}, bossHit() {}, brick() {}, netUi() {}, watchCam: () => null, watchNext: () => null, seaSwim() {}, seaDied() {}, netPause() {}, uac() {}, restorePt() {}, aid() {}, airFly() {}, zone() {}, playSea: null };
+export const hooks = { crash() {}, bossHit() {}, brick() {}, netUi() {}, watchCam: () => null, watchNext: () => null, seaSwim() {}, seaDied() {}, netPause() {}, uac() {}, restorePt() {}, slotDown() {}, airFly() {}, zone() {}, playSea: null };

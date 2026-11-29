@@ -54,9 +54,8 @@ function play(kind, seed) {
         if (near >= 3) inp.ab = 1;
       }
       if (s.abT <= 0 && s.air > 0.3 + B.cost && ['wish', 'crunch', 'twin'].includes(B.ab)) inp.ab = 1;
-      if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'strike' && f.vy < 0) {
-        if (s.level.obs.some((o) => !o.dead && (o.type === 'brick' || o.type === 'popup') && Math.hypot(o.x + o.w / 2 - f.x, o.y + o.h / 2 - f.y) < 500)) inp.ab = 1;
-      }
+      // Strike fires only on the marked target (the sim checks strikeTarget), so press whenever it is ready.
+      if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'strike') inp.ab = 1;
       if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'zap' && f.vy < 0) {
         const sp = Math.hypot(f.vx, f.vy), dx = f.vx / sp, dy = f.vy / sp;
         const inLine = s.level.obs.filter((o) => {
@@ -66,10 +65,12 @@ function play(kind, seed) {
         }).length;
         if (inLine >= 3) inp.ab = 1;
       }
-      if (inp.ab) uses++;
+      if (inp.ab && B.ab !== 'strike') uses++;
     }
     inp.px = Math.round(want);
+    const ready = s.abT <= 0;
     stepWorld(w, [{ ...inp }]);
+    if (inp.ab && B.ab === 'strike' && ready && s.abT > 0) uses++;
   }
   return { kind, seed, t: s.tick / 60, m: s.runDistance / 10, score: s.score, why: w.dead || 'alive', zone: s.zoneIdx, uses };
 }
