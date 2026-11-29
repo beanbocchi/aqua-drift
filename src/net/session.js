@@ -49,15 +49,15 @@ let myT0 = 0;
 let lastPhase = '', goT = 0, rosterT = 0, wasAlive = true, koBy = '', watchId = null, introT = 0;
 const ghostMap = new Map();
 
+/** The game server serves this page too (directly or behind a proxy), so talk to wherever the page came from. */
 export function serverUrl() {
   const q = new URLSearchParams(location.search).get('server');
   if (q) return q;
   const { protocol, hostname, port } = location;
   if (protocol === 'file:') return `http://localhost:${DEFAULT_PORT}`;
-  if (port === String(DEFAULT_PORT)) return location.origin;
-  if (hostname === 'localhost' || hostname === '127.0.0.1') return `${protocol}//${hostname}:${DEFAULT_PORT}`;
-  if (protocol === 'https:' && PUBLIC_SERVER.startsWith('http:')) return null;
-  return PUBLIC_SERVER;
+  if ((hostname === 'localhost' || hostname === '127.0.0.1') && port !== String(DEFAULT_PORT)) return `${protocol}//${hostname}:${DEFAULT_PORT}`;
+  if (hostname.endsWith('.github.io')) return PUBLIC_SERVER;
+  return location.origin;
 }
 
 const fishUrl = `url('${new URL('assets/fish.png', document.baseURI).href}')`;
@@ -139,10 +139,6 @@ export function openMessenger(code = '') {
   renderDps();
   showCounts();
   showOverlay('msn');
-  if (!serverUrl()) {
-    $('msnStatus').innerHTML = `Multiplayer runs on the Aqua Messenger server: <a href="${PUBLIC_SERVER}/" target="_blank" rel="noopener">open it here</a>.`;
-    return;
-  }
   status('');
   if (code) connect('join', code);
   else if (!profile.name) $('msnName').focus();

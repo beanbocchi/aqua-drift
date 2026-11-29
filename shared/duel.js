@@ -1,5 +1,5 @@
 export const DEFAULT_PORT = 6767;
-export const PUBLIC_SERVER = 'http://khoakomlem-internal.ddns.net:6767';
+export const PUBLIC_SERVER = 'https://aquadrift.hopto.org';
 export const MAX_CHARGES = 5;
 export const START_CHARGES = 1;
 export const CHARGE_EVERY = 400;
