@@ -119,6 +119,10 @@ export const ACHIEVEMENTS = [
   { id: 'orbit', name: 'Glossy Orbit', desc: 'Reach the last zone' },
   { id: 'solution', name: 'Checked Online', desc: 'Look for a solution online' },
   { id: 'crash10', name: 'Turn It Off and On Again', desc: 'Crash 10 times' },
+  { id: 'basic', name: 'Back to Aero', desc: 'Survive the Basic color scheme' },
+  { id: 'pnp', name: 'Plug and Play', desc: 'Connect a game controller' },
+  { id: 'rated', name: 'Experience Index', desc: 'Rate your computer from the Computer icon' },
+  { id: 'snap', name: 'Aero Snap', desc: 'Snap a window to the top of the screen' },
 ];
 
 // The narrator buddy speaks in the "beautiful frutiger aero household" meme voice.

@@ -2,6 +2,7 @@
 import { G } from './state.js';
 import { sfx } from './audio.js';
 import { toast } from './toast.js';
+import { unlock } from './achievements.js';
 
 const held = new Set();
 let pad = null;
@@ -72,6 +73,7 @@ export function bindGamepad() {
     if (pad) return;
     adopt(e.gamepad);
     sfx.usbIn();
+    unlock('pnp');
     toast('Device connected', `${padName(e.gamepad)} is ready to swim. A launches, B goes back.`, 'info', 5, '🎮');
   });
   window.addEventListener('gamepaddisconnected', (e) => {

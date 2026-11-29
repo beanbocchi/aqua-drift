@@ -284,7 +284,7 @@ function bindWindowDrag() {
     sfx.gust();
   };
   const end = (e) => {
-    if (d && e.type === 'pointerup' && e.clientY <= 6) maximize(d.win, true);
+    if (d && e.type === 'pointerup' && e.clientY <= 6) { maximize(d.win, true); unlock('snap'); }
     document.body.classList.remove('snaphint');
     d = null;
   };

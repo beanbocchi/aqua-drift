@@ -1,6 +1,7 @@
 // The desktop Computer icon: a Windows 7 style System window with an "Aqua Experience Index".
 import { store } from './util.js';
 import { sfx } from './audio.js';
+import { unlock } from './achievements.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'aquaDrift.wei';
@@ -82,6 +83,7 @@ function assess() {
     store.set(KEY, { base: Math.min(...subs.map((s) => s[2])), subs, hz, at: Date.now() });
     sfx.ding();
     render();
+    unlock('rated');
   };
   requestAnimationFrame(step);
 }
