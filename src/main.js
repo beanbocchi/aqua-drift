@@ -112,7 +112,7 @@ bindDesktop(handlers);
 setSoundButtons(isMuted());
 refreshMenu();
 
-const ready = Promise.all([loadAssets().then(() => { if (rendererReady) resizeRenderer(); }), musicReady(), initRenderer(canvas).then(() => { rendererReady = true; }, (err) => {
+const ready = Promise.all([loadAssets().then(() => { if (rendererReady) resizeRenderer(true); }), musicReady(), initRenderer(canvas).then(() => { rendererReady = true; }, (err) => {
   document.getElementById('bootLine').textContent = 'Could not start WebGL: ' + err.message;
   throw err;
 })]);
@@ -256,5 +256,5 @@ requestAnimationFrame((n) => { last = n; frame(n); });
 
 // Test hook (only with ?debug in the URL).
 if (/[?&]debug\b/.test(location.search)) {
-  window.__aqua = { G, V, app, layers, room: debugRoom, trigger: triggerEvent, power: (k) => applyPower(k, G.camX + V.VW / 2, 300), web2, toast, glassBurst };
+  window.__aqua = { G, V, app, layers, room: debugRoom, menu: toMenu, trigger: triggerEvent, power: (k) => applyPower(k, G.camX + V.VW / 2, 300), web2, toast, glassBurst };
 }

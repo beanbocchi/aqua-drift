@@ -34,6 +34,9 @@ export function resizeStage() {
   layoutLayers();
 }
 
+/** Same canvas and scale, only the visible width moved (menu and play differ): place the layers again. */
+export const relayoutStage = () => layoutLayers();
+
 const clip = new Graphics();
 const bezel = new Graphics();
 function layoutLayers() {

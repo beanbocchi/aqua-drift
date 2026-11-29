@@ -341,19 +341,33 @@ function sceneOf(key) {
 }
 const scene = (i, inGame) => sceneOf(inGame ? zoneByIdx(i).key : MENU[mod(i, MENU.length)]);
 
-/** Build and upload the zone scenes while the menu is up, so zone changes never stall a run. */
-let warmAt = 0, warmRT = null;
+/** While the menu is up, one piece at a time: build and upload every zone scene (the run's first zone is shuffled),
+ * then compile the in-run blur, so neither Play nor a zone change stalls a frame. Wall clock: G.t stands still in the menu. */
+let warmAt = 0, warmRT = null, warmedBlur = false;
 function warmNext(inGame) {
-  if (inGame || G.t < warmAt) return;
-  const key = ZONES.find((z) => !scenes.has(z.key))?.key;
-  if (!key) return;
-  warmAt = G.t + 0.35;
-  const s = sceneOf(key);
-  s.update(0, G.t);
+  const now = performance.now();
+  if (inGame || now < warmAt) return;
+  warmAt = now + 350;
   warmRT ??= RenderTexture.create({ width: 8, height: 8 });
-  s.root.visible = true;
-  app.renderer.render({ container: s.root, target: warmRT });
-  s.root.visible = false;
+  const key = ZONES.find((z) => !scenes.has(z.key))?.key;
+  if (key) {
+    const s = sceneOf(key);
+    s.update(0, G.t);
+    s.root.visible = true;
+    app.renderer.render({ container: s.root, target: warmRT });
+    s.root.visible = false;
+    return;
+  }
+  if (warmedBlur) return;
+  warmedBlur = true;
+  const c = new Container(), dot = new Sprite(Texture.WHITE);
+  dot.setSize(8, 8);
+  c.addChild(dot);
+  blur.strength = 4;
+  c.filters = [blur, grade];
+  app.renderer.render({ container: c, target: warmRT });
+  c.filters = null;
+  c.destroy({ children: true });
 }
 
 export const MENU_SCENES = MENU;
