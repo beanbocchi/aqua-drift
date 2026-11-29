@@ -337,10 +337,26 @@ export function pingBoss(x) {
   hurt(o, 1, x, PADDLE_Y - 100, 0.2);
 }
 
+/** A hit anywhere but the button row: two glancing hits take one HP. */
+function glance(o, c) {
+  if (blocked(o, c.cx, c.cy + 40)) return;
+  o.flash = 0.5;
+  sfx.clink();
+  addScore(25);
+  if (coop()) { hooks.bossHit(-3); stress(o, 0.12); return; }
+  o.chip = (o.chip || 0) + (breed().dmg || 1);
+  if (o.chip < 2) { stress(o, 0.12); addText(c.cx, c.cy + 40, 'Glancing hit', '#e6f4ff', 18); return; }
+  o.chip -= 2;
+  addText(c.cx, c.cy + 40, 'Glancing hit -1 HP', '#e6f4ff', 20);
+  hurt(o, 1, c.cx, c.cy + 80, 0.12);
+}
+
+const nearestBtn = (o, x) => [0, 1, 2].reduce((a, k) => (Math.abs(x - (o.x + btnX(k) + BTN_W / 2)) < Math.abs(x - (o.x + btnX(a) + BTN_W / 2)) ? k : a), 0);
+
 export function hitBoss(o, c) {
   if (o.t < ENTER) return;
-  const i = [0, 1, 2].find((k) => c.cx >= o.x + btnX(k) - 8 && c.cx <= o.x + btnX(k) + BTN_W + 8);
-  if (c.cy < c.oy + o.h - 2 || i === undefined) { sfx.ding(); return; }
+  if (c.cy < c.oy + o.h - 2) { glance(o, c); return; }
+  const i = nearestBtn(o, c.cx);
   if (blocked(o, c.cx, c.cy + 50)) return;
   const any = o.anyKey > 0;
   const crit = any || i === o.target;

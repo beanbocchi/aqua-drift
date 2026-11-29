@@ -107,10 +107,11 @@ export function pillarEnd(g, w, cap) {
   g.strokeStyle = 'rgba(0,90,140,0.35)'; g.lineWidth = 1; g.stroke();
 }
 
-export function pillarCrack(g, seed, dmg, left, w) {
+/** left/top: the pillar's corner relative to the impact, so the web stays inside the glass. */
+export function pillarCrack(g, seed, dmg, left, w, top, h) {
   const web = crackWeb(seed, dmg);
   g.save();
-  g.beginPath(); g.rect(left, -web.radius - 4, w, web.radius * 2 + 8); g.clip();
+  rrect(g, left, top, w, h, 16); g.clip();
   g.fillStyle = radial(g, 0, 0, 0, 0, 0, web.radius * 0.45, [[0, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0)']]);
   circle(g, 0, 0, web.radius * 0.45); g.fill();
   g.lineCap = 'round'; g.lineJoin = 'round';

@@ -103,7 +103,7 @@ const pillars = new Binder(obstacles, (o) => {
     for (const s of p.cracks.removeChildren()) { s.texture.destroy(true); s.destroy(); }
     const R = art.crackRadius(dmg);
     for (const k of o.cracks || []) {
-      const s = new Sprite(bakeTexture(o.w, R * 2, (g) => art.pillarCrack(g, k.seed, dmg, -k.x, o.w), { ox: k.x, oy: R }));
+      const s = new Sprite(bakeTexture(o.w, R * 2, (g) => art.pillarCrack(g, k.seed, dmg, -k.x, o.w, -k.y, o.h), { ox: k.x, oy: R }));
       s.y = k.y - R;
       p.cracks.addChild(s);
     }

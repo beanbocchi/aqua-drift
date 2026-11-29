@@ -112,10 +112,12 @@ export class CoopRoom extends BaseRoom {
     const s = this.state, b = s.boss;
     const p = s.players.get(id);
     if (s.phase !== 'play' || !b.active || !p || z !== b.zone) return;
-    const ping = i === -1, parry = i === -2;
+    const ping = i === -1, parry = i === -2, glance = i === -3;
     const any = i >= 10, btn = any ? i - 10 : i;
-    const crit = !ping && !parry && (any || btn === p.bt);
-    b.hp = Math.max(0, b.hp - (parry ? 2 : (crit ? 3 : 1) * (!ping && p.breed === 'sword' ? 2 : 1)));
+    const crit = !ping && !parry && !glance && (any || btn === p.bt);
+    let dmg = parry ? 2 : (crit ? 3 : 1) * (!ping && p.breed === 'sword' ? 2 : 1);
+    if (glance) { this.chip = (this.chip || 0) + (p.breed === 'sword' ? 2 : 1); dmg = Math.floor(this.chip / 2); this.chip %= 2; }
+    b.hp = Math.max(0, b.hp - dmg);
     if (crit && !any) p.bt = pick3(btn);
     this.broadcast('bossHit', { by: p.name, crit, i }, { except: this.clientOf(id) });
     if (b.hp === 0) this.bossDown(p.name);
@@ -126,6 +128,7 @@ export class CoopRoom extends BaseRoom {
     const s = this.state, z = s.boss.zone;
     s.boss.active = false;
     this.uacOpen = false;
+    this.chip = 0;
     s.cleared = z;
     this.checkpoint = z + 1;
     s.restores = Math.min(9, s.restores + 1);
