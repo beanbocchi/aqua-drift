@@ -63,7 +63,9 @@ export async function startGame() {
   G.breed = myBreed();
   if (hooks.playSea) {
     diving = true;
+    document.body.classList.add('busy');
     const ok = await hooks.playSea().catch(() => false);
+    document.body.classList.remove('busy');
     diving = false;
     if (ok || G.state !== 'menu') return;
     toast('Working offline', 'The open sea is out of reach, so you are swimming alone.', 'bad', 4);

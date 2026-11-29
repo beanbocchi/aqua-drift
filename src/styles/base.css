@@ -29,6 +29,7 @@ canvas {
 }
 
 .hidden { display: none !important; }
+body.busy, body.busy * { cursor: progress !important; }
 
 .glass {
   position: relative;
