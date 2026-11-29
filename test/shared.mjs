@@ -1,6 +1,6 @@
 // Shared co-op determinism: one server team world and two rollback clients with different lag, bots on every thumb.
 // Every server summary must match the client's confirmed world at that tick. node build.mjs first.
-// node test/shared.mjs [seconds] [seed]
+// node test/shared.mjs [seconds] [seed]   env BA/BB: breeds, AB_EVERY: ticks between ability presses
 import { build } from 'esbuild';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -9,6 +9,7 @@ import { packBatch, idleInput } from '../shared/netcode.js';
 import { PADDLE_Y } from '../src/config.js';
 import { SIM_W as W } from '../shared/run.js';
 
+const ABE = Number(process.env.AB_EVERY || 290);
 const SECS = Number(process.argv[2] || 120), SEED = Number(process.argv[3] || 4242), WAIT = 30, SNAP = 30;
 const out = resolve(process.env.CLAUDE_JOB_DIR ? process.env.CLAUDE_JOB_DIR + '/tmp' : '/tmp', 'shared-client.mjs');
 const STUB = /\/(audio|narrator|toast|achievements|effects|view)\.js$/;
@@ -16,14 +17,14 @@ await build({
   stdin: {
     contents: `export { G, freshWorld } from './src/state.js';
 export { resetRun, initSlots } from './src/game.js';
-export { rbStart, rbFrames, rbStep, rbCheck, rbEvent, rb } from './src/net/rollback.js';`,
+export { rbStart, rbFrames, rbSettle, rbStep, rbCheck, rbEvent, rb } from './src/net/rollback.js';`,
     resolveDir: resolve('.'),
   },
   bundle: true, platform: 'node', format: 'esm', outfile: out, define: { localStorage: 'undefined' }, logLevel: 'error',
   plugins: [{ name: 'headless', setup(b) { b.onResolve({ filter: STUB }, (a) => (a.importer.includes('/sim/stubs/') ? null : { path: resolve('src/sim/stubs', a.path.match(STUB)[1] + '.js') })); } }],
 });
 
-const players = [{ id: 'a', name: 'Ann', breed: 'puffer' }, { id: 'b', name: 'Bo', breed: 'cherub' }];
+const players = [{ id: 'a', name: 'Ann', breed: process.env.BA || 'puffer' }, { id: 'b', name: 'Bo', breed: process.env.BB || 'cherub' }];
 const ms = 1500;
 const server = createSharedWorld(SEED, 0, ms, players, 0);
 
@@ -51,7 +52,7 @@ function bot(c, t) {
     for (let i = 0; i < 6; i++) x = x < f.r ? 2 * f.r - x : x > W - f.r ? 2 * (W - f.r) - x : x;
     c.want = x + Math.sin(t * 0.05 + c.me) * 30;
   }
-  return { dir: 0, drag: 1, px: Math.round(c.want), py: 300, moved: t % 7 === 0 ? 1 : 0, launch: t % 40 === 0 ? 1 : 0, dec: 0, acc: 0, ab: t % 290 === 100 + c.me * 50 ? 1 : 0 };
+  return { dir: 0, drag: 1, px: Math.round(c.want), py: 300, moved: t % 7 === 0 ? 1 : 0, launch: t % 40 === 0 ? 1 : 0, dec: 0, acc: 0, ab: t % ABE === (100 + c.me * 50) % ABE ? 1 : 0 };
 }
 
 const buf = players.map(() => new Map()), lastIn = players.map(() => null);
@@ -61,6 +62,7 @@ for (let T = 0; T < ticks + 40; T++) {
   for (const c of cs) {
     for (const [at, f] of c.inbox) if (at <= T) f();
     c.inbox = c.inbox.filter(([at]) => at > T);
+    if (!c.m.rbSettle()) { fails++; if (fails < 4) console.log('desync', c.me, 'at', c.m.G.tick); }
     const lt = T - c.up;
     if (lt >= 0 && lt < ticks && c.G.tick === lt) {
       const i = bot(c, lt);
@@ -88,6 +90,7 @@ for (let T = 0; T < ticks + 40; T++) {
   }
 }
 
+for (const c of cs) { for (const [, f] of c.inbox) f(); if (!c.m.rbSettle()) fails++; }
 const info = sharedInfo(server);
 console.log(`ticks ${server.s.tick}  dist ${Math.round(info.dist / 10)} m  score ${info.score}  spares ${info.spares}  dead ${server.dead || '-'}`);
 console.log('slots', info.slots.map((s) => `${s.id}:${s.alive ? 'alive' : 'down'} air ${Math.round(s.air * 100)} score ${s.score}`).join('  '));

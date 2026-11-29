@@ -19,7 +19,7 @@ await build({
   stdin: {
     contents: `export { G, freshWorld } from './src/state.js';
 export { resetRun, initSlots } from './src/game.js';
-export { rbStart, rbFrames, rbStep, rbCheck, rbEvent, rbReset, rb } from './src/net/rollback.js';`,
+export { rbStart, rbFrames, rbSettle, rbStep, rbCheck, rbEvent, rbReset, rb } from './src/net/rollback.js';`,
     resolveDir: root,
   },
   bundle: true, platform: 'node', format: 'esm', outfile: out, define: { localStorage: 'undefined' }, logLevel: 'error',
@@ -47,6 +47,7 @@ async function player(room, tag) {
   for (const k of ['snap', 'world', 'ev', 'nudged', 'moveTo', 'vin', 'ko', 'emote']) room.onMessage(k, () => {});
   p.timer = setInterval(() => {
     if (!p.run || !m.rb.on) return;
+    if (!m.rbSettle()) { p.bad++; room.send('resync', {}); }
     const now = Math.floor((performance.now() - p.t0) / TICK_MS), list = [], n0 = m.G.tick;
     while (m.G.tick < now) {
       const s = m.G.slots[m.G.me], px = s.fishes[0] ? s.fishes[0].x - m.G.camX : SIM_W / 2;

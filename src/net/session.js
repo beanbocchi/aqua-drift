@@ -11,7 +11,7 @@ import { V } from '../view.js';
 import { startNetRun, stopNetRun, toMenu, myBreed } from '../flow.js';
 import { applyGone } from '../scoring.js';
 import { simStep, initSlots, setInputs } from '../game.js';
-import { rb, rbStart, rbStop, rbInputs, rbFrames, rbEvent, rbCheck, rbReset } from './rollback.js';
+import { rb, rbStart, rbStop, rbInputs, rbFrames, rbEvent, rbCheck, rbReset, rbSettle } from './rollback.js';
 import { queueEvent, applyNetEvent, summary, restoreWorld } from '../netsim.js';
 import { showOverlay } from '../ui.js';
 import { addText, nudgeScreen } from '../effects.js';
@@ -212,7 +212,7 @@ function bindRoom() {
     addText(V.VW / 2, 200, `${m.from} nudged you!`, '#fff2a0', 24, true);
   });
   room.onMessage('snap', onSnap);
-  room.onMessage('fin', (m) => { if (m && rbFrames(m.t, m.f)) G.net.fixes = rb.fixes; });
+  room.onMessage('fin', (m) => { if (m) rbFrames(m.t, m.f); });
   room.onMessage('tev', rbEvent);
   room.onMessage('tsnap', (sum) => { if (!rbCheck(sum)) askResync(0); });
   room.onMessage('tworld', teamWorld);
@@ -506,6 +506,8 @@ function teamWorld({ s, t0, view: watch }) {
 
 export function netBeforeTick() {
   if (rb.on) {
+    if (!rbSettle()) askResync(0);
+    G.net.fixes = rb.fixes;
     if (G.me >= 0 && netOn && room && G.state === 'play') {
       if (!pending.length) pendingN = G.tick;
       pending.push(G.in);
@@ -606,7 +608,7 @@ function restore(json) {
 
 function startWorlds() {
   netOn = true;
-  netT0 = performance.now(); pausedMs = 0;
+  netT0 = clockNow(); pausedMs = 0;
   pending = [];
   sentKey = '';
   dirty = false;
@@ -1047,7 +1049,7 @@ function beginRun({ ms = 0, seed, zone = 0, mode, map = 0, tie = 0, bo = 0, late
   myT0 = t0 | 0;
   watchId = null;
   stopWorlds();
-  netT0 = performance.now(); pausedMs = 0;
+  netT0 = clockNow(); pausedMs = 0;
   if (mode !== 'sea') {
     sentCursor = '';
     clearTrolls();
@@ -1268,13 +1270,21 @@ function autoWatch(dt) {
 }
 
 let pingMs = 0, pingAt = 0;
+const rtts = [];
 function pollPing() {
   const now = performance.now();
-  if (!room || now - pingAt < 2000) return;
+  if (!room || now - pingAt < (rtts.length < 4 ? 400 : 2000)) return;
   pingAt = now;
   const r = room;
-  r.ping((ms) => { if (room === r && ms >= 0) pingMs = pingMs ? Math.round(pingMs * 0.6 + ms * 0.4) : ms; });
+  r.ping((ms) => {
+    if (room !== r || !(ms >= 0)) return;
+    pingMs = pingMs ? Math.round(pingMs * 0.6 + ms * 0.4) : ms;
+    rtts.push(ms);
+    if (rtts.length > 8) rtts.shift();
+  });
 }
+/** Now, moved back by the trip the server's messages take to reach us (half the best recent round trip), so tick clocks match the server's. */
+const clockNow = () => performance.now() - Math.min(200, rtts.length ? Math.min(...rtts) / 2 : 0);
 
 function pingTag() {
   const lvl = !pingMs ? 0 : pingMs < 80 ? 3 : pingMs < 160 ? 2 : 1;
@@ -1285,6 +1295,7 @@ function pingTag() {
 }
 
 export function updateSession(dt) {
+  pollPing();
   if (!online()) {
     if (markEls.size) updateEdgeMarks();
     if (!hud.classList.contains('hidden')) { hud.classList.add('hidden'); document.body.classList.remove('online'); }
@@ -1295,7 +1306,6 @@ export function updateSession(dt) {
   updateEdgeMarks();
   syncWindows();
   syncFile();
-  pollPing();
   autoWatch(dt);
   updateHudDom(dt);
 }

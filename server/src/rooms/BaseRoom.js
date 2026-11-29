@@ -1,4 +1,5 @@
 import { Room } from '@colyseus/core';
+import { bump } from '../stats.js';
 import { RunState, Player, Boss } from '../state.js';
 import {
   RECONNECT_S, NAME_MAX, CHAT_MAX, AVATARS, AFK_MS, MODES, TARGETS, KO_WINDOW, EMOTES, NUDGE_EMOTE, EMOTE_MS, NUDGE_MS,
@@ -191,10 +192,12 @@ export class BaseRoom extends Room {
         const i = b.get(t);
         b.delete(t);
         if (i) sw.last[k] = i;
+        else if (this.waitsFor(k)) bump('teamForced');
         return i || idleInput(sw.last[k]);
       }));
     }
     if (!frames.length) return;
+    bump('teamTicks', frames.length);
     stepShared(w, frames);
     for (const b of sw.buf) for (const t of b.keys()) if (t < w.s.tick) b.delete(t);
     this.broadcast('fin', { t: t0, f: sw.ids.map((id, k) => packBatch(frames.map((fr) => fr[k]))) });
@@ -273,12 +276,14 @@ export class BaseRoom extends Room {
     }
     const behind = catchUp ? this.expected(e) - LAG : -Infinity;
     while (t < behind) {
+      if (!e.buf.has(t)) bump('worldForced');
       if (e.buf.has(t)) e.last = e.buf.get(t);
       batch.push(e.buf.has(t) ? e.last : idleInput(e.last));
       e.buf.delete(t);
       t++;
     }
     if (!batch.length) return;
+    bump('worldTicks', batch.length);
     stepWorld(w, batch);
     for (const k of e.buf.keys()) if (k < t) e.buf.delete(k);
     const vs = this.viewers(id);
@@ -323,6 +328,7 @@ export class BaseRoom extends Room {
   }
 
   resync(client, m) {
+    bump('resync');
     const e = this.extra.get(client.sessionId);
     if (!e || !this.running()) return;
     const now = Date.now();

@@ -36,7 +36,7 @@ export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0, map 
   G.later = [];
   G.evq = [];
   G.fileT = 0;
-  G.abT = 0; G.abOn = 0; G.dashF = 0; G.strikeW = 0;
+  G.abT = 0; G.abOn = 0; G.dashF = 0; G.strikeW = 0; G.strikeN = 0; G.strikeX = 0; G.strikeY = 0; G.abBuf = 0;
   G.storm = 1;
   G.zoneOrder = shuffleZones(seed, map);
   G.mod = modFor(seed);
@@ -234,7 +234,7 @@ export function initSlots(list, hold = 0) {
   const n = list.length, w = PADDLE_W * (THUMB_K[n] || 0.68);
   G.slot = null;
   G.slots = list.map((p, i) => ({
-    id: p.id, name: p.name, breed: p.breed, score: 0, abT: 0, abOn: 0, dashF: 0, strikeW: 0, in: freshInput(),
+    id: p.id, name: p.name, breed: p.breed, score: 0, abT: 0, abOn: 0, dashF: 0, strikeW: 0, strikeN: 0, strikeX: 0, strikeY: 0, abBuf: 0, in: freshInput(),
     paddle: { x: ARROW_W + (V.VW - 2 * ARROW_W) * (i + 0.5) / n - w / 2, w, glow: 0, v: 0 },
     fishes: [], air: 1, airDropT: 8 + i * 1.5, airWarn: 0, spikeT: 0, angel: -1, spectate: false,
     platformLocked: true, aim: -1.25, duelHold: hold, nr: { phase: '', t: 0 }, respawnT: 0, gone: false,
@@ -452,6 +452,7 @@ function swimFishes(dt, wdt, base, water) {
       if (G.flood.h > 30 && f.launched) { splash(f.x, water); sfx.splash(); }
     }
     normalizeSpeed(f);
+    if (f.hold > 0) { f.hold--; continue; }
     const steps = Math.ceil((f.speed * wdt) / 7);
     for (let i = 0; i < steps; i++) stepFish(f, wdt / steps);
     if (Math.abs(f.vx) > 20) f.face = f.vx > 0 ? 1 : -1;

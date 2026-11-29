@@ -1,5 +1,5 @@
 import * as web2 from './web2.js';
-import { G, hooks } from './state.js';
+import { G, hooks, shared, slotOf } from './state.js';
 import { V, canvas, resizeView, reportFrame, onViewChange } from './view.js';
 import { loadAssets } from './assets.js';
 import { initAudio, updateAudio, isMuted, useOwnMusic, musicReady } from './audio.js';
@@ -141,12 +141,15 @@ const musicTrack = () => (!G.level || G.state === 'menu' || G.state === 'boot' ?
 // ---------- Loop ----------
 let last = performance.now(), acc = 0;
 const prev = { cam: 0, px: 0, fx: 0, fy: 0, f: null };
+const matePrev = new Map();
 
 function tick() {
   G.in = sampleInput();
   netBeforeTick();
   const f = G.fishes[0];
   Object.assign(prev, { cam: G.camX, px: G.paddle.x, f, fx: f ? f.x : 0, fy: f ? f.y : 0 });
+  matePrev.clear();
+  if (shared()) for (const s of G.slots) { const L = slotOf(s); matePrev.set(L.paddle, [L.paddle.x, 0]); for (const g of L.fishes) matePrev.set(g, [g.x, g.y]); }
   update(SIM_DT);
   netAfterTick();
 }
@@ -156,10 +159,22 @@ function drawSmooth(a, dt) {
   const f = G.fishes[0];
   const real = { cam: G.camX, px: G.paddle.x, fx: f ? f.x : 0, fy: f ? f.y : 0 };
   const near = f && f === prev.f && Math.abs(f.x - prev.fx) < 60 && Math.abs(f.y - prev.fy) < 60;
+  const moved = [];
   if (G.state === 'play' && Math.abs(G.camX - prev.cam) < 40) {
     G.camX = prev.cam + (real.cam - prev.cam) * a;
     G.paddle.x = prev.px + (real.px - prev.px) * a;
     if (near) { f.x = prev.fx + (real.fx - prev.fx) * a; f.y = prev.fy + (real.fy - prev.fy) * a; }
+    // Teammates' fish and thumbs too, or they step at 60 Hz on faster screens.
+    if (shared()) for (const s of G.slots) {
+      const L = slotOf(s);
+      for (const o of [L.paddle, ...L.fishes]) {
+        const p = matePrev.get(o);
+        if (!p || o === f || o === G.paddle || Math.abs(o.x - p[0]) > 60 || (o.y !== undefined && Math.abs(o.y - p[1]) > 60)) continue;
+        moved.push([o, o.x, o.y]);
+        o.x = p[0] + (o.x - p[0]) * a;
+        if (o.y !== undefined) o.y = p[1] + (o.y - p[1]) * a;
+      }
+    }
   }
   const n = G.net;
   if (f && (n.dx || n.dy)) {
@@ -169,6 +184,7 @@ function drawSmooth(a, dt) {
     f.x += n.dx; f.y += n.dy;
   }
   draw();
+  for (const [o, x, y] of moved) { o.x = x; if (y !== undefined) o.y = y; }
   G.camX = real.cam; G.paddle.x = real.px;
   if (f) { f.x = real.fx; f.y = real.fy; }
 }

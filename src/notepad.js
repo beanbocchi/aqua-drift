@@ -19,6 +19,12 @@ Version 2026-11-30a
   * Strike marks the glass it will hit and only fires with a target;
     right after a hit, the next Strike can turn much wider
   * Strike never sends a rising Barracuda back down
+  * Strike is a lunge now: Barracuda darts at the marked glass, follows
+    it if it moves, and smashes it in one bite. Every link of a chain
+    hits harder. Press a moment early and it still fires
+  * Co-op runs smoother: teammates glide on fast screens, catching up
+    after a lag spike no longer stutters, and slow connections keep
+    control of their own thumb
   * System Restore capsule is now a Safety Net: it catches one fall,
     then tears
   * Trunkfish has retired

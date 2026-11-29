@@ -10,7 +10,7 @@ import { sfx } from './audio.js';
 const GOOD = CAPSULE_POOL.filter(([k]) => GOOD_CAPSULES.includes(k));
 const PUFF_R = 190, STRIKE_R = 700, STRIKE_CONE = 0.96, KEEN_R = 240, KEEN_CONE = 1.2;
 export const CHAIN_CONE = 1.31, CHAIN_WIN = 0.9;
-const CHAIN_R = 560, LOW_Y = VH * 0.6;
+const CHAIN_R = 560, LOW_Y = VH * 0.6, LUNGE = 2.4, AB_BUF = 8;
 let brokeAt = -9;
 
 export const canAfford = (B = breed()) => G.air - B.cost >= AB_FLOOR;
@@ -36,7 +36,8 @@ export function abilitySpeed() {
   if (G.abOn <= 0) return 1;
   const a = breed().ab;
   if (a === 'dash') { const k = dashK(); return k === 0 ? 0.12 : 1 + 0.6 * k; }
-  return a === 'hover' ? 0.28 : a === 'strike' ? 1.35 : 1;
+  if (a === 'strike') return 1 + (LUNGE - 1) * Math.min(1, G.abOn / 0.15);
+  return a === 'hover' ? 0.28 : 1;
 }
 
 function puff(f) {
@@ -152,13 +153,23 @@ function prey(f, range, cone, rise = true) {
   return best;
 }
 
-let chain = 0;
-/** A Strike that lands on glass or a boss is ready again at once, and for a moment the next one can turn much wider. */
-export function chainStrike(f) {
+/** A Strike that lands on glass or a boss: the glass breaks outright, the fish bites down for a beat,
+ * and Strike is ready again at once, turning much wider for a moment. Each link of the chain hits harder. */
+export function strikeHit(f, o, cx, cy, oy) {
+  G.abOn = 0;
   G.abT = 0;
   G.strikeW = CHAIN_WIN;
-  if (++chain > 1) addText(f.x, f.y - f.r - 30, `Chain ×${chain}`, '#e8f4ff', 22);
+  const n = ++G.strikeN, k = Math.min(n, 5);
+  f.hold = 2 + k;
+  f.sq = 1;
+  G.shake = Math.max(G.shake, 4 + 2 * k);
+  burst(cx, cy, 8 + 3 * k, ['#ffffff', '#e8f4ff', '#8fe4ff'], 'spark');
+  sfx.strike(n);
+  if (n > 1) addText(f.x, f.y - f.r - 30, `×${n}`, CHAIN_INK[k - 1], 22 + 3 * k);
+  if (o.type === 'boss') blast(o, cx, cy, 'Strike');
+  else destroyObs(o, oy, 'strike');
 }
+const CHAIN_INK = ['#ffffff', '#e8f4ff', '#bff4ff', '#8fe4ff', '#ffe08a'];
 
 /** Seconds left in the chain window (0 outside it). */
 export const chainWindow = () => (G.strikeW > 0 ? G.strikeW : 0);
@@ -170,19 +181,37 @@ export function strikeTarget(f = primary()) {
   return (chainWindow() > 0 && prey(f, CHAIN_R, CHAIN_CONE, rise)) || prey(f, STRIKE_R, STRIKE_CONE, rise);
 }
 
-/** Barracuda's Strike: snap at the prey strikeTarget picked. */
+/** Barracuda's Strike: lunge at the prey strikeTarget picked. */
 function strike(f, p) {
   G.strikeW = 0;
-  const dx = p[1] - f.x, dy = f.vy < 0 ? Math.min(p[2] - f.y, -1) : p[2] - f.y, d = Math.hypot(dx, dy) || 1;
-  f.vx = dx / d; f.vy = dy / d;
-  const sp = Math.hypot(f.vx, f.vy) || 1;
-  burst(f.x + f.vx / sp * f.r, f.y + f.vy / sp * f.r, 10, ['#ffffff', '#e8f4ff', '#9fb8d8'], 'spark');
+  G.strikeX = p[1]; G.strikeY = p[2];
+  aimAt(f, f.vy < 0);
+  burst(f.x + f.vx * f.r, f.y + f.vy * f.r, 10, ['#ffffff', '#e8f4ff', '#9fb8d8'], 'spark');
   f.sq = 1;
+}
+
+function aimAt(f, up) {
+  const dx = G.strikeX - f.x, dy = up ? Math.min(G.strikeY - f.y, -1) : G.strikeY - f.y, d = Math.hypot(dx, dy) || 1, sp = Math.hypot(f.vx, f.vy) || 1;
+  f.vx = dx / d * sp; f.vy = dy / d * sp;
+}
+
+/** During the lunge, keep heading for the target as it moves; let go once it is gone. */
+function homing(f) {
+  let best = null, bd = 80;
+  for (const o of G.level.obs) {
+    if (o.dead || (o.type !== 'brick' && o.type !== 'popup' && o.type !== 'boss')) continue;
+    const tx = o.x + o.w / 2, ty = o.y + offY(o) + o.h / 2, d = Math.hypot(tx - G.strikeX, ty - G.strikeY);
+    if (d < bd) { bd = d; best = [tx, ty]; }
+  }
+  if (!best) { G.abOn = Math.min(G.abOn, 0.15); return; }
+  G.strikeX = best[0]; G.strikeY = best[1];
+  aimAt(f, false);
 }
 
 /** Barracuda's Keen Eye: the bubble leans a little toward glass ahead. */
 export function keenEye(f, dt) {
   if (!breed().keen || !f.launched) return;
+  if (striking()) { if (f === primary()) homing(f); return; }
   const p = prey(f, KEEN_R, KEEN_CONE);
   if (!p) return;
   const cur = Math.atan2(f.vy, f.vx), a = cur + Math.max(-1, Math.min(1, p[3])) * breed().keen * dt, sp = Math.hypot(f.vx, f.vy);
@@ -201,21 +230,25 @@ function activate(B, f, p) {
     if (B.ab === 'bless') flap(f);
     teamAid(B.ab);
   }
-  addText(f.x, f.y - f.r - 30, B.abName + '!', '#fff2a0', 26);
-  sfx.power();
+  if (B.ab !== 'strike' || !G.strikeN) addText(f.x, f.y - f.r - 30, B.abName + '!', '#fff2a0', 26);
+  if (B.ab === 'strike') sfx.lunge(); else sfx.power();
 }
 
 export function updateAbility(dt) {
   if (G.abT > 0) G.abT = Math.max(0, G.abT - dt);
   const wound = dashK() === 0;
   if (G.abOn > 0) G.abOn = Math.max(0, G.abOn - dt);
-  if (G.abT > 0 && G.abOn <= 0) chain = 0;
   if (G.strikeW > 0) G.strikeW = Math.max(0, G.strikeW - dt);
+  if (G.abOn <= 0 && G.strikeW <= 0) G.strikeN = 0;
   if (wound && dashK() > 0) { const f = primary(); if (f) { f.sq = 1; burst(f.x, f.y, 14, ['#ffffff', '#fff2a0', '#9fe6ff'], 'spark'); } sfx.launch(); }
   const f = primary();
-  if (!G.in.ab || G.abT > 0 || !f || !f.launched || G.flush || G.spectate) return;
+  // A press waits a few ticks for the ability to come ready (or for a Strike target), so an early one still counts.
+  if (G.in.ab) G.abBuf = AB_BUF;
+  if (G.abBuf <= 0) return;
+  G.abBuf--;
+  if (G.abT > 0 || !f || !f.launched || G.flush || G.spectate) return;
   const B = breed(), p = B.ab === 'strike' ? strikeTarget(f) : null;
   const why = !canAfford() ? 'Not enough air!' : B.ab === 'strike' && !p ? 'No target' : '';
-  if (!why) { activate(B, f, p); return; }
-  if (G.t - brokeAt > 1) { brokeAt = G.t; addText(f.x, f.y - f.r - 30, why, '#ffb0a0', 22); sfx.ding(); }
+  if (!why) { G.abBuf = 0; activate(B, f, p); return; }
+  if (G.abBuf === 0 && G.t - brokeAt > 1) { brokeAt = G.t; addText(f.x, f.y - f.r - 30, why, '#ffb0a0', 22); sfx.ding(); }
 }

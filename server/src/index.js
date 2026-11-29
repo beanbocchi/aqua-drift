@@ -7,6 +7,7 @@ import { ChatRoom } from './rooms/ChatRoom.js';
 import { DEFAULT_PORT } from '../../shared/duel.js';
 import { topBoard, flushBoard } from './leaderboard.js';
 import { feedbackRoute } from './feedback.js';
+import { stats } from './stats.js';
 
 const port = Number(process.env.PORT) || DEFAULT_PORT;
 const web = process.env.WEB_DIR;
@@ -30,6 +31,7 @@ const server = defineServer({
   },
   express: (app) => {
     app.get('/healthz', (_req, res) => res.send('ok'));
+    if (process.env.AQUA_STATS === '1') app.get('/stats', async (req, res) => res.json({ ...stats(req.query.reset === '1'), rooms: (await matchMaker.query({})).length }));
     feedbackRoute(app);
     app.get('/leaderboard', (_req, res) => { res.set('Access-Control-Allow-Origin', '*'); res.set('Cache-Control', 'no-store'); res.json(topBoard()); });
     app.get('/online', async (_req, res) => {

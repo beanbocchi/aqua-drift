@@ -1,7 +1,7 @@
 // The fish-in-a-bubble: creation, collision physics, and the aim-line prediction.
 import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H, PADDLE_KEY_SPEED, PILLAR_HP } from './config.js';
-import { dashPower, endDash, striking, chainStrike } from './ability.js';
-import { G, breed, hooks, allPaddles } from './state.js';
+import { dashPower, endDash, striking, strikeHit } from './ability.js';
+import { G, breed, hooks, allPaddles, primary } from './state.js';
 import { V, viewTop } from './view.js';
 import { offY, popupClose } from './level.js';
 import { destroyObs, addScore, addAir, crackPillar } from './scoring.js';
@@ -85,7 +85,12 @@ function hitRect(f, o) {
   if (!c) return;
   shove(o, c);
   const dmg = breed().dmg || 1;
-  if (striking() && (breakable(o) || o.type === 'boss')) chainStrike(f);
+  if (striking() && f === primary() && (breakable(o) || o.type === 'boss')) {
+    strikeHit(f, o, c.cx, c.cy, c.oy);
+    reflect(f, c);
+    normalizeSpeed(f);
+    return;
+  }
   if (breakable(o) && G.fx.pierce > 0) { destroyObs(o, c.oy, 'pierce'); return; }
   const pw = dashPower();
   if (pw > 0 && (breakable(o) || (o.type === 'pillar' && !o.fixed))) {

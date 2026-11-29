@@ -295,7 +295,7 @@ export const FISH = {
     name: 'Barracuda', role: 'Hunter', r: 29, speed: 1.03, drain: 1, air: 1, score: 1, caps: 1, luck: 0, keen: 1.1,
     blurb: 'Leans toward glass. Small and fast.',
     passive: 'Keen Eye',
-    ab: 'strike', cost: 0.05, cd: 2, dur: 0.6, abName: 'Strike', abDesc: 'snaps at the marked glass, then chains',
+    ab: 'strike', cost: 0.08, cd: 2, dur: 0.7, abName: 'Strike', abDesc: 'lunges and smashes the marked glass, then chains',
   },
   cherub: {
     name: 'Cherub', role: 'Healer', r: 33, speed: 1, drain: 1, air: 1.2, score: 0.85, caps: 1, luck: 0, angel: 0.3, team: 1,

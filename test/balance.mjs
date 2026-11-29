@@ -1,6 +1,6 @@
 // Fish class balance: the same seeds, a human-like bot (reaction delay, aim error,
 // limited reach) and a sensible ability habit per class. node build.mjs first.
-// node test/balance.mjs [runs] [seconds]
+// node test/balance.mjs [runs] [seconds]   env ONLY=cuda,sword: just these fish
 import { createWorld, stepWorld } from '../server/sim/sim.mjs';
 import { FISH, FISH_IDS, PADDLE_Y } from '../src/config.js';
 
@@ -76,7 +76,7 @@ function play(kind, seed) {
 }
 
 const rows = {};
-for (const k of FISH_IDS) {
+for (const k of FISH_IDS.filter((id) => !process.env.ONLY || process.env.ONLY.split(",").includes(id))) {
   const res = [];
   for (let i = 0; i < RUNS; i++) res.push(play(k, 1000 + i));
   const avg = (f) => res.reduce((a, r) => a + f(r), 0) / res.length;

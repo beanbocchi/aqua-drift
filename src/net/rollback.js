@@ -8,14 +8,14 @@ import { idleInput, unpackBatch } from '../../shared/netcode.js';
 import { SIM_DT } from '../../shared/run.js';
 import { echo } from '../echo.js';
 
-let conf = null, confT = 0, frames = new Map(), mine = new Map(), last = [], pendEv = [], sums = new Map(), checks = [];
+let conf = null, confT = 0, frames = new Map(), mine = new Map(), last = [], pendEv = [], sums = new Map(), checks = [], dirty = false, bad = false;
 export const rb = { on: false, fixes: 0, desync: 0 };
 
 /** Call right after the team world is built (or restored), at the tick it is at. */
 export function rbStart() {
   conf = cloneWorld();
   confT = G.tick;
-  frames = new Map(); mine = new Map(); last = G.slots.map(() => null); pendEv = []; sums = new Map(); checks = [];
+  frames = new Map(); mine = new Map(); last = G.slots.map(() => null); pendEv = []; sums = new Map(); checks = []; dirty = false; bad = false;
   rb.on = true;
 }
 
@@ -36,15 +36,23 @@ export function rbStep(own) {
   simStep(SIM_DT);
 }
 
-/** A batch of confirmed ticks from t0: per slot, packed input batches of equal length. */
+/** A batch of confirmed ticks from t0: per slot, packed input batches of equal length. Applied by the next rbSettle. */
 export function rbFrames(t0, perSlot) {
   if (!rb.on || !Number.isInteger(t0) || !Array.isArray(perSlot)) return false;
   const lists = perSlot.map((d) => unpackBatch(d, 600));
   const n = Math.min(...lists.map((l) => l.length));
   if (!(n > 0) || t0 > confT + 1200) return false;
   for (let j = 0; j < n; j++) if (t0 + j >= confT) frames.set(t0 + j, lists.map((l) => l[j]));
-  rollback();
+  dirty = true;
   return true;
+}
+
+/** Once per frame, before stepping: one rollback for every batch that came in since. False when the server's summaries disagree with ours. */
+export function rbSettle() {
+  if (rb.on && dirty) { dirty = false; rollback(); }
+  const ok = !bad;
+  bad = false;
+  return ok;
 }
 
 /** A server event for the team world, scheduled on a tick we have not confirmed yet. */
@@ -73,7 +81,7 @@ function rollback() {
     conf = cloneWorld();
     for (const t of mine.keys()) if (t < confT) mine.delete(t);
     for (const t of sums.keys()) if (t < confT - 600) sums.delete(t);
-    runChecks();
+    if (!runChecks()) bad = true;
     while (G.tick < target) {
       setInputs(G.slots.map((s, k) => (k === G.me && mine.has(G.tick) ? mine.get(G.tick) : guess(G.tick, k))));
       simStep(SIM_DT);

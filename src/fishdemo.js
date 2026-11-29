@@ -185,7 +185,7 @@ const DEMOS = {
     if (T > 0.9 && T < 1.5) { c.beginPath(); c.arc(x, y, 34, -1.6, 0.2); c.strokeStyle = `rgba(160,240,255,${0.7 - (T - 0.9)})`; c.lineWidth = 3; c.stroke(); }
     if ((T > 0.75 && T < 0.9) || (T > 1.35 && T < 1.5)) lines(x, y, 0.7);
     fish(id, x, y, 1, 1, T > 2.4 ? 1 - (T - 2.4) / 0.6 : 1);
-    text('Chain ×2', 182, 46, T - 1.5, '#bff4ff');
+    text('×2', 182, 46, T - 1.5, '#bff4ff');
   } },
   bless: { len: 2.8, at: 1.3, draw(id) {
     const fills = [0.55, mix(0.25, 0.6, ease((T - 1) / 0.5)), mix(0.3, 0.65, ease((T - 1) / 0.5))];

@@ -310,6 +310,13 @@ export const sfx = {
   airLow: wrap(() => { bell(0, mtof(86), { vol: 0.07, dur: 0.25, idx: 0.6, wet: 0.2 }); bell(0.13, mtof(81), { vol: 0.07, dur: 0.35, idx: 0.6, wet: 0.2 }); }),
   gust: wrap(() => wash(0, { dur: 1.4, vol: 0.09, type: 'bandpass', f0: 500, f1: 1400, q: 0.6, a: 0.4, wet: 0.5 })),
   orb: wrap(() => bloop(0, 900, 300, { vol: 0.08, dur: 0.12, wet: 0.3, type: 'triangle' })),
+  lunge: wrap(() => { wash(0, { dur: 0.16, vol: 0.13, type: 'bandpass', f0: 700, f1: 3200, q: 0.9, wet: 0.15 }); bloop(0, 500, 1300, { vol: 0.06, dur: 0.08, wet: 0.2 }); }),
+  strike: wrap((n = 1) => {
+    const k = Math.min(n, 8);
+    bloop(0, 240, 70, { vol: 0.22, dur: 0.1, type: 'triangle', wet: 0.1 });
+    wash(0, { dur: 0.07, vol: 0.14, type: 'bandpass', f0: 2000 + k * 250, q: 1.3, wet: 0.1 });
+    bell(0.015, note(3 + k), { vol: 0.07 + k * 0.006, dur: 0.45, idx: 1.1, ech: 0.2 });
+  }),
   zap: wrap(() => { bloop(0, 300, 120, { vol: 0.14, dur: 0.15, type: 'triangle' }); wash(0, { dur: 0.12, vol: 0.06, type: 'highpass', f0: 3000 }); }),
   close: wrap(() => { bloop(0, 480, 1150, { vol: 0.2, dur: 0.07 }); bell(0.03, note(10), { vol: 0.05, dur: 0.4 }); }),
   warp: wrap(() => {

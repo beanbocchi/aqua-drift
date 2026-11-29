@@ -744,6 +744,7 @@ let lockO = null, lockAt = 0;
 function syncLock(playing) {
   lockG.clear();
   const f = G.fishes[0];
+  if (playing && f && !f.name && striking() && !f.hold) streak(f);
   if (!playing || G.state !== 'play' || G.spectate || G.watching || G.flush || !f || f.name || !f.launched || !abilityReady()) { lockO = null; return; }
   if (breed().ab === 'zap') syncZapAim(f);
   if (breed().ab !== 'strike') { lockO = null; return; }
@@ -772,6 +773,17 @@ function syncLock(playing) {
   const a = 0.55 + 0.45 * k;
   corners(); lockG.stroke({ width: 7, color: cw > 0 ? 0x8fe4ff : 0x4ab8ff, alpha: (cw > 0 ? 0.4 : 0.25) * a, cap: 'round', join: 'round' });
   corners(); lockG.stroke({ width: 2.2, color: 0xffffff, alpha: 0.95 * a, cap: 'round', join: 'round' });
+}
+
+/** Barracuda's lunge: speed lines trailing the fish, longest at the start. */
+function streak(f) {
+  const sp = Math.hypot(f.vx, f.vy) || 1, ux = f.vx / sp, uy = f.vy / sp, k = Math.min(1, G.abOn / 0.3);
+  const len = 40 + 110 * k;
+  for (const [off, w, a] of [[0, 9, 0.18], [0, 3.2, 0.55], [-0.55, 1.6, 0.4], [0.55, 1.6, 0.4]]) {
+    const ox = -uy * f.r * off, oy = ux * f.r * off, x0 = f.x - ux * f.r * 0.6 + ox, y0 = f.y - uy * f.r * 0.6 + oy;
+    lockG.moveTo(x0, y0).lineTo(x0 - ux * len * (off ? 0.7 : 1), y0 - uy * len * (off ? 0.7 : 1));
+    lockG.stroke({ width: w, color: 0xe8f8ff, alpha: a * (0.4 + 0.6 * k), cap: 'round' });
+  }
 }
 
 /** Zap bolts: a fresh jagged path every frame, glow then body then white core. */

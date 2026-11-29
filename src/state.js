@@ -14,6 +14,9 @@ export const freshWorld = () => ({
   abOn: 0,                    // ability time left
   dashF: 0,                   // Swordfish dash: glass it can still break
   strikeW: 0,                 // Barracuda: chain window left after a Strike lands
+  strikeN: 0,                 // Barracuda: Strikes landed in this chain
+  strikeX: 0, strikeY: 0,     // Barracuda: where the lunge is headed (follows a moving target)
+  abBuf: 0,                   // ticks an early ability press still waits to fire
   duelHold: 0,                // online countdown before the auto-launch
   spectate: false,            // online: crashed, watching / waiting for a restore
   storm: 1,
@@ -105,19 +108,23 @@ const TEAM = { r: FISH.electra.r, speed: 1, drain: 1, air: 1, score: 1, caps: 1,
 export const breed = () => (G.wctx ? TEAM : FISH[G.breed] || FISH.electra);
 
 // ---------- Shared co-op: every player's own state lives in a slot and is swapped into G while that player's code runs ----------
-export const PLAYER_KEYS = ['score', 'breed', 'abT', 'abOn', 'dashF', 'strikeW', 'in', 'paddle', 'fishes', 'air', 'airDropT', 'airWarn', 'spikeT', 'angel', 'spectate', 'platformLocked', 'aim', 'duelHold', 'nr'];
+export const PLAYER_KEYS = ['score', 'breed', 'abT', 'abOn', 'dashF', 'strikeW', 'strikeN', 'strikeX', 'strikeY', 'abBuf', 'in', 'paddle', 'fishes', 'air', 'airDropT', 'airWarn', 'spikeT', 'angel', 'spectate', 'platformLocked', 'aim', 'duelHold', 'nr'];
 export const shared = () => G.slots.length > 0;
+
+// Straight-line copies: slots swap dozens of times a tick, and a keyed loop over G is several times slower.
+const putBack = new Function('G', 's', PLAYER_KEYS.map((k) => `s.${k} = G.${k};`).join(''));
+const takeOut = new Function('G', 's', PLAYER_KEYS.map((k) => `G.${k} = s.${k};`).join(''));
 
 export function leaveSlot() {
   const s = G.slot;
-  if (s) for (const k of PLAYER_KEYS) s[k] = G[k];
+  if (s) putBack(G, s);
 }
 
 export function enterSlot(s) {
   if (G.slot === s) return;
   leaveSlot();
   G.slot = s;
-  if (s) for (const k of PLAYER_KEYS) G[k] = s[k];
+  if (s) takeOut(G, s);
 }
 
 /** Run fn once per slot (or once, as is, outside shared co-op). `live`: skip slots that are down. */
