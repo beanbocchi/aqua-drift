@@ -296,6 +296,20 @@ export function pearl(g, r) {
   glassBubble(g, 0, 0, r, false);
 }
 
+export function aquaOrb(g, r) {
+  g.fillStyle = radial(g, -r * 0.25, -r * 0.35, r * 0.1, 0, 0, r, [[0, '#d9f6ff'], [0.35, '#3fa9ff'], [0.8, '#0b4fb8'], [1, '#062f78']]);
+  circle(g, 0, 0, r); g.fill();
+  g.fillStyle = 'rgba(140,255,170,0.45)';
+  g.beginPath(); g.ellipse(0, r * 0.55, r * 0.7, r * 0.3, 0, 0, TAU); g.fill();
+  g.save(); g.translate(0, r * 0.05);
+  const petal = (a, c) => { g.save(); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(r * 0.5, -r * 0.08, r * 0.42, -r * 0.42); g.quadraticCurveTo(r * 0.08, -r * 0.5, 0, 0); g.fill(); g.restore(); };
+  petal(0, 'rgba(255,255,255,0.95)'); petal(Math.PI / 2, 'rgba(210,245,255,0.9)'); petal(Math.PI, 'rgba(255,255,255,0.95)'); petal(-Math.PI / 2, 'rgba(210,245,255,0.9)');
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,0.75)';
+  g.beginPath(); g.ellipse(0, -r * 0.5, r * 0.62, r * 0.32, 0, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.4; circle(g, 0, 0, r - 0.7); g.stroke();
+}
+
 export function softGlow(g, r, inner, outer) {
   g.fillStyle = radial(g, 0, 0, 0, 0, 0, r, [[0, inner], [1, outer]]);
   circle(g, 0, 0, r); g.fill();

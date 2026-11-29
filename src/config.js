@@ -14,7 +14,7 @@ export const MAX_FISH = 5;
 export { SCROLL_START, SCROLL_MAX, ZONE_SCROLL, ZONE_LEN } from '../shared/run.js';
 export const AIR_DRAIN = 1 / 32;       // bubble air lost per second in the first zone
 export const AIR_DRAIN_STEP = 0.16;    // drain grows this much per zone
-export const AIR_GAIN = { pearl: 0.05, butterfly: 0.15, gate: 0.02, brick: 0.012, popup: 0.03, pillar: 0.04, bossHit: 0.02 };
+export const AIR_GAIN = { orb: 0.2, pearl: 0.05, butterfly: 0.15, gate: 0.02, brick: 0.012, popup: 0.03, pillar: 0.04, bossHit: 0.02 };
 export const AIR_DROP = { value: 0.22, fall: 90, r: 20, low: 0.6, lowEvery: 5.5, every: 11, boss: 3.2, bossLow: 2.2, bossDrain: 0.6, brick: 0.16 };
 export const BOSS_ARENA = 1500;        // empty water before each zone's end, for the boss
 export const COMBO_TIME = 3;           // seconds a combo survives without breaking something
@@ -126,6 +126,7 @@ export const ACHIEVEMENTS = [
   { id: 'solution', name: 'Checked Online', desc: 'Look for a solution online' },
   { id: 'crash10', name: 'Turn It Off and On Again', desc: 'Crash 10 times' },
   { id: 'basic', name: 'Back to Aero', desc: 'Survive the Basic color scheme' },
+  { id: 'orbs', name: 'Orb Collector', desc: 'Find all five hidden Aqua Orbs in one run' },
   { id: 'inbox', name: 'Inbox Zero', desc: 'Read every message in Windows Mail' },
   { id: 'prism', name: 'Full Spectrum', desc: 'Break a rainbow prism brick' },
   { id: 'rain', name: 'Spring Shower', desc: 'Swim through a whole rain shower' },

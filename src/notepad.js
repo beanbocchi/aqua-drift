@@ -12,6 +12,7 @@ Version 2026-11-29g
   * Aurora screensaver, and rain on the menu on rainy days
   * Windows Mail on the desktop. Check your inbox!
   * Every error dialog boss now fires its own orb pattern
+  * Each zone hides an Aqua Orb inside the glass. Find all five!
   * A rainbow after the rain
 
 Version 2026-11-29e

@@ -104,7 +104,7 @@ export function pruneWorld() {
   if (!L) return;
   const x0 = G.camX - 1600;
   L.obs = L.obs.filter((o) => o === G.boss || o.x + o.w > x0);
-  for (const k of ['pearls', 'butterflies', 'toilets']) L[k] = L[k].filter((p) => p.x > x0);
+  for (const k of ['pearls', 'butterflies', 'toilets', 'orbs']) L[k] = L[k].filter((p) => p.x > x0);
   L.gates = L.gates.filter((g) => g.x > x0);
 }
 

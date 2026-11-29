@@ -18,6 +18,7 @@ function renderMine(tb) {
     ['Best score', fmt(G.best)],
     ['Longest swim', `${fmt((G.bestCam || 0) / 10)} m`],
     ['Achievements', `${unlockedCount()} of ${ACHIEVEMENTS.length}`],
+    ['Aqua Orbs found', String(stats.orbs || 0)],
   ];
   for (const [k, v] of rows) {
     const tr = tb.insertRow();

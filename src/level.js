@@ -106,6 +106,11 @@ export function extendLevel(level, untilX) {
         const hp = r() < Math.min(0.18 + difficulty * 0.03, 0.5) ? 2 : 1;
         addBrick(level, cx + a * (bw + g), cy + b * (bh + g), bw, bh, hp, null);
       }
+      const zi = Math.floor(midX / ZONE_LEN);
+      if (level.orbZone < zi && midX - zi * ZONE_LEN > ZONE_LEN * 0.35) {
+        level.orbZone = zi;
+        level.orbs.push({ x: cx + (cols * (bw + g) - g) / 2, y: cy + (rows * (bh + g) - g) / 2, mov: null, taken: false, ph: 0, r: 16 });
+      }
       const last = level.obs[level.obs.length - 1];
       if (difficulty >= 2 && r() < 0.1 && !last.plastic) { last.prism = true; last.color = '#ffffff'; }
       addPickup(level, x + PW + 80 + r() * Math.max(80, spacing - 220), TOP_MARGIN + 25 + r() * (VH - 440));
@@ -118,7 +123,7 @@ export function extendLevel(level, untilX) {
 
 export function buildLevel(seed = 7932) {
   const level = {
-    obs: [], pearls: [], butterflies: [], gates: [], toilets: [],
+    obs: [], pearls: [], butterflies: [], gates: [], toilets: [], orbs: [], orbZone: -1,
     capsules: [], jumpers: [],
     rng: rng32(seed), nextX: 980, gateIndex: 0, pickupIndex: 0,
     len: 0,

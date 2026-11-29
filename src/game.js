@@ -20,7 +20,7 @@ import { freshZoneState, updateAir, updateWind, zoneForce, zoneKey } from './zon
 import { bossStop, updateBoss } from './boss.js';
 import { runEvents, pruneWorld } from './netsim.js';
 import { sfx } from './audio.js';
-import { unlock, achieved } from './achievements.js';
+import { unlock, achieved, stats, saveStats } from './achievements.js';
 import { say } from './narrator.js';
 import { clamp, lerp, rand, TAU } from './util.js';
 import { modFor, scrollSpeed, rng32 } from '../shared/run.js';
@@ -60,7 +60,7 @@ export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
   G.winupd = 0;
   G.rain = 0;
   G.eventT = srand(12, 18);
-  G.zoneIdx = 0; G.runButterflies = 0; G.wt = 0;
+  G.zoneIdx = 0; G.runButterflies = 0; G.runOrbs = 0; G.wt = 0;
   Object.assign(G, freshZoneState());
   G.boss = null; G.bossOrbs = []; G.bossCleared = zone - 1;
   G.paddle.v = 0;
@@ -398,6 +398,18 @@ function collectPickups(dt, f0) {
       addText(bf.x, by - 22, 'Butterfly +250', '#fff2a0', 23);
       burst(bf.x, by, 28, ['#ffffff', '#ffcf56', '#ff8b45', '#8ff4ff'], 'spark');
       if (++G.runButterflies >= 5) unlock('butterfly');
+    }
+  }
+  for (const o of L.orbs) {
+    if (o.taken) continue;
+    const oy = o.y + Math.sin(G.t * 2 + o.ph) * 3;
+    if (G.fishes.some((f) => Math.hypot(o.x - f.x, oy - f.y) < o.r + f.r)) {
+      o.taken = true; G.score += 500; sfx.aquaOrb(); addAir(AIR_GAIN.orb);
+      G.runOrbs++;
+      addText(o.x, oy - 24, `Aqua Orb ${Math.min(5, G.runOrbs)}/5 +500`, '#bfe9ff', 25);
+      burst(o.x, oy, 30, ['#ffffff', '#7fd4ff', '#2f8cff', '#b8ff9a'], 'spark');
+      if (!G.replay) { stats.orbs = (stats.orbs || 0) + 1; saveStats(); }
+      if (G.runOrbs >= 5) unlock('orbs');
     }
   }
 }

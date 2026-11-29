@@ -206,6 +206,7 @@ export const sfx = {
     bloop(0, 320, 170, { vol: 0.26, dur: 0.1, type: 'triangle', wet: 0.15 });
     wash(0, { dur: 0.05, vol: 0.06, type: 'bandpass', f0: 2200, q: 2, wet: 0.1 });
   }),
+  aquaOrb: wrap(() => { pad(0, [mtof(62), mtof(66), mtof(69), mtof(73)], { vol: 0.05, a: 0.02, dur: 0.9 }); [7, 9, 11, 14].forEach((k, i) => bell(0.04 + i * 0.07, note(k), { vol: 0.06, dur: 0.8, ech: 0.35, pan: (i - 1.5) * 0.25 })); }),
   mail: wrap(() => { bell(0, note(7), { vol: 0.07, dur: 0.5, idx: 0.5, pan: -0.2 }); bell(0.14, note(11), { vol: 0.07, dur: 0.9, idx: 0.5, pan: 0.2, ech: 0.3 }); sparkle(0.2, 3, 8); }),
   prism: wrap(() => { for (let i = 0; i < 7; i++) bell(i * 0.055, note(5 + i), { vol: 0.05, dur: 0.6, idx: 0.7, pan: -0.6 + i * 0.2, wet: 0.5 }); }),
   /** Pearls picked up in quick succession climb the scale. */

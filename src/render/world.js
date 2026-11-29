@@ -281,6 +281,24 @@ const butterflies = new Binder(pickups, (b) => {
   c.position.set(b.x, b.y + offY(b) + Math.sin(G.t * 2.4 + b.ph) * 8);
 });
 
+const orbs3 = new Binder(pickups, (o) => {
+  const c = new Container();
+  const R = o.r * 2.6;
+  const glow = sprite(baked(`oglow:${o.r}`, R * 2, R * 2, (g) => art.softGlow(g, R, 'rgba(120,210,255,0.55)', 'rgba(60,150,255,0)'), { ox: R, oy: R }), 0.5, 0.5);
+  const body = sprite(baked(`aquaorb:${o.r}`, o.r * 3, o.r * 3, (g) => art.aquaOrb(g, o.r), { ox: o.r * 1.5, oy: o.r * 1.5 }), 0.5, 0.5);
+  const tw = sprite(tex.glint(), 0.5, 0.5);
+  tw.blendMode = 'add';
+  tw.position.set(-o.r * 0.4, -o.r * 0.45);
+  c.addChild(glow, body, tw);
+  c.parts = { glow, tw };
+  return c;
+}, (c, o) => {
+  c.position.set(o.x, o.y + Math.sin(G.t * 2 + o.ph) * 3);
+  c.parts.glow.alpha = 0.6 + Math.sin(G.t * 3) * 0.3;
+  c.parts.tw.rotation = G.t * 1.5;
+  c.parts.tw.scale.set(0.5 + Math.abs(Math.sin(G.t * 1.7)) * 0.6);
+});
+
 const labelStyle = (fill) => ({ fontFamily: art.FONT, fontWeight: '900', fontSize: 11, fill, stroke: { color: 'rgba(80,0,0,0.8)', width: 3 } });
 
 const capsules = new Binder(pickups, (c) => {
@@ -520,7 +538,7 @@ function syncAim() {
   beads.end();
 }
 
-const binders = [ghosts, pillars, bricks, popups, downloads, monkeys, bosses, toilets, pearls, butterflies, capsules, jumpers, fishes, worldTexts];
+const binders = [ghosts, pillars, bricks, popups, downloads, monkeys, bosses, toilets, pearls, butterflies, orbs3, capsules, jumpers, fishes, worldTexts];
 
 const trails = new WeakMap();
 let trailTick = -1;
@@ -608,6 +626,7 @@ export function syncWorld() {
     for (const o of lv.toilets) if (!o.taken && o.x > x0 && o.x < x1) toilets.bind(o);
     for (const p of lv.pearls) if (!p.taken && p.x > x0 && p.x < x1) pearls.bind(p);
     for (const b of lv.butterflies) if (!b.taken && b.x > x0 && b.x < x1) butterflies.bind(b);
+    for (const o of lv.orbs || []) if (!o.taken && o.x > x0 && o.x < x1) orbs3.bind(o);
     for (const c of lv.capsules) capsules.bind(c);
     for (const j of lv.jumpers) jumpers.bind(j);
     for (const g of G.ghosts) ghosts.bind(g);

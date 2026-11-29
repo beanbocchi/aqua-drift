@@ -57,6 +57,7 @@ export const freshWorld = () => ({
   bossOrbs: [],
   bossCleared: -1,
   runButterflies: 0,
+  runOrbs: 0,
 });
 
 export const SIM_KEYS = Object.keys(freshWorld());
