@@ -35,6 +35,7 @@ import { bindGallery } from './gallery.js';
 import { bindSticky } from './sticky.js';
 import { bindHelp } from './help.js';
 import { bindNote, openNote } from './notepad.js';
+import { bindCal } from './calendar.js';
 import { bindGamepad, pollPad } from './gamepad.js';
 
 hooks.crash = crash;
@@ -74,6 +75,7 @@ bindGallery();
 bindSticky(modalOpen);
 bindHelp(modalOpen);
 bindNote();
+bindCal();
 bindGamepad();
 bindDesktop(handlers);
 {

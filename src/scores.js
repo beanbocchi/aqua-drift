@@ -11,6 +11,7 @@ const fmt = (n) => Math.floor(n).toLocaleString('en-US');
 function renderMine(tb) {
   const rows = [
     ['Games played', fmt(stats.runs)],
+    ['Days swum', fmt(Array.isArray(stats.days) ? stats.days.length : 0)],
     ['Crashes', fmt(stats.crashes)],
     ['Bricks broken', fmt(stats.bricks)],
     ['Pop-ups closed', fmt(stats.popups)],

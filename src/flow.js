@@ -28,9 +28,11 @@ import { systemOpen, openSystem } from './system.js';
 import { stickyOpen, openSticky } from './sticky.js';
 import { helpOpen, openHelp } from './help.js';
 import { noteOpen, openNote } from './notepad.js';
+import { calOpen, openCal, markPlayed } from './calendar.js';
 import { cascade } from './cascade.js';
 
 function begin(text, seed, zone = 0) {
+  if (calOpen()) openCal(false);
   if (stickyOpen()) openSticky(false);
   initAudio();
   setMusicPaused(false);
@@ -42,6 +44,7 @@ function begin(text, seed, zone = 0) {
   G.state = 'play';
   showOverlay(null);
   stats.runs++;
+  markPlayed();
   addText(V.VW / 2, 250, text, '#ffffff', 44, true);
   if (G.mod.id !== 'vanilla') toast('Patch notes: ' + G.mod.name, G.mod.desc, 'ach', 5);
 }
@@ -262,9 +265,10 @@ export function toggleMute() {
 }
 
 /** Escape closes the achievements window first. Returns true if it handled the key. */
-export const modalOpen = () => noteOpen() || helpOpen() || stickyOpen() || galleryOpen() || systemOpen() || ieOpen() || binOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
+export const modalOpen = () => calOpen() || noteOpen() || helpOpen() || stickyOpen() || galleryOpen() || systemOpen() || ieOpen() || binOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
 
 export function closeDialogs() {
+  if (calOpen()) { openCal(false); return true; }
   if (noteOpen()) { openNote(false); return true; }
   if (helpOpen()) { openHelp(false); return true; }
   if (stickyOpen()) { openSticky(false); return true; }
