@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Client } from '@colyseus/sdk';
 import { TICK_MS, packBatch } from '../../shared/netcode.js';
+import { SIM_W, VH } from '../../shared/run.js';
 
 const url = process.env.URL || 'http://localhost:6767';
 const DEV = !!process.env.DEV;
@@ -21,18 +22,18 @@ function bot(room) {
     const now = Math.floor((Date.now() - b.t0) / TICK_MS);
     if (now <= b.sent) return;
     const p = room.state.players.get(room.sessionId);
-    const fx = p ? p.x - p.cam : 640;
+    const fx = p ? p.x - p.cam : SIM_W / 2;
     let aim = fx;
     if (p && b.prev) {
       const dt = (Date.now() - b.prev.t) / 1000;
       const vx = (fx - b.prev.x) / dt, vy = (p.y - b.prev.y) / dt;
       if (dt > 0.02 && vy > 50) {
         aim = fx + vx * Math.min(2, (PY - p.y) / vy);
-        for (let i = 0; i < 4; i++) aim = aim < FR ? 2 * FR - aim : aim > 1280 - FR ? 2 * (1280 - FR) - aim : aim;
+        for (let i = 0; i < 4; i++) aim = aim < FR ? 2 * FR - aim : aim > SIM_W - FR ? 2 * (SIM_W - FR) - aim : aim;
       }
     }
     if (p && (!b.prev || b.prev.y !== p.y)) b.prev = { x: fx, y: p.y, t: Date.now() };
-    const px = b.mode === 'die' ? (fx < 640 ? 1240 : 40) : aim;
+    const px = b.mode === 'die' ? (fx < SIM_W / 2 ? SIM_W - 40 : 40) : aim;
     const list = Array.from({ length: now - b.sent }, () => ({ dir: 0, drag: 1, px, py: 300, moved: 0, launch: 0, dec: 0, acc: 0 }));
     room.send('in', { n: b.sent, d: packBatch(list) });
     b.sent = now;
@@ -41,7 +42,7 @@ function bot(room) {
   b.stop = () => clearInterval(b.timer);
   return b;
 }
-const PY = 633, FR = 34;
+const PY = VH - 54 - 34, FR = 34;
 const me = (r) => r.state.players.get(r.sessionId);
 const DEATH_MS = DEV ? 6000 : 40000;
 const vote = (rs, mode, map = -1) => { for (const r of rs) { r.send('vote', { mode, map }); r.send('ready', { on: true }); } };

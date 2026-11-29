@@ -2,7 +2,7 @@
 import { CRASH_TITLES, CRASH_MSGS, FISH, FISH_IMG } from './config.js';
 import { G, hooks } from './state.js';
 import { V, setFixedWidth } from './view.js';
-import { SIM_W, checkpointOf } from '../shared/run.js';
+import { SIM_W, checkpointOf, breedFor } from '../shared/run.js';
 import { resetRun, dropsIn } from './game.js';
 import { showDeadBar, hideDeadBar } from './deadbar.js';
 import { netCrash } from './netsim.js';
@@ -67,7 +67,7 @@ export async function startGame() {
   if (G.state !== 'menu' || diving) return;
   initAudio();
   hush();
-  G.breed = myBreed();
+  G.breed = breedFor('solo', myBreed());
   if (hooks.playSea) {
     diving = true;
     document.body.classList.add('busy');

@@ -26,6 +26,7 @@ hooks.bossHit = (i) => { if (cur && cur.onBossHit) cur.onBossHit(i, G.boss ? G.b
 hooks.brick = (id, hp, cy) => { if (cur && cur.onBrick) cur.onBrick(id, hp, G.camX, cy); };
 hooks.uac = (z) => { if (cur && cur.onUac) cur.onUac(z); };
 hooks.restorePt = () => { if (cur && cur.onRestorePt) cur.onRestorePt(); };
+hooks.aid = (k) => { if (cur && cur.onAid) cur.onAid(k); };
 
 export function createWorld(seed, mode, zone, ms, breed = 'electra', map = 0) {
   Object.assign(G, freshWorld());
@@ -36,7 +37,7 @@ export function createWorld(seed, mode, zone, ms, breed = 'electra', map = 0) {
   G.state = 'play';
   G.spectate = false;
   G.duelHold = ms / 1000;
-  const w = { s: {}, dead: '', onBossHit: null, onBrick: null, onUac: null, onRestorePt: null };
+  const w = { s: {}, dead: '', onBossHit: null, onBrick: null, onUac: null, onRestorePt: null, onAid: null };
   leave(w);
   return w;
 }

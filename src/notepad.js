@@ -4,6 +4,16 @@ const $ = (id) => document.getElementById(id);
 const TEXT = `Aqua Drift - What's new
 =======================
 
+Version 2026-11-30a
+  * Five core fish for every mode: Electra, Puffer, Swordfish, Wrasse, Trunkfish
+  * Support fish swim in Co-op only, and their ability helps the whole team:
+    Cherub blesses everyone with air, Goldie wishes a capsule for everyone,
+    Tang sends buddy bubbles, Foureye slows everyone down, Parrotfish lets
+    the team bite through glass
+  * Wrasse's Live Wire: broken glass sparks into the next brick
+  * Trunkfish has a big bubble and a wide scrollbar, but swims slowly
+  * The playfield is taller and wider
+
 Version 2026-11-29h
   * Five new fish: Parrotfish (Frenzy), Wrasse (Zap), Tang (Buddy),
     Trunkfish (Brace) and Foureye (Peek, and it never falls for junk)

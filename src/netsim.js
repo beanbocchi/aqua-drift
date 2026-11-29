@@ -5,6 +5,7 @@ import { V } from './view.js';
 import { newFish } from './fish.js';
 import { netBossDown, netBossPhase, netUacOk, netRestorePoint } from './boss.js';
 import { remoteBrick, regrowPiece } from './scoring.js';
+import { applyAid } from './ability.js';
 import { addText, burst } from './effects.js';
 import { sfx } from './audio.js';
 import { rng32, bossGate } from '../shared/run.js';
@@ -103,6 +104,7 @@ export function applyNetEvent(k, d) {
   else if (k === 'die' && alive()) G.air = 1e-6;
   else if (k === 'brick') remoteBrick(d.id, d.hp, d.cy);
   else if (k === 'brickBack') regrowPiece(d.id);
+  else if (k === 'aid') applyAid(d.k, d.by || 'A teammate');
   if (!G.replay) hooks.netUi(k, d);
 }
 

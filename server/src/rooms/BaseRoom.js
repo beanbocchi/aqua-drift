@@ -4,7 +4,7 @@ import {
   RECONNECT_S, NAME_MAX, CHAT_MAX, AVATARS, AFK_MS, MODES, TARGETS, KO_WINDOW, EMOTES, NUDGE_EMOTE, EMOTE_MS, NUDGE_MS,
 } from '../../../shared/duel.js';
 import { TICK_MS, LEAD, LAG, EV_DELAY, SNAP_EVERY, unpackBatch, packBatch, idleInput } from '../../../shared/netcode.js';
-import { BREEDS, SKINS } from '../../../shared/run.js';
+import { BREEDS, SKINS, breedFor } from '../../../shared/run.js';
 import { createWorld, stepWorld, worldEvent, worldSummary, worldSnapshot, worldInfo } from '../../sim/sim.mjs';
 
 export const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
@@ -102,11 +102,13 @@ export class BaseRoom extends Room {
   /** Give a player a fresh world on the room's course. `t0` is when its tick 0 is; `grace` is extra time before AFK counts. */
   spawnWorld(id, { zone = 0, ms = 0, t0 = Date.now(), grace = 4000 } = {}) {
     const s = this.state, p = s.players.get(id), e = this.extra.get(id);
+    p.breed = breedFor(this.mode, p.breed);
     const w = createWorld(s.seed, this.mode, zone, ms, p.breed, Math.max(0, s.map));
     w.onBossHit = (i, z) => this.calls.push(() => this.rule('bossHit', id, i, z));
     w.onBrick = (oid, hp, cam, cy) => this.calls.push(() => this.shareBrick(id, oid, hp, cam, cy));
     w.onUac = (z) => this.calls.push(() => this.rule('uac', id, z));
     w.onRestorePt = () => this.calls.push(() => this.rule('restorePt', id));
+    w.onAid = (k) => this.calls.push(() => this.rule('aid', id, k));
     Object.assign(e, {
       w, seed: s.seed, buf: new Map(), last: null, delay: EV_DELAY, snapAt: 0, worldAt: 0, reviveAt: 0,
       t0, tOff: this.tickAt(t0), lastIn: Date.now() + ms + grace, view: '', attacker: null, got: {}, afk: false,

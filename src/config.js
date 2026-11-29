@@ -89,8 +89,8 @@ export const POPUPS = [
 export const RAINBOW = ['#ff6b6b', '#ffb347', '#fff36b', '#7dff8a', '#6bd5ff', '#8d7bff', '#e07bff'];
 
 export const UPDATE = {
-  v: '2026-11-29h',
-  notes: 'New: five fish (Parrotfish, Wrasse, Tang, Trunkfish, Foureye), Cherub flaps instead of shielding, and floods you can float in. Click here for the full list.',
+  v: '2026-11-30a',
+  notes: 'Five core fish for every mode, plus support fish that help the whole team in Co-op. Click here for the full list.',
 };
 
 /** Bubble colors, unlocked by achievements. film: how strong the soap-film shimmer is. */
@@ -269,66 +269,67 @@ export const BOOT_LINES = [
 export const FISH = {
   electra: {
     name: 'Electra', role: 'Trickster', r: 33, speed: 1, drain: 1, air: 0.9, score: 1, caps: 1, luck: 0, spin: 1.5, cutAir: 0.025,
-    blurb: 'Spin shots curve hard.',
+    blurb: 'Spin shots curve hard. Less air per bubble.',
     passive: 'Static Spin',
     ab: 'hover', cost: 0.1, cd: 2.5, dur: 1.0, abName: 'Bubble Brake', abDesc: 'Stops for a second',
   },
   puffer: {
     name: 'Puffer', role: 'Tank', r: 33, speed: 0.88, drain: 1.03, air: 1, score: 1, caps: 1, luck: 0, spiky: 8,
-    blurb: 'Slow, steady, tough.',
+    blurb: 'Spikes take a hit for the scrollbar. Slow.',
     passive: 'Spiky Hide',
     ab: 'puff', cost: 0.2, cd: 4, dur: 0, abName: 'Puff', abDesc: 'Blasts everything nearby',
   },
   sword: {
     name: 'Swordfish', role: 'Striker', r: 32, speed: 1.03, drain: 1, air: 1, score: 1, caps: 1, luck: 0, dmg: 2, nr: 1.6,
-    blurb: 'Hits twice as hard.',
+    blurb: 'Hits twice as hard. Swims a bit fast.',
     passive: 'Pressure Point',
     ab: 'dash', cost: 0.07, cd: 1.5, dur: 0.75, windup: 0.15, force: 5, abName: 'Dash', abDesc: 'Rams through glass',
   },
-  cherub: {
-    name: 'Cherub', role: 'Breather', r: 33, speed: 1, drain: 1, air: 1.2, score: 0.9, caps: 1, luck: 0, angel: 0.3,
-    blurb: 'Breathes easy.',
-    passive: 'Guardian Angel',
-    ab: 'flap', cost: 0.24, cd: 8, dur: 0, abName: 'Flap', abDesc: 'Flaps back up once',
-  },
-  goldie: {
-    name: 'Goldie', role: 'Lucky', r: 33, speed: 1, drain: 1.06, air: 1, score: 1, caps: 1.4, luck: 0.5, gold: 0.15,
-    blurb: 'Lucky with capsules.',
-    passive: 'Midas Touch',
-    ab: 'wish', cost: 0.14, cd: 4, dur: 0, abName: 'Wish', abDesc: 'Pulls in good capsules',
-  },
-  parrot: {
-    name: 'Parrotfish', role: 'Scorer', r: 33, speed: 1, drain: 1.04, air: 1, score: 1.12, caps: 1, luck: 0,
-    blurb: 'Crunches glass for points.',
-    passive: 'Coral Crunch',
-    ab: 'frenzy', cost: 0.16, cd: 9, dur: 4, abName: 'Frenzy', abDesc: 'Double points, faster scroll',
-  },
   wrasse: {
-    name: 'Wrasse', role: 'Caster', r: 31, speed: 1, drain: 1, air: 0.95, score: 1, caps: 1, luck: 0,
-    blurb: 'Quick and sparky.',
-    passive: 'Blue Streak',
+    name: 'Wrasse', role: 'Zapper', r: 31, speed: 1, drain: 1, air: 0.85, score: 1, caps: 1, luck: 0, wire: 125,
+    blurb: 'Broken glass sparks to the next brick. Less air per bubble.',
+    passive: 'Live Wire',
     ab: 'zap', cost: 0.12, cd: 4, dur: 0, zap: 5, abName: 'Zap', abDesc: 'Shocks the nearest glass',
   },
-  tang: {
-    name: 'Tang', role: 'Support', r: 33, speed: 1, drain: 1, air: 1, score: 1.04, caps: 1.15, luck: 0.4,
-    blurb: 'Never swims alone.',
-    passive: 'School',
-    ab: 'twin', cost: 0.15, cd: 7, dur: 7, abName: 'Buddy', abDesc: 'Calls a buddy bubble',
-  },
   trunk: {
-    name: 'Trunkfish', role: 'Guard', r: 34, speed: 0.93, drain: 1, air: 1, score: 0.92, caps: 1, luck: 0, pw: 1.1,
-    blurb: 'Boxy and dependable.',
+    name: 'Trunkfish', role: 'Guard', r: 40, speed: 0.9, drain: 1, air: 1, score: 0.88, caps: 1, luck: 0, pw: 1.12,
+    blurb: 'Big bubble, wide scrollbar. Slow, fewer points.',
     passive: 'Wide Load',
     ab: 'brace', cost: 0.16, cd: 8, dur: 5, abName: 'Brace', abDesc: 'Widens the scrollbar',
   },
+  cherub: {
+    name: 'Cherub', role: 'Healer', r: 33, speed: 1, drain: 1, air: 1.2, score: 0.85, caps: 1, luck: 0, angel: 0.3, team: 1,
+    blurb: 'Breathes for the whole team. Fewer points.',
+    passive: 'Guardian Angel',
+    ab: 'bless', cost: 0.2, cd: 8, dur: 0, abName: 'Bless', abDesc: 'Flaps up, +15 O₂ to every teammate',
+  },
+  goldie: {
+    name: 'Goldie', role: 'Lucky', r: 33, speed: 1, drain: 1.06, air: 1, score: 1, caps: 1.4, luck: 0.5, gold: 0.15, team: 1,
+    blurb: 'Golden bubbles, fewer scams. Gets hungry.',
+    passive: 'Midas Touch',
+    ab: 'wish', cost: 0.14, cd: 5, dur: 0, abName: 'Wish', abDesc: 'A good capsule for everyone',
+  },
+  tang: {
+    name: 'Tang', role: 'Buddy', r: 33, speed: 1, drain: 1, air: 1, score: 1, caps: 1.15, luck: 0.4, team: 1,
+    blurb: 'Never swims alone.',
+    passive: 'School',
+    ab: 'twin', cost: 0.15, cd: 8, dur: 6, abName: 'School', abDesc: 'Buddy bubbles for the whole team',
+  },
   foureye: {
-    name: 'Foureye', role: 'Seer', r: 33, speed: 1, drain: 1.04, air: 1, score: 1, caps: 1, luck: 0, wise: 1,
-    blurb: 'Never falls for junk.',
+    name: 'Foureye', role: 'Seer', r: 33, speed: 1, drain: 1.04, air: 1, score: 1, caps: 1, luck: 0, wise: 1, team: 1,
+    blurb: 'Never falls for junk. Gets hungry.',
     passive: 'False Eye',
-    ab: 'peek', cost: 0.12, cd: 6, dur: 3.5, abName: 'Peek', abDesc: 'Slows everything down',
+    ab: 'peek', cost: 0.12, cd: 7, dur: 3.5, abName: 'Peek', abDesc: 'Slows everyone down',
+  },
+  parrot: {
+    name: 'Parrotfish', role: 'Crusher', r: 33, speed: 1, drain: 1.04, air: 1, score: 1.12, caps: 1, luck: 0, team: 1,
+    blurb: 'More points. Gets hungry.',
+    passive: 'Coral Crunch',
+    ab: 'crunch', cost: 0.18, cd: 9, dur: 3, abName: 'Crunch', abDesc: 'Everyone bites through glass',
   },
 };
 export const FISH_IDS = Object.keys(FISH);
+export const CORE_IDS = FISH_IDS.filter((k) => !FISH[k].team);
 /** Abilities are paid for in air, but never below this much. */
 export const AB_FLOOR = 0.08;
 export const FISH_IMG = { electra: 'fish', puffer: 'fish-puffer', sword: 'fish-sword', cherub: 'fish-cherub', goldie: 'fish-goldie', parrot: 'fish-parrot', wrasse: 'fish-wrasse', tang: 'fish-tang', trunk: 'fish-trunk', foureye: 'fish-foureye' };

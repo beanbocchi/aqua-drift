@@ -1,6 +1,6 @@
 // Fish class abilities (Space). Part of the shared simulation, so it runs on the server too.
-import { G, primary, breed, sweighted } from './state.js';
-import { CAPSULE_POOL, GOOD_CAPSULES, PADDLE_Y, AB_FLOOR } from './config.js';
+import { G, primary, breed, sweighted, hooks } from './state.js';
+import { CAPSULE_POOL, GOOD_CAPSULES, PADDLE_Y, AB_FLOOR, FISH } from './config.js';
 import { offY } from './level.js';
 import { destroyObs, crackPillar } from './scoring.js';
 import { blast } from './boss.js';
@@ -86,19 +86,38 @@ function zap(f, n) {
   }
 }
 
+const BLESS = 0.15;
+
+/** A support fish's ability, landing in this world (from yourself, or from a teammate through the server). */
+export function applyAid(k, by) {
+  if (G.state !== 'play' || G.spectate || !G.level) return;
+  if (k === 'bless') { if (by) G.air = Math.min(1, G.air + BLESS); }
+  else if (k === 'wish') wish();
+  else if (k === 'twin') G.fx.buddy = Math.max(G.fx.buddy, FISH.tang.dur);
+  else if (k === 'peek') G.fx.slow = Math.max(G.fx.slow, FISH.foureye.dur);
+  else if (k === 'crunch') G.fx.pierce = Math.max(G.fx.pierce, FISH.parrot.dur);
+  const f = primary();
+  if (by && f) {
+    const F = Object.values(FISH).find((x) => x.ab === k);
+    addText(f.x, f.y - f.r - 30, `${by}: ${F ? F.abName : k}!`, '#d9ffb0', 22);
+    burst(f.x, f.y, 16, ['#ffffff', '#d9ffb0', '#9fe6ff'], 'spark');
+    sfx.power();
+  }
+}
+
 function activate(B, f) {
   G.abT = B.cd;
   G.air -= B.cost;
   G.abOn = B.dur;
   if (B.ab === 'puff') puff(f);
-  else if (B.ab === 'flap') flap(f);
-  else if (B.ab === 'frenzy') G.fx.overclock = Math.max(G.fx.overclock || 0, B.dur);
-  else if (B.ab === 'zap') zap(f, B.zap);
-  else if (B.ab === 'twin') G.fx.buddy = Math.max(G.fx.buddy || 0, B.dur);
-  else if (B.ab === 'brace') { G.fx.wide = Math.max(G.fx.wide || 0, B.dur); G.fx.tiny = 0; }
-  else if (B.ab === 'peek') G.fx.slow = Math.max(G.fx.slow || 0, B.dur);
   else if (B.ab === 'dash') { G.dashF = B.force; f.sq = 1; }
-  else if (B.ab === 'wish') wish();
+  else if (B.ab === 'zap') zap(f, B.zap);
+  else if (B.ab === 'brace') { G.fx.wide = Math.max(G.fx.wide, B.dur); G.fx.tiny = 0; }
+  if (B.team) {
+    if (B.ab === 'bless') flap(f);
+    applyAid(B.ab, '');
+    hooks.aid(B.ab);
+  }
   addText(f.x, f.y - f.r - 30, B.abName + '!', '#fff2a0', 26);
   sfx.power();
 }

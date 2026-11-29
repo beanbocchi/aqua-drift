@@ -1,5 +1,5 @@
 // Fish class picker (menu and Messenger lobby) and the in-game ability button.
-import { FISH, FISH_IDS, FISH_IMG } from './config.js';
+import { FISH, FISH_IDS, CORE_IDS, FISH_IMG } from './config.js';
 import { G, breed } from './state.js';
 import { myBreed } from './flow.js';
 import { sendBreed } from './net/session.js';
@@ -8,6 +8,9 @@ import { canAfford } from './ability.js';
 
 const src = (id) => `assets/${FISH_IMG[id]}.png`;
 const pickers = () => document.querySelectorAll('.fish-pick');
+/** The menu picker is for solo runs: only the core fish. The Messenger lobby (compact) shows the co-op support fish too. */
+const rosterOf = (box) => (box.classList.contains('compact') ? FISH_IDS : CORE_IDS);
+const lobbyOpen = () => !document.getElementById('msn').classList.contains('hidden');
 
 const infoHtml = (F) => `<p class="fi-blurb">${F.blurb}</p>
   <div class="fi-ab"><kbd>Space</kbd><b>${F.abName}</b> · ${F.abDesc} <i>${o2(F.cost)}</i></div>`;
@@ -25,7 +28,7 @@ function showTip(card, id, ms = 0) {
   }
   const F = FISH[id];
   tipId = id;
-  tip.innerHTML = `<div class="fi-head"><b>${F.name}</b><span>${F.role}</span></div>${infoHtml(F)}`;
+  tip.innerHTML = `<div class="fi-head"><b>${F.name}</b><span>${F.role}</span>${F.team ? '<em>Co-op</em>' : ''}</div>${infoHtml(F)}`;
   tip.hidden = false;
   const r = card.getBoundingClientRect(), t = tip.getBoundingClientRect();
   tip.style.left = `${clamp(r.left + r.width / 2 - t.width / 2, 8, innerWidth - t.width - 8)}px`;
@@ -34,16 +37,16 @@ function showTip(card, id, ms = 0) {
   if (ms) tipHide = setTimeout(hideTip, ms);
 }
 function hideTip() { if (tip) tip.hidden = true; tipId = ''; }
-const cardOf = (box, id) => box.children[FISH_IDS.indexOf(id)];
+const cardOf = (box, id) => box.children[rosterOf(box).indexOf(id)];
 
 function render() {
   const cur = myBreed();
   for (const box of pickers()) {
     box.innerHTML = '';
-    for (const id of FISH_IDS) {
+    for (const id of rosterOf(box)) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'fish-card';
+      b.className = FISH[id].team ? 'fish-card team' : 'fish-card';
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(id === cur));
       b.setAttribute('aria-describedby', 'fishTip');
@@ -63,8 +66,9 @@ function render() {
 }
 
 export function cycleFish(d) {
-  const i = FISH_IDS.indexOf(myBreed());
-  choose(FISH_IDS[(i + d + FISH_IDS.length) % FISH_IDS.length]);
+  const ids = lobbyOpen() ? FISH_IDS : CORE_IDS;
+  const i = ids.indexOf(myBreed());
+  choose(ids[(Math.max(i, d > 0 ? -1 : 0) + d + ids.length) % ids.length]);
 }
 
 function choose(id) {

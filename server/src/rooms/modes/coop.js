@@ -99,6 +99,13 @@ export const coop = {
     this.system(`${p.name} caught a restore point. ${d.name} is back!`);
   },
 
+  /** A support fish used its ability: the same help lands in every other living teammate's world. */
+  aid(id, k) {
+    const s = this.state, p = s.players.get(id);
+    if (s.phase !== 'play' || !p || !p.alive) return;
+    this.eventAll('aid', { k, by: p.name }, (q) => q !== id && s.players.get(q)?.alive);
+  },
+
   bossHit(id, i, z) {
     const s = this.state, b = s.boss;
     const p = s.players.get(id);
