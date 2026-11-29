@@ -145,6 +145,7 @@ export function fillCrash({ title, msg, metres, score, best, isBest, checkpoint 
   $('crashDist').textContent = metres.toLocaleString('en-US') + ' m';
   $('crashScore').textContent = score.toLocaleString('en-US');
   $('crashBest').textContent = best.toLocaleString('en-US');
+  $('crashOrbs').textContent = `${Math.min(5, G.runOrbs || 0)}/5`;
   show($('crashNewBest'), isBest);
   const rb = $('restoreBtn');
   rb.hidden = !checkpoint;

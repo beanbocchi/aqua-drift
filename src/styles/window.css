@@ -95,7 +95,7 @@
 }
 .ico-err::after { transform: rotate(-45deg); }
 
-.crash-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.crash-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
 .crash-stats div {
   display: grid;
   gap: 2px;
