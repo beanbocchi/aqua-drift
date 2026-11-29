@@ -5,6 +5,7 @@ import { V } from './view.js';
 import { addText } from './effects.js';
 import { sfx } from './audio.js';
 import { say } from './narrator.js';
+import { toast } from './toast.js';
 import { lerp, rand } from './util.js';
 
 export const zoneKey = () => zoneByIdx(G.zoneIdx).key;
@@ -22,6 +23,7 @@ function dropAir(dt) {
   spawnAir(G.camX + sx, 70);
 }
 
+let lowAirAt = 0;
 export function updateAir(dt) {
   dropAir(dt);
   G.air -= AIR_DRAIN * (1 + G.zoneIdx * AIR_DRAIN_STEP) * (G.mod.drain || 1) * breed().drain * (G.boss ? AIR_DROP.bossDrain : 1) * (G.rain > 0 ? 0.5 : 1) * dt;
@@ -29,6 +31,10 @@ export function updateAir(dt) {
     G.airWarn = 1.1;
     sfx.airLow();
     say('air', { cooldown: 30000 });
+    if (!G.replay && !G.spectate && Date.now() - lowAirAt > 90000) {
+      lowAirAt = Date.now();
+      toast('Your bubble is running low', 'You might want to grab an air bubble soon.', 'balloon', 4, '🔋');
+    }
   }
   if (G.air > 0) return true;
   G.air = 0;
