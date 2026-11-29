@@ -5,6 +5,7 @@ import { myBreed } from './flow.js';
 import { sendBreed } from './net/session.js';
 import { store, clamp, o2 } from './util.js';
 import { canAfford } from './ability.js';
+import { startDemo, stopDemo } from './fishdemo.js';
 
 const src = (id) => `assets/${FISH_IMG[id]}.png`;
 const pickers = () => document.querySelectorAll('.fish-pick');
@@ -12,8 +13,8 @@ const pickers = () => document.querySelectorAll('.fish-pick');
 const rosterOf = (box) => (box.classList.contains('compact') ? FISH_IDS : CORE_IDS);
 const lobbyOpen = () => !document.getElementById('msn').classList.contains('hidden');
 
-const infoHtml = (F) => `<p class="fi-blurb">${F.blurb}</p>
-  <div class="fi-ab"><kbd>Space</kbd><b>${F.abName}</b> · ${F.abDesc} <i>${o2(F.cost)}</i></div>`;
+const infoHtml = (F) => `<div class="fi-ab"><kbd>Space</kbd><b>${F.abName}</b> ${F.abDesc} <i>${o2(F.cost)}</i></div>
+  <p class="fi-blurb">${F.blurb}</p>`;
 
 /** Hover (or keyboard focus) on a fish card shows what that fish does, in a Win7 tooltip. */
 let tip = null, tipId = '', tipHide = 0;
@@ -29,6 +30,8 @@ function showTip(card, id, ms = 0) {
   const F = FISH[id];
   tipId = id;
   tip.innerHTML = `<div class="fi-head"><b>${F.name}</b><span>${F.role}</span>${F.team ? '<em>Co-op</em>' : ''}</div>${infoHtml(F)}`;
+  const demo = startDemo(id);
+  if (demo) tip.querySelector('.fi-head').after(demo);
   tip.hidden = false;
   const r = card.getBoundingClientRect(), t = tip.getBoundingClientRect();
   tip.style.left = `${clamp(r.left + r.width / 2 - t.width / 2, 8, innerWidth - t.width - 8)}px`;
@@ -36,7 +39,7 @@ function showTip(card, id, ms = 0) {
   clearTimeout(tipHide);
   if (ms) tipHide = setTimeout(hideTip, ms);
 }
-function hideTip() { if (tip) tip.hidden = true; tipId = ''; }
+function hideTip() { if (tip) tip.hidden = true; tipId = ''; stopDemo(); }
 const cardOf = (box, id) => box.children[rosterOf(box).indexOf(id)];
 
 function render() {

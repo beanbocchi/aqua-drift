@@ -217,15 +217,22 @@ function mateView(i) {
 
 /** Shared co-op: every other live player's thumb, faded under ours and tinted in their color, with their air inside.
  * Names hide where they would sit on our thumb or on another name. */
+let matesAt = 0;
 function syncMates(theme) {
   let n = 0;
   if (shared() && G.state === 'play') {
-    const mine = G.spectate ? null : G.paddle, tags = [];
+    const mine = G.spectate ? null : G.paddle, tags = [], now = performance.now();
+    const k = 1 - Math.exp(-Math.min(0.1, (now - (matesAt || now)) / 1000) * 14);
+    matesAt = now;
     G.slots.forEach((s, i) => {
       if (i === G.me || s.spectate || s.gone) return;
-      const v = mateView(n++), P = s.paddle, cx = P.x + P.w / 2;
+      const v = mateView(n++), sim = s.paddle;
+      // Their input reaches us late, so the sim snaps their thumb on every correction: draw it easing after the sim instead.
+      v.x = v.x === undefined || !v.c.visible || Math.abs(sim.x - v.x) > 400 ? sim.x : v.x + (sim.x - v.x) * k;
+      const P = { x: v.x, w: sim.w }, cx = P.x + P.w / 2;
       v.c.visible = true;
-      v.c.alpha = 0.6;
+      v.body.alpha = v.air.alpha = 0.32;
+      v.tag.alpha = 0.8;
       v.tag.visible = !(mine && P.x < mine.x + mine.w && P.x + P.w > mine.x) && !tags.some((x) => Math.abs(x - cx) < 70);
       if (v.tag.visible) tags.push(cx);
       v.body.texture = baked(`thumb:${theme}`, 24, PADDLE_H, (g) => art.thumb(g, 24, PADDLE_H, theme));
