@@ -286,16 +286,16 @@ export const FISH = {
     ab: 'dash', cost: 0.07, cd: 1.5, dur: 0.75, windup: 0.15, force: 5, abName: 'Dash', abDesc: 'Rams through glass',
   },
   wrasse: {
-    name: 'Wrasse', role: 'Zapper', r: 31, speed: 1, drain: 1, air: 0.85, score: 1, caps: 1, luck: 0, wire: 125,
+    name: 'Wrasse', role: 'Zapper', r: 31, speed: 1, drain: 1, air: 0.9, score: 1, caps: 1, luck: 0, wire: 125,
     blurb: 'Broken glass sparks to the next brick. Less air per bubble.',
     passive: 'Live Wire',
-    ab: 'zap', cost: 0.12, cd: 4, dur: 0, zap: 5, abName: 'Zap', abDesc: 'Shocks the nearest glass',
+    ab: 'zap', cost: 0.1, cd: 3, dur: 0, zapLen: 760, abName: 'Zap', abDesc: 'Lightning bolt straight ahead',
   },
   trunk: {
-    name: 'Trunkfish', role: 'Guard', r: 40, speed: 0.9, drain: 1, air: 1, score: 0.88, caps: 1, luck: 0, pw: 1.12,
-    blurb: 'Big bubble, wide scrollbar. Slow, fewer points.',
-    passive: 'Wide Load',
-    ab: 'brace', cost: 0.16, cd: 8, dur: 5, abName: 'Brace', abDesc: 'Widens the scrollbar',
+    name: 'Trunkfish', role: 'Wrecker', r: 38, speed: 0.88, drain: 1.03, air: 1, score: 1, caps: 1, luck: 0, plow: 1,
+    blurb: 'Plows through glass. Heavy and slow.',
+    passive: 'Bulldozer',
+    ab: 'slam', cost: 0.14, cd: 5, dur: 0.9, abName: 'Slam', abDesc: 'Dives straight down through everything',
   },
   cherub: {
     name: 'Cherub', role: 'Healer', r: 33, speed: 1, drain: 1, air: 1.2, score: 0.85, caps: 1, luck: 0, angel: 0.3, team: 1,

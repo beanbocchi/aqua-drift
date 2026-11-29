@@ -2,8 +2,8 @@ import { Container, Sprite, Graphics, Text, Color, TilingSprite, Texture } from 
 import { POWER, PILLAR_HP, VH, PADDLE_Y, FISH_IMG, SKINS, ZONES, ZONE_LEN } from '../config.js';
 import { settings } from '../settings.js';
 import { G, breed } from '../state.js';
-import { dashPower } from '../ability.js';
-import { burst } from '../effects.js';
+import { dashPower, slamming } from '../ability.js';
+import { burst, bolts } from '../effects.js';
 import { V, viewTop } from '../view.js';
 import { offY, popupClose, zoneByIdx } from '../level.js';
 import { predictPath } from '../fish.js';
@@ -38,7 +38,9 @@ const buddy = new Container();
 const buddyBody = new Sprite(), buddyFace = new Text({ text: '☺', style: { fontFamily: art.FONT, fontSize: 22, fontWeight: '700', fill: '#13652c' } });
 buddyBody.anchor.set(0.5); buddyFace.anchor.set(0.5, 0.55);
 buddy.addChild(buddyBody, buddyFace);
-L.addChild(obstacles, record, pickups, shade, orbLayer, aim, beadLayer, ribbon, fishLayer, buddy, fx, textLayer, cursorLayer);
+const zapG = new Graphics();
+zapG.blendMode = 'add';
+L.addChild(obstacles, record, pickups, shade, orbLayer, aim, beadLayer, ribbon, fishLayer, buddy, fx, zapG, textLayer, cursorLayer);
 
 function syncBuddy(playing) {
   const b = playing ? buddyPos() : null;
@@ -623,9 +625,10 @@ function syncFish(c, f) {
   p.bubble.tint = sk.tint;
   p.iri.alpha = Math.min(1, (0.42 + 0.12 * Math.sin(G.t * 1.3)) * sk.film);
   p.iri2.alpha = Math.min(1, (0.22 + 0.1 * Math.sin(G.t * 0.9 + 2)) * sk.film);
-  const ram = !f.name && f === G.fishes[0] && G.dashF > 0 && G.abOn > 0;
+  const slam = !f.name && f === G.fishes[0] && slamming();
+  const ram = slam || (!f.name && f === G.fishes[0] && G.dashF > 0 && G.abOn > 0);
   p.ring.visible = (G.fx.pierce > 0 || ram) && !f.name;
-  p.ring.alpha = ram ? 0.35 + 0.6 * dashPower() / (breed().force || 4) : 0.5 + 0.4 * Math.sin(G.t * 12);
+  p.ring.alpha = slam ? 0.95 : ram ? 0.35 + 0.6 * dashPower() / (breed().force || 4) : 0.5 + 0.4 * Math.sin(G.t * 12);
   syncTalk(p, f, f.name ? f : f === G.fishes[0] ? G.talk : null);
 }
 
@@ -685,6 +688,28 @@ const tex = {
   bead: () => baked('bead:6', 24, 24, (g) => art.bead(g, 6), { ox: 12, oy: 12 }),
   ring: () => baked('ripple', 68, 68, (g) => { g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2.5; g.beginPath(); g.arc(34, 34, 31, 0, Math.PI * 2); g.stroke(); g.strokeStyle = 'rgba(160,230,255,0.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(34, 34, 27, 0, Math.PI * 2); g.stroke(); }),
 };
+
+/** Zap bolts: a fresh jagged path every frame, glow then body then white core. */
+function syncBolts() {
+  zapG.clear();
+  for (const b of bolts) {
+    const a = 1 - b.life / b.max, flick = 0.6 + 0.4 * Math.random();
+    const len = Math.hypot(b.x2 - b.x1, b.y2 - b.y1), n = Math.max(2, Math.round(len / 34));
+    const nx = -(b.y2 - b.y1) / (len || 1), ny = (b.x2 - b.x1) / (len || 1);
+    const pts = [b.x1, b.y1];
+    for (let i = 1; i < n; i++) {
+      const k = i / n, j = (Math.random() - 0.5) * 34;
+      pts.push(b.x1 + (b.x2 - b.x1) * k + nx * j, b.y1 + (b.y2 - b.y1) * k + ny * j);
+    }
+    pts.push(b.x2, b.y2);
+    for (const [w, c, al] of [[16, 0x2f9bff, 0.28], [7, 0x8fe4ff, 0.7], [2.5, 0xffffff, 1]]) {
+      zapG.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length; i += 2) zapG.lineTo(pts[i], pts[i + 1]);
+      zapG.stroke({ width: w * (0.6 + 0.4 * a), color: c, alpha: al * a * flick, cap: 'round', join: 'round' });
+    }
+    zapG.circle(b.x2, b.y2, 14 * a + 6).fill({ color: 0xbff4ff, alpha: 0.5 * a * flick });
+  }
+}
 
 const particles = new SpritePool(fx);
 function syncParticles() {
@@ -899,6 +924,7 @@ export function syncWorld() {
   if (playing) { syncOrbs(); syncCue(); } else { orbs.begin(); orbs.end(); cue.clear(); }
   syncShade(playing);
   syncParticles();
+  syncBolts();
   syncAim();
 }
 

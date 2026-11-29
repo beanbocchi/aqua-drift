@@ -66,6 +66,13 @@ export function puffWave(x, y, r) {
   for (let i = 0; i < 2; i++) G.particles.push({ x, y, vx: 0, vy: 0, life: -i * 0.08, max: 0.45 + i * 0.12, size: r * 0.61, kind: 'ring', rot: 0, vr: 0, color: '#ffffff', flat: 1 });
 }
 
+/** Wrasse's Zap: lightning bolts, redrawn jagged every frame until they fade. */
+export const bolts = [];
+export function bolt(x1, y1, x2, y2) {
+  if (G.replay) return;
+  bolts.push({ x1, y1, x2, y2, life: 0, max: 0.38 });
+}
+
 /** The fish's bubble popping: a ring, flung droplets and a few soap-film shards. */
 export function popBubble(x, y, r) {
   if (G.replay) return;
@@ -109,4 +116,6 @@ export function updateEffects(dt) {
   for (const tx of G.texts) { tx.life += dt; tx.y -= (tx.screen ? 14 : 40) * dt; }
   G.texts = G.texts.filter((tx) => tx.life < tx.max);
   G.shake = Math.max(0, G.shake - dt * 40);
+  for (const b of bolts) b.life += dt;
+  for (let i = bolts.length - 1; i >= 0; i--) if (bolts[i].life >= bolts[i].max) bolts.splice(i, 1);
 }

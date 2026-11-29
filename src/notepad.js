@@ -10,8 +10,10 @@ Version 2026-11-30a
     Cherub blesses everyone with air, Goldie wishes a capsule for everyone,
     Tang sends buddy bubbles, Foureye slows everyone down, Parrotfish lets
     the team bite through glass
-  * Wrasse's Live Wire: broken glass sparks into the next brick
-  * Trunkfish has a big bubble and a wide scrollbar, but swims slowly
+  * Wrasse's Live Wire: broken glass sparks into the next brick.
+    Zap fires a lightning bolt straight ahead (pillars stop it)
+  * Trunkfish plows through glass without bouncing, and Slam dives
+    straight down through everything. Heavy and slow
   * The playfield is taller and wider
 
 Version 2026-11-29h

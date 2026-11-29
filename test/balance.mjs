@@ -35,7 +35,7 @@ function play(kind, seed) {
         want = L.x + err;
         const reach = Math.abs(want - pc) / 1200;
         const miss = reach > L.t + 0.05 && L.t < 0.6;
-        if (s.abT <= 0 && s.air > 0.3 + B.cost && miss && ['hover', 'bless', 'brace', 'peek'].includes(B.ab)) inp.ab = 1;
+        if (s.abT <= 0 && s.air > 0.3 + B.cost && miss && ['hover', 'bless', 'peek'].includes(B.ab)) inp.ab = 1;
       } else {
         let best = null;
         if (s.air < 0.75) for (const c of s.level.capsules) {
@@ -54,9 +54,19 @@ function play(kind, seed) {
         if (near >= 3) inp.ab = 1;
       }
       if (s.abT <= 0 && s.air > 0.3 + B.cost && ['wish', 'crunch', 'twin'].includes(B.ab)) inp.ab = 1;
-      if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'zap') {
-        const near = s.level.obs.filter((o) => !o.dead && (o.type === 'brick' || o.type === 'popup') && Math.hypot(o.x + o.w / 2 - f.x, o.y + o.h / 2 - f.y) < 420).length;
-        if (near >= 4) inp.ab = 1;
+      if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'slam' && f.vy < 0) {
+        const pc = s.paddle.x + s.paddle.w / 2 + s.camX;
+        const below = s.level.obs.filter((o) => !o.dead && (o.type === 'brick' || o.type === 'popup') && o.y > f.y && Math.abs(o.x + o.w / 2 - f.x) < 50).length;
+        if (below >= 2 && Math.abs(pc - f.x) < 120) inp.ab = 1;
+      }
+      if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'zap' && f.vy < 0) {
+        const sp = Math.hypot(f.vx, f.vy), dx = f.vx / sp, dy = f.vy / sp;
+        const inLine = s.level.obs.filter((o) => {
+          if (o.dead || (o.type !== 'brick' && o.type !== 'popup')) return false;
+          const rx = o.x + o.w / 2 - f.x, ry = o.y + o.h / 2 - f.y, t = rx * dx + ry * dy;
+          return t > 0 && t < B.zapLen && Math.abs(rx * dy - ry * dx) < 40;
+        }).length;
+        if (inLine >= 3) inp.ab = 1;
       }
       if (inp.ab) uses++;
     }

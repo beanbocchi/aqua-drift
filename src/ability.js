@@ -4,11 +4,11 @@ import { CAPSULE_POOL, GOOD_CAPSULES, PADDLE_Y, AB_FLOOR, FISH } from './config.
 import { offY } from './level.js';
 import { destroyObs, crackPillar } from './scoring.js';
 import { blast } from './boss.js';
-import { burst, addText, puffWave } from './effects.js';
+import { burst, addText, puffWave, bolt } from './effects.js';
 import { sfx } from './audio.js';
 
 const GOOD = CAPSULE_POOL.filter(([k]) => GOOD_CAPSULES.includes(k));
-const PUFF_R = 190, ZAP_R = 420;
+const PUFF_R = 190;
 let brokeAt = -9;
 
 export const canAfford = (B = breed()) => G.air - B.cost >= AB_FLOOR;
@@ -27,13 +27,15 @@ export function dashPower() {
   return k > 0 ? Math.min(G.dashF, Math.ceil(B.force * k)) : 0;
 }
 
-export function endDash() { if (dashK() > 0) { G.abOn = 0; G.dashF = 0; } }
+export const slamming = () => G.abOn > 0 && breed().ab === 'slam';
+export function endSlam() { if (slamming()) G.abOn = 0; }
+export function endDash() { if (dashK() > 0) { G.abOn = 0; G.dashF = 0; } endSlam(); }
 
 export function abilitySpeed() {
   if (G.abOn <= 0) return 1;
   const a = breed().ab;
   if (a === 'dash') { const k = dashK(); return k === 0 ? 0.12 : 1 + 0.6 * k; }
-  return a === 'hover' ? 0.28 : 1;
+  return a === 'hover' ? 0.28 : a === 'slam' ? 1.9 : 1;
 }
 
 function puff(f) {
@@ -69,21 +71,29 @@ function flap(f) {
   burst(f.x, f.y + f.r * 0.6, 22, ['#ffffff', '#fff6d8', '#cdefff'], 'bubble');
 }
 
-function zap(f, n) {
-  const near = [];
-  for (const o of G.level.obs) {
-    if (o.dead || o.kid === 'uac' || o.fixed || (o.type !== 'brick' && o.type !== 'popup')) continue;
-    const oy = o.y + offY(o), d = Math.hypot(o.x + o.w / 2 - f.x, oy + o.h / 2 - f.y);
-    if (d < ZAP_R) near.push([d, o, oy]);
+/** Wrasse's Zap: a straight bolt along the swim direction. Glass on the way shatters; a pillar or a boss stops it. */
+function zap(f, len) {
+  const sp = Math.hypot(f.vx, f.vy) || 1, dx = f.vx / sp, dy = f.vy / sp, W = 26;
+  const live = G.level.obs.filter((o) => !o.dead && !(o.type === 'popup' && o.kid === 'uac'));
+  const hit = new Set();
+  let end = len;
+  for (let t = 0; t <= end; t += 10) {
+    const x = f.x + dx * t, y = f.y + dy * t;
+    for (const o of live) {
+      if (hit.has(o)) continue;
+      const oy = o.y + offY(o);
+      if (x < o.x - W || x > o.x + o.w + W || y < oy - W || y > oy + o.h + W) continue;
+      hit.add(o);
+      const cx = Math.max(o.x, Math.min(x, o.x + o.w)), cy = Math.max(oy, Math.min(y, oy + o.h));
+      burst(cx, cy, 10, ['#ffffff', '#bff4ff', '#4ab8ff'], 'spark');
+      if (o.type === 'brick' || o.type === 'popup') { destroyObs(o, oy, 'pierce'); continue; }
+      if (o.type === 'boss') blast(o, cx, cy, 'Zap!');
+      else if (o.type === 'pillar' && !o.fixed) crackPillar(o, cx, cy, oy, 2);
+      end = t;
+    }
   }
-  near.sort((a, b) => a[0] - b[0]);
-  let x = f.x, y = f.y;
-  for (const [, o, oy] of near.slice(0, n)) {
-    const tx = o.x + o.w / 2, ty = oy + o.h / 2;
-    for (let i = 1; i <= 5; i++) burst(x + (tx - x) * i / 5 + (Math.random() - 0.5) * 16, y + (ty - y) * i / 5 + (Math.random() - 0.5) * 16, 2, ['#ffffff', '#9fe6ff', '#4ab8ff'], 'spark');
-    destroyObs(o, oy, 'pierce');
-    x = tx; y = ty;
-  }
+  bolt(f.x + dx * f.r, f.y + dy * f.r, f.x + dx * end, f.y + dy * end);
+  G.shake = Math.max(G.shake, 7);
 }
 
 const BLESS = 0.15;
@@ -111,8 +121,8 @@ function activate(B, f) {
   G.abOn = B.dur;
   if (B.ab === 'puff') puff(f);
   else if (B.ab === 'dash') { G.dashF = B.force; f.sq = 1; }
-  else if (B.ab === 'zap') zap(f, B.zap);
-  else if (B.ab === 'brace') { G.fx.wide = Math.max(G.fx.wide, B.dur); G.fx.tiny = 0; }
+  else if (B.ab === 'zap') zap(f, B.zapLen);
+  else if (B.ab === 'slam') { f.vx = f.face * 0.08; f.vy = 1; f.sq = 1; burst(f.x, f.y - f.r, 16, ['#ffffff', '#ffe08a', '#c9a24a'], 'spark'); }
   if (B.team) {
     if (B.ab === 'bless') flap(f);
     applyAid(B.ab, '');

@@ -1,11 +1,11 @@
 // The fish-in-a-bubble: creation, collision physics, and the aim-line prediction.
 import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H, PADDLE_KEY_SPEED, PILLAR_HP } from './config.js';
-import { dashPower, endDash } from './ability.js';
+import { dashPower, endDash, endSlam, slamming } from './ability.js';
 import { G, breed, hooks } from './state.js';
 import { V, viewTop } from './view.js';
 import { offY, popupClose } from './level.js';
 import { destroyObs, addScore, addAir, crackPillar } from './scoring.js';
-import { hitBoss, hitUac } from './boss.js';
+import { hitBoss, hitUac, blast } from './boss.js';
 import { hitDownload, hitScan, hitMonkey } from './web2.js';
 import { say } from './narrator.js';
 import { burst, addText, buzz, hitStop } from './effects.js';
@@ -84,7 +84,14 @@ function hitRect(f, o) {
   const c = contact(f, o);
   if (!c) return;
   shove(o, c);
+  if (slamming()) {
+    G.shake = Math.max(G.shake, 6);
+    if (breakable(o)) { destroyObs(o, c.oy, 'pierce'); return; }
+    if (o.type === 'pillar' && !o.fixed) crackPillar(o, c.cx, c.cy, c.oy, 2);
+    else if (o.type === 'boss') blast(o, c.cx, c.cy, 'Slam!');
+  }
   if (breakable(o) && G.fx.pierce > 0) { destroyObs(o, c.oy, 'pierce'); return; }
+  if (breed().plow && o.type === 'brick' && (o.hp ?? 1) <= 1) { destroyObs(o, c.oy, 'hit'); f.sq = 1; return; }
   const pw = dashPower();
   if (pw > 0 && (breakable(o) || (o.type === 'pillar' && !o.fixed))) {
     if (smash(o, c, pw) && dashPower() > 0) return;
@@ -263,6 +270,7 @@ export function stepFish(f, dt) {
     }
     f.y = Math.min(f.y, PADDLE_Y - f.r);
     f.sq = 1;
+    endSlam();
     G.paddle.glow = 1;
     if (Math.abs(hit) > 0.93) closeCall(f.x);
     G.airHits = 0;
