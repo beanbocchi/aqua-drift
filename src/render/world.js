@@ -267,6 +267,9 @@ const bosses = new Binder(obstacles, (o) => {
   updText.position.set(86, BTN_Y - 42);
   updText.visible = false;
   const flash = new Graphics().roundRect(0, 0, BOSS_W, BOSS_H, 10).fill(0xffffff);
+  const lock = new Text({ text: '', style: { fontFamily: art.FONT, fontWeight: '800', fontSize: 16, fill: '#fff4e6', stroke: { color: '#7a3a00', width: 4 } }, resolution: V.DPR * V.S });
+  lock.anchor.set(0.5, 1);
+  lock.position.set(BOSS_W / 2, -26);
   const busy = new Container();
   for (let i = 0; i < 14; i++) {
     const a0 = (i / 14) * Math.PI * 1.5;
@@ -275,8 +278,8 @@ const bosses = new Binder(obstacles, (o) => {
   busy.addChild(new Graphics().circle(0, 0, 22).stroke({ width: 9, color: 0x0a4a8a, alpha: 0.12 }));
   busy.position.set(BOSS_W / 2, BOSS_H / 2 + 6);
   busy.visible = false;
-  c.addChild(...ghosts, body, white, glow, hp, upd, updText, busy, flash);
-  c.parts = { body, ghosts, white, glow, hp, upd, updText, busy, flash, shown: -1, pct: -1, nr: false, hist: [] };
+  c.addChild(...ghosts, body, white, glow, hp, upd, updText, busy, flash, lock);
+  c.parts = { body, ghosts, white, glow, hp, upd, updText, busy, flash, lock, shown: -1, pct: -1, nr: false, hist: [] };
   return c;
 }, (c, o) => {
   const p = c.parts;
@@ -327,6 +330,13 @@ const bosses = new Binder(obstacles, (o) => {
       .roundRect(70, -18, Math.max(6, w * k), 10, 5).fill(k > 0.35 ? 0x3fd17a : 0xff5050);
   }
   p.flash.alpha = o.flash * 0.6;
+  const kids = G.level.obs.reduce((n, k) => n + (k.kid && !k.dead && k.kid !== 'uac' ? 1 : 0), 0);
+  p.lock.visible = kids > 0;
+  if (kids) {
+    const t = `🔒 Close ${kids} dialog${kids > 1 ? 's' : ''} first`;
+    if (p.lock.text !== t) p.lock.text = t;
+    p.lock.alpha = 0.75 + 0.25 * Math.sin(G.t * 6);
+  }
   p.body.alpha = o.glitch > 0 ? (Math.random() < 0.5 ? 0.25 : 0.9) : 1;
   const j = o.glitch > 0 ? 14 : o.kind === 'orbit' && o.ph > 0 ? 2.5 : 0;
   c.position.set(o.x + (j ? (Math.random() - 0.5) * 2 * j : 0), o.y + (j && o.glitch > 0 ? (Math.random() - 0.5) * 6 : 0));
@@ -388,6 +398,13 @@ function syncShade(playing) {
   const o = playing && G.boss;
   if (!o) return;
   const bo = bossBlackout();
+  const pulse = 0.35 + 0.3 * Math.abs(Math.sin(G.t * 4));
+  for (const k of G.level.obs) {
+    if (!k.kid || k.dead || k.kid === 'uac') continue;
+    const kx = k.x + k.w / 2, ky = k.y + offY(k);
+    shade.moveTo(o.x + BOSS_W / 2, o.y + BOSS_H).lineTo(kx, ky).stroke({ width: 3, color: 0xffb060, alpha: pulse })
+      .roundRect(k.x - 4, ky - 4, k.w + 8, k.h + 8, 8).stroke({ width: 3, color: 0xffb060, alpha: pulse + 0.2 });
+  }
   if (bo > 0) shade.rect(G.camX - 60, -60, V.VW + 120, VH + 120).fill({ color: 0x000814, alpha: 0.93 * bo });
   else if (o.panic) shade.rect(G.camX - 60, -60, V.VW + 120, VH + 120).fill({ color: 0x0018a8, alpha: 0.1 + 0.05 * Math.sin(G.t * 8) });
   const m = o.mv;

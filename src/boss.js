@@ -135,7 +135,7 @@ function spawnKids(o, ph, uac) {
     const w = tile ? 106 : 160, h = tile ? 60 : 84, dy = tile ? 12 : 0;
     for (let k = 0; k < n; k++) {
       const cx = X + W * (k + 1) / (n + 1);
-      add(k, cx - w / 2, Math.min(SPAWN_FLOOR - h, KID_Y + (k % 2) * dy), w, h, 2, tile ? { sh: 1.6 + k * 0.8 } : { boss: o.kind });
+      add(k, cx - w / 2, Math.min(SPAWN_FLOOR - h, KID_Y + (k % 2) * dy), w, h, 1, tile ? { sh: 1.6 + k * 0.8 } : { boss: o.kind });
     }
   }
 }
