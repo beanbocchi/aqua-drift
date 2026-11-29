@@ -60,7 +60,9 @@ export function updateHud() {
   const metres = Math.max(0, Math.floor(G.runDistance / 10));
   const prog = (Math.max(0, G.camX) % ZONE_LEN) / ZONE_LEN;
   const mult = comboMult();
-  const zone = zoneAt(G.camX).name;
+  const zk = zoneAt(G.camX);
+  const zone = zk.name;
+  if (document.body.dataset.zone !== zk.key) document.body.dataset.zone = zk.key;
   const key = `${G.score}|${metres}|${Math.round(prog * 200)}|${mult}|${zone}`;
   ui.hud.classList.toggle('tb', G.fx.toolbar > 0);
   ui.hud.classList.toggle('launched', !!(G.fishes[0] && G.fishes[0].launched));
