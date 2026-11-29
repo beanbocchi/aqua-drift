@@ -16,6 +16,7 @@ const inHouse = () => zoneAt(G.camX + V.VW / 2).key === 'house';
 
 // ---------- Scheduler ----------
 export function updateEvents(dt) {
+  if (G.basic > 0 && (G.basic -= dt) <= 0) toast('Aero is back', 'The color scheme has been restored to Aqua Aero.', 'balloon', 4, '✨');
   const f = primary();
   if (!f || !f.launched || G.flush) return;
   G.eventT -= dt;
@@ -28,6 +29,7 @@ export function updateEvents(dt) {
   if (metres > 60 && G.flood.t <= 0) pool.push(['flood', house ? 6 : 2]);
   if (metres > 200) pool.push(['adware', 1.5]);
   if (metres > 80) pool.push(['shower', 2]);
+  if (metres > 150 && G.basic <= 0) pool.push(['basic', 1.2]);
   if (!triggerEvent(sweighted(pool))) G.eventT = 1.5;
 }
 
@@ -63,6 +65,12 @@ export function triggerEvent(kind) {
       say('flood', { cooldown: 25000 });
       return true;
     case 'shower': return pearlShower();
+    case 'basic':
+      G.basic = 9;
+      toast('The color scheme has been changed to Aqua Basic', 'A running fish is not compatible with certain visual elements of Aero.', 'balloon', 7, 'ℹ️');
+      sfx.ding();
+      say('basic', { cooldown: 30000 });
+      return true;
   }
   return false;
 }

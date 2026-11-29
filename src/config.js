@@ -161,6 +161,7 @@ export const LINES = {
   nudge: ['man, nudges. my childhood.'],
   best: ['this is my dream score, frutiger aero is so awesome man'],
   shower: ['wow, look at all these beautiful frutiger aero pearls', 'it is raining pearls in my glossy ocean'],
+  basic: ['no no no, not the basic theme! where did my glass go', 'the color scheme has been changed. i am not okay'],
   shake: ['aero shake! the windows 7 classic, my desktop is so clean now'],
   record: ['wait, my fish has never swum this far before', 'new record, we are officially past the edge of the vista wallpaper'],
   multi: ['and not to mention the gorgeous fishes,'],

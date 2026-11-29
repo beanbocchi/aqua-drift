@@ -38,6 +38,7 @@ export const freshWorld = () => ({
   fx: freshFx(),
   nr: { phase: '', t: 0 },    // "Not Responding" troll: '' | warn | frozen
   flush: null,                // toilet warp animation
+  basic: 0,                   // Windows Basic troll: seconds left
   flood: { t: 0, h: 0 },      // flood troll: time left, current height
   eventT: 15,
   zoneIdx: 0,

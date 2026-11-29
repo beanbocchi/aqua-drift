@@ -142,6 +142,7 @@ function drawSmooth(a, dt) {
   if (f) { f.x = real.fx; f.y = real.fy; }
 }
 
+let wasBasic = false;
 function frame(now) {
   const raw = (now - last) / 1000;
   last = now;
@@ -164,6 +165,8 @@ function frame(now) {
   updateAudio(G.state === 'paused' || G.state === 'crashed', musicTrack(), G.state === 'play' && G.level ? zoneByIdx(G.zoneIdx).key : null,
     G.state === 'play' && !G.spectate && G.air < 0.25 ? 1 - G.air / 0.25 : 0);
   if (G.state === 'play') updateHud();
+  const basic = (G.state === 'play' || G.state === 'paused') && G.basic > 0;
+  if (basic !== wasBasic) document.body.classList.toggle('basic', (wasBasic = basic));
   updateAbilityButton();
   updateSession(raw);
   if (rendererReady) drawSmooth(alpha, raw);
