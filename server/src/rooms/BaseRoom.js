@@ -227,7 +227,7 @@ export class BaseRoom extends Room {
       if (!p) return;
       if (q.alive) { p.x = q.x; p.y = q.y; p.face = q.face < 0 ? -1 : 1; p.tilt = q.tilt; p.air = Math.round(q.air * 100); }
       if (q.alive && !p.alive && this.state.phase === 'play') p.alive = true;
-      Object.assign(p, { cam: i.cam, tick: i.tick, t0: this.sw.tOff, score: i.score, dist: i.dist, zone: i.zone, respawn: q.respawn });
+      Object.assign(p, { cam: i.cam, tick: i.tick, t0: this.sw.tOff, score: q.score, dist: i.dist, zone: i.zone, respawn: q.respawn });
     });
   }
 

@@ -553,6 +553,8 @@ function askResync(late) {
 const netLog = (...a) => { const l = G.net.log || (G.net.log = []); if (l.length < 50) l.push(a.join(' ')); };
 
 function onEvent(ev) {
+  // Watching someone (a knocked-out fish, or the Windows team in Fish vs Windows): their world's events go into our copy of it.
+  if (view && G.watching) { if (ev.t > G.tick) queueEvent(ev); else applyNetEvent(ev.k, ev.d || {}); return; }
   if (!netOn) return;
   if (ev.t > G.tick) { queueEvent(ev); return; }
   applyNetEvent(ev.k, ev.d || {});

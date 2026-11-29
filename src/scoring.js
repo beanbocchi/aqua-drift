@@ -1,6 +1,6 @@
 // Score, combo multiplier, and breaking obstacles.
 import { COMBO_TIME, PILLAR_HP, AIR_GAIN, AIR_DROP, RAINBOW, PADDLE_Y } from './config.js';
-import { G, sr, breed, hooks, isMe, eachSlot } from './state.js';
+import { G, sr, breed, hooks, isMe, eachSlot, shared } from './state.js';
 import { V } from './view.js';
 import { spawnCapsule, spawnAir, offY } from './level.js';
 import { burst, addText, glassBurst, hitStop, bolt } from './effects.js';
@@ -21,8 +21,22 @@ export const comboMult = () => Math.min(8, 1 + Math.floor(G.combo / 3));
 
 export function addScore(base) {
   const p = Math.round(base * comboMult() * (G.mod.score || 1) * breed().score * (G.fx.overclock > 0 ? 2 : 1));
-  G.score += p;
+  addPoints(p);
   return p;
+}
+
+/** Flat points for the current player. Shared co-op keeps a score per player; team-wide code pays every live one. */
+export function addPoints(p) {
+  if (G.wctx) { eachSlot(() => { G.score += p; }, true); return; }
+  G.score += p;
+}
+
+/** Points the whole team earned (a boss down): every live player gets them. Returns what the current player got. */
+export function teamScore(base) {
+  let mine = 0;
+  const me = G.slot;
+  eachSlot((s) => { const p = addScore(base); if (!shared() || s === me) mine = p; }, true);
+  return mine || Math.round(base);
 }
 
 function bumpCombo() {

@@ -105,7 +105,7 @@ const TEAM = { r: FISH.electra.r, speed: 1, drain: 1, air: 1, score: 1, caps: 1,
 export const breed = () => (G.wctx ? TEAM : FISH[G.breed] || FISH.electra);
 
 // ---------- Shared co-op: every player's own state lives in a slot and is swapped into G while that player's code runs ----------
-export const PLAYER_KEYS = ['breed', 'abT', 'abOn', 'dashF', 'strikeW', 'in', 'paddle', 'fishes', 'air', 'airDropT', 'airWarn', 'spikeT', 'angel', 'spectate', 'platformLocked', 'aim', 'duelHold', 'nr'];
+export const PLAYER_KEYS = ['score', 'breed', 'abT', 'abOn', 'dashF', 'strikeW', 'in', 'paddle', 'fishes', 'air', 'airDropT', 'airWarn', 'spikeT', 'angel', 'spectate', 'platformLocked', 'aim', 'duelHold', 'nr'];
 export const shared = () => G.slots.length > 0;
 
 export function leaveSlot() {

@@ -90,6 +90,6 @@ for (let T = 0; T < ticks + 40; T++) {
 
 const info = sharedInfo(server);
 console.log(`ticks ${server.s.tick}  dist ${Math.round(info.dist / 10)} m  score ${info.score}  spares ${info.spares}  dead ${server.dead || '-'}`);
-console.log('slots', info.slots.map((s) => `${s.id}:${s.alive ? 'alive' : 'down'} air ${Math.round(s.air * 100)}`).join('  '));
+console.log('slots', info.slots.map((s) => `${s.id}:${s.alive ? 'alive' : 'down'} air ${Math.round(s.air * 100)} score ${s.score}`).join('  '));
 console.log(`checks ${checks}  desync ${fails}  forced ${forced}  rollbacks ${cs.map((c) => c.m.rb.fixes).join('/')}`);
 process.exit(fails ? 1 : 0);

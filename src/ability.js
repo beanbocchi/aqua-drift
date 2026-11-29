@@ -132,14 +132,15 @@ function teamAid(k) {
   eachSlot((s) => { if (s !== me) applyAid(k, by); }, true);
 }
 
-/** The nearest glass, pop-up or boss within `range` of fish `f` and within `cone` radians of where it is heading. `rise` false: nothing above the fish. */
+/** The nearest glass, pop-up or boss within `range` of fish `f` and within `cone` radians of where it is heading.
+ * A rising fish never picks anything below it; `rise` false: nothing above it either way. */
 function prey(f, range, cone, rise = true) {
   const head = Math.atan2(f.vy, f.vx);
   let best = null, bd = range;
   for (const o of G.level.obs) {
     if (o.dead || (o.type !== 'brick' && o.type !== 'popup' && o.type !== 'boss') || o.kid === 'uac') continue;
     const oy = o.y + offY(o), tx = o.x + o.w / 2, ty = oy + o.h / 2;
-    if (!rise && ty < f.y) continue;
+    if ((!rise && ty < f.y) || (f.vy < 0 && oy > f.y)) continue;
     const cx = Math.max(o.x, Math.min(f.x, o.x + o.w)), cy = Math.max(oy, Math.min(f.y, oy + o.h));
     const d = Math.hypot(cx - f.x, cy - f.y);
     if (d >= bd) continue;
@@ -172,7 +173,7 @@ export function strikeTarget(f = primary()) {
 /** Barracuda's Strike: snap at the prey strikeTarget picked. */
 function strike(f, p) {
   G.strikeW = 0;
-  const dx = p[1] - f.x, dy = p[2] - f.y, d = Math.hypot(dx, dy) || 1;
+  const dx = p[1] - f.x, dy = f.vy < 0 ? Math.min(p[2] - f.y, -1) : p[2] - f.y, d = Math.hypot(dx, dy) || 1;
   f.vx = dx / d; f.vy = dy / d;
   const sp = Math.hypot(f.vx, f.vy) || 1;
   burst(f.x + f.vx / sp * f.r, f.y + f.vy / sp * f.r, 10, ['#ffffff', '#e8f4ff', '#9fb8d8'], 'spark');

@@ -83,7 +83,7 @@ function choose(id) {
 let abKey = '';
 export function updateAbilityButton() {
   const btn = document.getElementById('abilityBtn');
-  const on = G.state === 'play' && !G.spectate && !!G.level;
+  const on = G.state === 'play' && !G.spectate && !G.watching && !!G.level;
   btn.classList.toggle('hidden', !on);
   if (!on) return;
   const F = breed();

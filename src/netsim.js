@@ -117,8 +117,8 @@ export function pruneWorld() {
 export function summary() {
   if (shared()) {
     leaveSlot();
-    const out = [G.tick, G.score, Math.round(G.camX)];
-    for (const s of G.slots) { const f = s.fishes[0]; out.push(f ? Math.round(f.x) : 0, f ? Math.round(f.y) : 0, Math.round(s.air * 1000), s.spectate ? 0 : 1, Math.round(s.paddle.x)); }
+    const out = [G.tick, Math.round(G.camX)];
+    for (const s of G.slots) { const f = s.fishes[0]; out.push(f ? Math.round(f.x) : 0, f ? Math.round(f.y) : 0, Math.round(s.air * 1000), s.spectate ? 0 : 1, Math.round(s.paddle.x), s.score); }
     return out;
   }
   const f = G.fishes[0];

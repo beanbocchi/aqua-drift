@@ -17,7 +17,7 @@ import {
   checkToilets, updateFlush, runLater,
 } from './events.js';
 import { burst, addText, updateEffects, splash } from './effects.js';
-import { addAir } from './scoring.js';
+import { addAir, addPoints } from './scoring.js';
 import { freshZoneState, updateAir, updateWind, zoneForce, zoneKey } from './zones.js';
 import { bossStop, updateBoss } from './boss.js';
 import { runEvents, pruneWorld } from './netsim.js';
@@ -234,7 +234,7 @@ export function initSlots(list, hold = 0) {
   const n = list.length, w = PADDLE_W * (THUMB_K[n] || 0.68);
   G.slot = null;
   G.slots = list.map((p, i) => ({
-    id: p.id, name: p.name, breed: p.breed, abT: 0, abOn: 0, dashF: 0, strikeW: 0, in: freshInput(),
+    id: p.id, name: p.name, breed: p.breed, score: 0, abT: 0, abOn: 0, dashF: 0, strikeW: 0, in: freshInput(),
     paddle: { x: ARROW_W + (V.VW - 2 * ARROW_W) * (i + 0.5) / n - w / 2, w, glow: 0, v: 0 },
     fishes: [], air: 1, airDropT: 8 + i * 1.5, airWarn: 0, spikeT: 0, angel: -1, spectate: false,
     platformLocked: true, aim: -1.25, duelHold: hold, nr: { phase: '', t: 0 }, respawnT: 0, gone: false,
@@ -473,7 +473,7 @@ function passGates() {
   for (const g of G.level.gates) {
     if (g.passed) continue;
     if (G.fishes.some((f) => f.x - f.r > g.x)) {
-      g.passed = true; G.score += 100; sfx.gate(); addAir(AIR_GAIN.gate);
+      g.passed = true; addPoints(100); sfx.gate(); addAir(AIR_GAIN.gate);
       addText(f0.x, f0.y - 40, 'Nice! +100', '#d9ffb0', 22);
     } else if (g.x < G.camX) {
       g.passed = true;                     // scrolled off behind you
@@ -493,7 +493,7 @@ function collectPickups(dt, f0) {
     }
     const py = p.y + offY(p);
     if (G.fishes.some((f) => Math.hypot(p.x - f.x, py - f.y) < p.r + f.r)) {
-      p.taken = true; G.score += 25; sfx.pearl(); addAir(AIR_GAIN.pearl);
+      p.taken = true; addPoints(25); sfx.pearl(); addAir(AIR_GAIN.pearl);
       addText(p.x, py - 10, '+25', '#fff6b0', 20);
       burst(p.x, py, 14, p.hue !== undefined ? ['#ffffff', RAINBOW[p.hue], RAINBOW[p.hue]] : ['#ffffff', '#fff3a8', '#c9f3ff'], 'spark');
     }
@@ -502,7 +502,7 @@ function collectPickups(dt, f0) {
     if (bf.taken) continue;
     const by = bf.y + offY(bf) + Math.sin(G.t * 2.4 + bf.ph) * 8;
     if (G.fishes.some((f) => Math.hypot(bf.x - f.x, by - f.y) < bf.r + f.r)) {
-      bf.taken = true; G.score += 250; sfx.butterfly(); addAir(AIR_GAIN.butterfly);
+      bf.taken = true; addPoints(250); sfx.butterfly(); addAir(AIR_GAIN.butterfly);
       addText(bf.x, by - 22, 'Butterfly +250', '#fff2a0', 23);
       burst(bf.x, by, 28, ['#ffffff', '#ffcf56', '#ff8b45', '#8ff4ff'], 'spark');
       if (++G.runButterflies >= 5) unlock('butterfly');

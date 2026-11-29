@@ -70,11 +70,11 @@ export const stepShared = (w, frames) => inWorld(w, () => { for (const fr of fra
 export function sharedInfo(w) {
   const s = w.s;
   return {
-    tick: s.tick, cam: s.camX, score: s.score, dist: s.runDistance, zone: s.zoneIdx, spares: s.spares, cleared: s.bossCleared,
+    tick: s.tick, cam: s.camX, score: s.slots.reduce((t, p) => t + p.score, 0), dist: s.runDistance, zone: s.zoneIdx, spares: s.spares, cleared: s.bossCleared,
     boss: s.boss ? s.boss.lvl : -1, bossHp: s.boss ? s.boss.hp : 0, bossMax: s.boss ? s.boss.maxHp : 0,
     slots: s.slots.map((p) => {
       const f = p.fishes[0];
-      return { id: p.id, alive: !p.spectate, gone: p.gone, x: f ? f.x : 0, y: f ? f.y : 0, face: f ? f.face : 1, tilt: f ? f.tilt : 0, air: p.air, respawn: p.respawnT || 0 };
+      return { id: p.id, alive: !p.spectate, gone: p.gone, x: f ? f.x : 0, y: f ? f.y : 0, face: f ? f.face : 1, tilt: f ? f.tilt : 0, air: p.air, respawn: p.respawnT || 0, score: p.score };
     }),
   };
 }

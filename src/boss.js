@@ -1,7 +1,7 @@
 import { VH, ZONE_LEN, PADDLE_Y, AIR_GAIN, SPAWN_FLOOR } from './config.js';
 import { G, hooks, sr, srand, sweighted, breed, freshFx, shared, eachSlot, inSlots, liveSlots, slotOf, allPaddles, allFish } from './state.js';
 import { V } from './view.js';
-import { addScore, addAir, destroyObs, spikes } from './scoring.js';
+import { addScore, addAir, destroyObs, spikes, teamScore } from './scoring.js';
 import { spawnCapsule, spawnAir, zoneByIdx } from './level.js';
 import { burst, addText, hitStop } from './effects.js';
 import { sfx } from './audio.js';
@@ -368,10 +368,10 @@ function defeat(o) {
     G.spares = Math.min(9, G.spares + 1);
     for (const s of G.slots) if (slotOf(s).spectate) revive(s);
   }
-  const pts = addScore(1500);
+  const pts = teamScore(1500);
   for (let k = 0; k < 8; k++) burst(o.x + rand(0, o.w), o.y + rand(0, o.h), 16, ['#ffffff', '#cfefff', '#8fd8ff', '#2a7bb0'], 'shard');
   addText(V.VW / 2, 230, `Problem solved! +${pts}`, '#d9ffb0', 40, true);
-  if (o.clean) { addText(V.VW / 2, 290, `No errors reported! +${addScore(300)}`, '#bff4ff', 28, true); unlock('clean'); }
+  if (o.clean) { addText(V.VW / 2, 290, `No errors reported! +${teamScore(300)}`, '#bff4ff', 28, true); unlock('clean'); }
   sfx.shatter(8);
   sfx.solved();
   G.shake = 18;

@@ -18,12 +18,15 @@ Version 2026-11-30a
     brick ahead. Land it and it is ready again: chain them!
   * Strike marks the glass it will hit and only fires with a target;
     right after a hit, the next Strike can turn much wider
+  * Strike never sends a rising Barracuda back down
   * System Restore capsule is now a Safety Net: it catches one fall,
     then tears
   * Trunkfish has retired
   * Co-op is one shared world: up to 4 thumbs on one rail, each player
     with their own air. Any thumb catches any fish, and the team shares
     its restores. Teammates' abilities and power-ups show as they happen
+  * Co-op scores are per player again; a boss kill pays everyone
+  * Fish vs Windows: the Windows team sees the pop-ups it drops
   * The playfield is taller and wider
 
 Version 2026-11-29h
