@@ -304,8 +304,9 @@ function bindWindowDrag() {
     d.dir = dir;
     if (d.flips.length < 4 || G.state !== 'menu') return;
     d.flips = [];
-    const on = !document.body.classList.contains('aeroshake');
-    document.body.classList.toggle('aeroshake', on);
+    const on = !document.body.classList.contains('cardaway');
+    document.body.classList.toggle('cardaway', on);
+    document.body.classList.toggle('shaken', on);
     sfx.gust();
     if (on) unlock('aeroshake');
   });
@@ -331,7 +332,7 @@ function bindWindowDrag() {
       const o = m.target;
       if (!o.classList.contains('overlay') || !o.classList.contains('hidden')) continue;
       for (const w of o.querySelectorAll('.win.max')) { w.classList.remove('max'); w.style.translate = ''; }
-      document.body.classList.remove('aeroshake');
+      if (document.body.classList.contains('cardaway')) document.body.classList.remove('cardaway', 'shaken');
     }
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 }

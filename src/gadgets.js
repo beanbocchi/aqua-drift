@@ -10,6 +10,7 @@ import { openIE } from './iexplore.js';
 import { openSystem } from './system.js';
 import { openGallery } from './gallery.js';
 import { say } from './narrator.js';
+import { unlock } from './achievements.js';
 
 const HEADLINES = [
   'Scientists confirm bubbles are now 200% glossier',
@@ -206,7 +207,7 @@ function bindAeroShake() {
       drag.flips = [];
       const tidy = document.body.classList.toggle('shaken');
       sfx.gust();
-      if (tidy) say('shake', { force: true });
+      if (tidy) { say('shake', { force: true }); unlock('aeroshake'); }
     }
   });
   const end = () => { drag = null; card.classList.remove('dragging'); card.style.translate = ''; };
