@@ -101,10 +101,11 @@ function auroraFrame(w, h, t) {
   ctx.globalAlpha = 1;
 }
 
-function start() {
+function start(preview = false) {
   if (on) return;
   on = true;
-  mode = MODES.includes(settings.saverKind) ? settings.saverKind : MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+  const kind = settings.saver ? settings.saverKind : 'cycle';
+  mode = MODES.includes(kind) ? kind : MODES[(MODES.indexOf(mode) + 1) % MODES.length];
   fade = 0;
   if (!cv) {
     cv = document.createElement('canvas');
@@ -120,7 +121,7 @@ function start() {
   cv.style.display = 'block';
   last = performance.now();
   raf = requestAnimationFrame(frame);
-  unlock('saver');
+  if (!preview) unlock('saver');
 }
 
 function stop() {
@@ -203,7 +204,7 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 
-export function previewSaver() { idleAt = performance.now(); start(); }
+export function previewSaver() { idleAt = performance.now(); start(true); }
 
 export function bindScreensaver() {
   const wake = (e) => {

@@ -50,7 +50,12 @@ export function extendLevel(level, untilX) {
   const PW = PILLAR_W;
   while (level.nextX < untilX) {
     const zEnd = (Math.floor(level.nextX / ZONE_LEN) + 1) * ZONE_LEN;
-    if (level.nextX > zEnd - BOSS_ARENA) { level.nextX = zEnd + 240; continue; }
+    if (level.nextX > zEnd - BOSS_ARENA) {
+      const zi = Math.floor((zEnd - 1) / ZONE_LEN);
+      if (level.orbZone < zi) { level.orbZone = zi; level.orbs.push({ x: level.nextX - 200, y: VH * 0.42, mov: null, taken: false, ph: 0, r: 16 }); }
+      level.nextX = zEnd + 240;
+      continue;
+    }
     const i = level.gateIndex++;
     const difficulty = 1 + Math.floor(i / 5);
     const spacing = Math.max(390, 610 - difficulty * 18);
