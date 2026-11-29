@@ -28,14 +28,11 @@ export class SeaRoom extends BaseRoom {
 
   onCreate(options) {
     super.onCreate({ ...options, code: '' });
-    this.setMetadata({});
     this.state.code = '';
     this.state.phase = 'play';
     this.state.seed = daySeed(dayOf(Date.now()));
     this.t0 = Date.now();
   }
-
-  mergeQuick() {}
 
   swim(id, resume) {
     const p = this.state.players.get(id), e = this.extra.get(id);
@@ -100,10 +97,6 @@ export class SeaRoom extends BaseRoom {
       for (const [qid, e] of this.extra) if (e.w && e.seed === this.brokenSeed) this.event(qid, 'brickBack', { id: oid });
     }
   }
-
-  checkEnd() {}
-  finish() {}
-  toLobby() {}
 
   everySecond() {
     super.everySecond();

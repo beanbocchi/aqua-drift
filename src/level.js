@@ -18,14 +18,15 @@ export const popupClose = (o, oy) => (o.scan || o.upd ? { x: o.x + o.w - 17, y: 
 export const zoneByIdx = (i) => ZONES[G.zoneOrder[((i % ZONES.length) + ZONES.length) % ZONES.length]];
 export const zoneAt = (x) => zoneByIdx(Math.floor(Math.max(0, x) / ZONE_LEN));
 
-export function shuffleZones(seed) {
+/** `first` is the zone a multiplayer room voted for; the rest follow in a seeded order. */
+export function shuffleZones(seed, first = 0) {
   const r = rng32(seed ^ 0x5eed);
-  const rest = ZONES.map((_, i) => i).slice(1);
+  const rest = ZONES.map((_, i) => i).filter((i) => i !== first);
   for (let i = rest.length - 1; i > 0; i--) {
     const j = (r() * (i + 1)) | 0;
     [rest[i], rest[j]] = [rest[j], rest[i]];
   }
-  return [0, ...rest];
+  return [first, ...rest];
 }
 
 function addPickup(level, x, y, mov = null) {

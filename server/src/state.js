@@ -31,6 +31,10 @@ export const Player = schema({
   cx: t.float32().default(0),
   cy: t.float32().default(0),
   bt: t.uint8().default(1),
+  vote: t.string().default(''),
+  map: t.int8().default(-1),
+  sit: t.boolean().default(false),
+  sw: t.uint8().default(0),
 }, 'Player');
 
 export const Boss = schema({
@@ -58,6 +62,9 @@ export const RunState = schema({
   cleared: t.int16().default(-1),
   restores: t.uint8().default(0),
   left: t.uint16().default(0),
+  map: t.int8().default(-1),
+  bo: t.uint8().default(0),
+  tie: t.uint8().default(0),
   boss: Boss,
   players: t.map(Player),
 }, 'RunState');

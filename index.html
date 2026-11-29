@@ -41,6 +41,7 @@
     <div class="glass panel trolls" id="trollBar"></div>
     <div class="glass panel trolls virus" id="virusBar"></div>
   </div>
+  <div id="reveal" class="reveal hidden" aria-live="polite"><b></b><span></span></div>
   <div id="countdown" class="hidden"></div>
   <div id="winUpd" class="hidden" aria-live="polite"><i></i><p></p></div>
   <div id="zoneBanner" class="hidden" aria-live="polite"><small>Now entering</small><b></b><span></span></div>
@@ -76,28 +77,34 @@
             <div class="msn-dps" id="msnDps" role="radiogroup" aria-label="Display picture"></div>
           </div>
         </div>
-        <div class="msn-modes" id="msnModes" role="radiogroup" aria-label="Game mode"></div>
+        <p class="msn-info" id="msnOnline"></p>
         <div class="msn-actions">
-          <button class="win-btn primary" id="msnQuick">Quick match</button>
+          <button class="win-btn primary" id="msnQuick">Play online</button>
           <button class="win-btn" id="msnCreate">Create private room</button>
           <form class="msn-join" id="msnJoinForm"><input id="msnCode" maxlength="5" placeholder="CODE" autocomplete="off" aria-label="Room code"><button class="win-btn">Join</button></form>
         </div>
       </section>
       <section data-view="room">
         <div class="msn-room">
-          <span>Room <b id="msnCodeLabel"></b></span>
+          <span><span id="msnRoomKind"></span><b id="msnCodeLabel"></b> <i class="msn-count on" id="msnCount"></i></span>
           <button class="win-btn tiny" id="msnCopy">Copy invite link</button>
         </div>
-        <div class="msn-info" id="msnInfo"></div>
+        <div class="msn-info" id="msnInfo" aria-live="polite"></div>
         <div class="msn-result" id="msnResult"></div>
+        <div class="msn-vote" id="msnVote">
+          <div class="msn-modes" id="msnModes" role="radiogroup" aria-label="Vote for a mode"></div>
+          <div class="msn-maps" id="msnMaps" role="radiogroup" aria-label="Vote for a map"></div>
+          <p class="msn-mode-info" id="msnModeInfo"></p>
+        </div>
         <div class="msn-contacts" id="msnContacts"></div>
         <div class="fish-pick compact" role="radiogroup" aria-label="Choose your fish"></div>
         <div class="msn-log" id="msnLog" aria-live="polite"></div>
         <form class="msn-send" id="msnForm"><input id="msnInput" maxlength="160" placeholder="Type a message…" autocomplete="off" aria-label="Message"><button class="win-btn">Send</button></form>
         <div class="win-actions">
           <button class="win-btn" id="msnNudge">Nudge</button>
+          <button class="win-btn" id="msnPrivate">Create private room</button>
+          <form class="msn-join" id="msnRoomJoin"><input id="msnRoomCode" maxlength="5" placeholder="CODE" autocomplete="off" aria-label="Join a private room by code"><button class="win-btn">Join</button></form>
           <button class="win-btn" id="msnLeave">Sign out</button>
-          <button class="win-btn primary" id="msnReady">Ready</button>
         </div>
       </section>
       <p class="msn-status" id="msnStatus"></p>

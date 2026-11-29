@@ -47,18 +47,28 @@ export const TARGETS = [
 ];
 
 export const MODES = {
-  royale: { room: 'royale', letter: 'R', label: 'Battle Royale', min: 2, max: 16 },
-  fvw: { room: 'fvw', letter: 'W', label: 'Fish vs Windows', min: 2, max: 8 },
-  coop: { room: 'coop', letter: 'C', label: 'Co-op', min: 1, max: 8 },
-  sea: { room: 'sea', letter: 'S', label: 'Open sea', min: 1, max: 12, ambient: true },
+  royale: { label: 'Battle Royale', min: 2, max: 8 },
+  fvw: { label: 'Fish vs Windows', min: 2, max: 8 },
+  coop: { label: 'Co-op', min: 1, max: 8 },
+  sea: { label: 'Open sea', min: 1, max: 12, ambient: true },
 };
-export const modeByLetter = (c) => Object.keys(MODES).find((k) => MODES[k].letter === c);
+export const VOTE_MODES = ['royale', 'fvw', 'coop'];
+
+// One room for every mode: vote in the lobby, play, results, then the next round starts on the same votes.
+export const MATCH_MAX = 8;
+export const LOBBY_S = 5;
+export const AGAIN_S = 8;
+export const OVER_S = 6;
+export const BO_GAP_S = 4;
+export const BO_PLAYERS = 3;
+export const VOTE_GRACE_S = 15;
+export const SIT_S = 30;
+export const DROP_MS = 2000;
 
 export const KO_WINDOW = 15000;
 export const KO_CHARGES = 2;
 export const STORM_EVERY = 45;
 export const STORM_STEP = 0.12;
-export const AUTO_START_S = 20;
 export const RESPAWN_S = 6;
 export const START_RESTORES = 2;
 

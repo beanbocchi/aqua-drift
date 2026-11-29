@@ -25,7 +25,7 @@ import { say } from './narrator.js';
 import { clamp, lerp, rand, smooth, TAU } from './util.js';
 import { modFor, scrollSpeed, rng32 } from '../shared/run.js';
 
-export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
+export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0, map = 0) {
   G.seed = seed;
   G.rng = rng32(seed ^ 0x51a7e);
   G.tick = 0; G.t = 0;
@@ -35,7 +35,7 @@ export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
   G.fileT = 0;
   G.abT = 0; G.abOn = 0;
   G.storm = 1;
-  G.zoneOrder = shuffleZones(seed);
+  G.zoneOrder = shuffleZones(seed, map);
   G.mod = modFor(seed);
   G.level = buildLevel(seed);
   G.camX = 0;

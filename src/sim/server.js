@@ -27,12 +27,12 @@ hooks.brick = (id, hp, cy) => { if (cur && cur.onBrick) cur.onBrick(id, hp, G.ca
 hooks.uac = (z) => { if (cur && cur.onUac) cur.onUac(z); };
 hooks.restorePt = () => { if (cur && cur.onRestorePt) cur.onRestorePt(); };
 
-export function createWorld(seed, mode, zone, ms, breed = 'electra') {
+export function createWorld(seed, mode, zone, ms, breed = 'electra', map = 0) {
   Object.assign(G, freshWorld());
   G.mode = mode;
   G.breed = breed;
   G.replay = true;
-  resetRun(seed, zone);
+  resetRun(seed, zone, map);
   G.state = 'play';
   G.spectate = false;
   G.duelHold = ms / 1000;

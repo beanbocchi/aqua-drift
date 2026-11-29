@@ -1,9 +1,7 @@
 import express from 'express';
 import { defineServer, defineRoom, matchMaker } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
-import { RoyaleRoom } from './rooms/RoyaleRoom.js';
-import { FvwRoom } from './rooms/FvwRoom.js';
-import { CoopRoom } from './rooms/CoopRoom.js';
+import { MatchRoom } from './rooms/MatchRoom.js';
 import { SeaRoom } from './rooms/SeaRoom.js';
 import { ChatRoom } from './rooms/ChatRoom.js';
 import { DEFAULT_PORT } from '../../shared/duel.js';
@@ -15,7 +13,7 @@ const web = process.env.WEB_DIR;
 let online = null, onlineAt = 0;
 async function countOnline() {
   if (online && Date.now() - onlineAt < 2000) return online;
-  const out = { sea: 0, royale: 0, fvw: 0, coop: 0 };
+  const out = { sea: 0, match: 0 };
   for (const r of await matchMaker.query({})) if (r.name in out) out[r.name] += r.clients;
   onlineAt = Date.now();
   return (online = out);
@@ -25,9 +23,7 @@ const server = defineServer({
   transport: new WebSocketTransport({ pingInterval: 5000, pingMaxRetries: 3 }),
   greet: false,
   rooms: {
-    royale: defineRoom(RoyaleRoom).filterBy(['code']),
-    fvw: defineRoom(FvwRoom).filterBy(['code']),
-    coop: defineRoom(CoopRoom).filterBy(['code']),
+    match: defineRoom(MatchRoom).filterBy(['code']),
     sea: defineRoom(SeaRoom),
     chat: defineRoom(ChatRoom),
   },

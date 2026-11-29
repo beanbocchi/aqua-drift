@@ -56,7 +56,6 @@
   .dp.big { width: 52px; height: 52px; }
   .msn-me { gap: 10px; }
   .msn-modes { margin: 8px 0; }
-  .msn-mode span { font-size: 11px; line-height: 1.25; }
   #msn .win { width: min(720px, 100%); }
   .msn-actions { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 6px; align-items: stretch; }
   .msn-actions .msn-join { margin: 0; }

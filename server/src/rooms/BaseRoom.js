@@ -1,12 +1,12 @@
-import { Room, matchMaker } from '@colyseus/core';
+import { Room } from '@colyseus/core';
 import { RunState, Player, Boss } from '../state.js';
 import {
-  MAX_CHARGES, START_CHARGES, CHARGE_EVERY, TROLL_COOLDOWN, COUNTDOWN_MS, RECONNECT_S,
-  NAME_MAX, CHAT_MAX, AVATARS, AFK_MS, AUTO_START_S, MODES, TARGETS, trollById, REPEAT_MS, BEHIND_DIST, BEHIND_EVERY,
+  MAX_CHARGES, CHARGE_EVERY, TROLL_COOLDOWN, RECONNECT_S,
+  NAME_MAX, CHAT_MAX, AVATARS, AFK_MS, MODES, TARGETS, trollById, REPEAT_MS, BEHIND_DIST, BEHIND_EVERY,
 } from '../../../shared/duel.js';
 import { TICK_MS, LEAD, LAG, EV_DELAY, SNAP_EVERY, unpackBatch, idleInput } from '../../../shared/netcode.js';
 import { BREEDS, SKINS } from '../../../shared/run.js';
-import { createWorld, stepWorld, worldEvent, worldSummary, worldSnapshot, worldInfo } from '../../sim/sim.mjs';
+import { stepWorld, worldEvent, worldSummary, worldSnapshot, worldInfo } from '../../sim/sim.mjs';
 
 export const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
 export const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, max);
@@ -25,7 +25,6 @@ export class BaseRoom extends Room {
   shareRange = Infinity;
 
   messages = {
-    ready: (c, m) => this.setReady(c, !!(m && m.ready)),
     chat: (c, m) => this.chat(c, m && m.text),
     nudge: (c) => this.lobbyNudge(c),
     in: (c, m) => this.input(c, m),
@@ -48,17 +47,6 @@ export class BaseRoom extends Room {
     this.state.code = clean(options.code, 8).toUpperCase();
     this.clock.setInterval(() => this.everySecond(), 1000);
     this.clock.setInterval(() => this.tick(0.05), 50);
-    if (!this.state.code) {
-      this.setMetadata({ ...this.metadata, quick: true });
-      this.clock.setInterval(() => this.mergeQuick(), 2000);
-    }
-  }
-
-  async mergeQuick() {
-    if (this.clients.length !== 1 || this.state.phase !== 'lobby') return;
-    const rooms = await matchMaker.query({ name: this.roomName });
-    const other = rooms.find((r) => r.roomId < this.roomId && r.clients >= 1 && r.clients < r.maxClients && !r.locked && r.metadata && r.metadata.quick);
-    if (other && this.clients.length === 1) this.clients[0].send('moveTo', { roomId: other.roomId });
   }
 
   onJoin(client, options) {
@@ -69,7 +57,6 @@ export class BaseRoom extends Room {
     this.state.players.set(client.sessionId, p);
     this.extra.set(client.sessionId, { nextCharge: CHARGE_EVERY, lastTroll: 0, lastChat: 0, lastNudge: 0, attacker: null, got: {}, behind: 0, w: null });
     this.system(`${p.name} has signed in.`);
-    if (this.state.phase === 'over') this.toLobby();
   }
 
   onDrop(client) {
@@ -92,10 +79,10 @@ export class BaseRoom extends Room {
     if (live && p.alive) this.eliminate(id, 'forfeit');
     this.state.players.delete(id);
     this.extra.delete(id);
-    if (this.state.phase === 'countdown' && this.state.players.size < this.cfg.min) this.abortCountdown();
-    if (live) this.checkEnd();
-    else if (this.state.phase !== 'over') this.toLobby();
+    this.afterLeave(id, p, live);
   }
+
+  afterLeave() {}
 
   system(text) { this.broadcast('chat', { system: true, text }); }
   others(id) { return this.clients.filter((c) => c.sessionId !== id); }
@@ -232,13 +219,6 @@ export class BaseRoom extends Room {
   everySecond() {
     const s = this.state;
     if (s.phase === 'play') { this.checkAfk(); if (this.trolls) this.catchUp(); }
-    if (s.phase === 'lobby' && !s.code && this.cfg.max > 2) {
-      const n = s.players.size;
-      if (n >= Math.max(2, this.cfg.min)) {
-        s.startIn = s.startIn ? s.startIn - 1 : AUTO_START_S;
-        if (s.startIn === 0) this.start();
-      } else s.startIn = 0;
-    }
   }
 
   tick(dt) {
@@ -274,72 +254,6 @@ export class BaseRoom extends Room {
         this.checkEnd();
       }
     }
-  }
-
-  setReady(client, ready) {
-    const s = this.state;
-    const p = s.players.get(client.sessionId);
-    if (!p || (s.phase !== 'lobby' && s.phase !== 'over')) return;
-    if (s.phase === 'over') this.toLobby();
-    p.ready = ready;
-    const all = [...s.players.values()];
-    if (all.length >= this.cfg.min && all.every((q) => q.ready && q.connected)) this.start();
-  }
-
-  toLobby() {
-    const s = this.state;
-    s.phase = 'lobby';
-    s.winner = '';
-    s.reason = '';
-    s.startIn = 0;
-    for (const p of s.players.values()) p.ready = false;
-    for (const e of this.extra.values()) e.w = null;
-    this.unlock();
-  }
-
-  startZone() { return 0; }
-
-  start() {
-    const s = this.state;
-    s.phase = 'countdown';
-    s.round++;
-    s.seed = (Math.random() * 0x7fffffff) | 0;
-    s.winner = '';
-    s.reason = '';
-    s.startIn = 0;
-    s.storm = 1;
-    this.stormT = 0;
-    this.t0 = Date.now();
-    const zone = this.startZone();
-    for (const [id, p] of s.players) {
-      Object.assign(p, {
-        ready: false, alive: true, x: 0, y: 0, cam: 0, score: 0, dist: 0, air: 100, zone,
-        charges: START_CHARGES, place: 0, kos: 0, respawn: 0, energy: 0,
-      });
-      const w = createWorld(s.seed, this.mode, zone, COUNTDOWN_MS, p.breed);
-      w.onBossHit = (i, z) => this.hits.push([id, i, z]);
-      w.onBrick = (oid, hp, cam, cy) => this.bricks.push([id, oid, hp, cam, cy]);
-      w.onUac = (z) => this.calls.push(() => this.worldUac(id, z));
-      w.onRestorePt = () => this.calls.push(() => this.worldRestorePt(id));
-      Object.assign(this.extra.get(id), {
-        nextCharge: CHARGE_EVERY, lastTroll: 0, lastIn: Date.now() + COUNTDOWN_MS, attacker: null, got: {}, behind: 0,
-        w, seed: s.seed, buf: new Map(), last: null, delay: EV_DELAY, snapAt: 0, worldAt: 0, reviveAt: 0, t0: this.t0, tOff: 0,
-      });
-    }
-    this.onStart(zone);
-    this.lock();
-    const breeds = {};
-    for (const [id, p] of s.players) breeds[id] = p.breed;
-    this.broadcast('countdown', { ms: COUNTDOWN_MS, seed: s.seed, zone, breeds, ...this.countdownExtra() });
-    this.countdown = this.clock.setTimeout(() => { this.countdown = null; s.phase = 'play'; }, COUNTDOWN_MS);
-  }
-
-  onStart() {}
-  countdownExtra() { return {}; }
-
-  abortCountdown() {
-    if (this.countdown) { this.countdown.clear(); this.countdown = null; }
-    this.toLobby();
   }
 
   chat(client, text) {
@@ -386,29 +300,7 @@ export class BaseRoom extends Room {
 
   onEliminated() {}
 
-  checkEnd() {
-    if (!this.running()) return;
-    const alive = this.alive();
-    if (alive.length > 1) return;
-    const [wid, w] = alive[0] || [];
-    if (w) w.place = 1;
-    this.finish(wid || '', this.lastReason || 'crash');
-  }
-
-  finish(winner, reason) {
-    const s = this.state;
-    if (s.phase === 'over') return;
-    if (this.countdown) { this.countdown.clear(); this.countdown = null; }
-    this.syncPlayers();
-    s.phase = 'over';
-    s.winner = winner;
-    s.reason = reason;
-    s.boss.active = false;
-    const w = s.players.get(winner);
-    if (w) { w.wins++; this.system(`${w.name} wins round ${s.round}!`); }
-    for (const p of s.players.values()) p.ready = false;
-    this.unlock();
-  }
+  checkEnd() {}
 
   setBreed(client, breed) {
     const p = this.state.players.get(client.sessionId);

@@ -1,17 +1,18 @@
-import { BaseRoom } from './BaseRoom.js';
 import {
   MAX_CHARGES, KO_WINDOW, KO_CHARGES, STORM_EVERY, STORM_STEP,
   virusById, VIRUS_MAX, VIRUS_EVERY, VIRUS_GUARD, VIRUS_COOLDOWN,
-} from '../../../shared/duel.js';
+} from '../../../../shared/duel.js';
+
 const VH = 720;
 
-export class RoyaleRoom extends BaseRoom {
-  mode = 'royale';
-  virusGuard = VIRUS_GUARD;
+/** Battle Royale: the last fish swimming wins. The out (and anyone watching) play viruses. Called with `this` = the room. */
+export const royale = {
+  trolls: true,
+  guard: VIRUS_GUARD,
 
-  canInfect(p) { return !p.alive; }
+  infect(p) { return !p.alive; },
 
-  onTick(dt) {
+  tick(dt) {
     const s = this.state;
     this.virusT = (this.virusT || 0) + dt;
     if (this.virusT >= VIRUS_EVERY) {
@@ -24,9 +25,9 @@ export class RoyaleRoom extends BaseRoom {
     s.storm = Math.round((s.storm + STORM_STEP) * 100) / 100;
     for (const id of s.players.keys()) this.event(id, 'storm', { s: s.storm });
     this.system(`Bandwidth upgrade! Everyone now scrolls at ${Math.round(s.storm * 100)}% speed.`);
-  }
+  },
 
-  pickTarget(id) {
+  target(id) {
     const me = this.state.players.get(id);
     const others = this.alive().filter(([k]) => k !== id);
     if (!others.length) return null;
@@ -38,9 +39,9 @@ export class RoyaleRoom extends BaseRoom {
       if (a && others.some(([k]) => k === a.id)) return a.id;
     }
     return others[(Math.random() * others.length) | 0][0];
-  }
+  },
 
-  onEliminated(id, p, reason) {
+  eliminated(id, p, reason) {
     p.energy = 1;
     const a = this.extra.get(id)?.attacker;
     const killer = a && Date.now() - a.t < KO_WINDOW ? this.state.players.get(a.id) : null;
@@ -49,7 +50,15 @@ export class RoyaleRoom extends BaseRoom {
       if (killer.alive) killer.charges = Math.min(MAX_CHARGES, killer.charges + KO_CHARGES);
       this.broadcast('ko', { killer: killer.name, victim: p.name, place: p.place, virus: !killer.alive });
     } else this.broadcast('ko', { victim: p.name, reason, place: p.place });
-  }
+  },
+
+  end() {
+    const alive = this.alive();
+    if (alive.length > 1) return;
+    const [wid, w] = alive[0] || [];
+    if (w) w.place = 1;
+    this.finish(wid || '', this.lastReason || 'crash');
+  },
 
   virus(client, m) {
     const s = this.state, id = client.sessionId;
@@ -72,5 +81,5 @@ export class RoyaleRoom extends BaseRoom {
     this.event(to, 'virus', d);
     this.mirror(to, 'virus', d);
     client.send('virusSent', { kind: V.id, to: victim.name });
-  }
-}
+  },
+};

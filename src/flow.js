@@ -34,13 +34,13 @@ import { noteOpen, openNote } from './notepad.js';
 import { calOpen, openCal, markPlayed } from './calendar.js';
 import { cascade } from './cascade.js';
 
-function begin(text, seed, zone = 0) {
+function begin(text, seed, zone = 0, map = 0) {
   if (calOpen()) openCal(false);
   if (noteOpen()) openNote(false);
   if (stickyOpen()) openSticky(false);
   initAudio();
   setMusicPaused(false);
-  resetRun(seed, zone);
+  resetRun(seed, zone, map);
   G.dead = null;
   hideDeadBar();
   G.restores = 0;
@@ -102,13 +102,13 @@ export function restoreRun() {
 
 const NET_TITLES = { royale: 'Battle Royale!', fvw: 'Fish vs Windows!', coop: 'Co-op!', sea: 'Open sea' };
 
-export function startNetRun(mode, seed, ms, zone = 0, breed = 'electra') {
+export function startNetRun(mode, seed, ms, zone = 0, breed = 'electra', map = 0) {
   hush();
   G.mode = mode;
   G.breed = FISH[breed] ? breed : 'electra';
   G.spectate = false;
   setFixedWidth(SIM_W);
-  begin(zone > 0 ? `Restored to zone ${zone + 1}` : NET_TITLES[mode], seed, zone);
+  begin(zone > 0 ? `Restored to zone ${zone + 1}` : NET_TITLES[mode], seed, zone, map);
   G.duelHold = ms / 1000;
 }
 
