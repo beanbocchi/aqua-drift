@@ -115,7 +115,8 @@ export function updateCapsules(dt) {
   const L = G.level;
   const px = G.camX + G.paddle.x;
   for (const c of L.capsules) {
-    if (c.air) { c.y += AIR_DROP.fall * dt; c.x += G.scrollV * dt; } else c.y += 125 * dt;
+    c.y += (c.air ? AIR_DROP.fall : 125) * dt;
+    c.x += G.scrollV * dt;
     c.dx = c.x + Math.sin(G.t * 3 + c.ph) * 6;
     let got = c.y + c.r >= PADDLE_Y && c.y - c.r < PADDLE_Y + 20 && c.dx > px - c.r && c.dx < px + G.paddle.w + c.r;
     if (!got && !c.air) for (const f of G.fishes) if (Math.hypot(f.x - c.dx, f.y - c.y) < f.r + c.r) { got = true; break; }

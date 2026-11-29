@@ -22,7 +22,7 @@ import { runEvents, pruneWorld } from './netsim.js';
 import { sfx } from './audio.js';
 import { unlock, achieved, stats, saveStats } from './achievements.js';
 import { say } from './narrator.js';
-import { clamp, lerp, rand, TAU } from './util.js';
+import { clamp, lerp, rand, smooth, TAU } from './util.js';
 import { modFor, scrollSpeed, rng32 } from '../shared/run.js';
 
 export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0) {
@@ -79,11 +79,13 @@ function clampAim(a) {
 
 /** Play mode (solo or the open sea) drops the fish into the water instead of aiming a launch. */
 export const dropsIn = () => G.mode === 'solo' || G.mode === 'sea';
-const SINK = 170;
+const SINK = { fast: 560, slow: 140, top: 70, from: 300, to: PADDLE_Y - 110 };
+/** Drop-in speed: a fast plunge that only eases off near the scrollbar so it stays catchable. */
+const sinkSpeed = (y) => SINK.slow + (SINK.fast - SINK.slow) * (1 - smooth(clamp((y - SINK.from) / (SINK.to - SINK.from), 0, 1)));
 
 function dropFish(f) {
   const a = srand(-0.4, 0.4);
-  Object.assign(f, { launched: true, sink: true, speed: SINK, x: G.camX + V.VW / 2 + srand(-200, 200), y: 70, vx: Math.sin(a) * SINK, vy: Math.cos(a) * SINK, sq: 1 });
+  Object.assign(f, { launched: true, sink: true, speed: SINK.fast, x: G.camX + V.VW / 2 + srand(-200, 200), y: SINK.top, vx: Math.sin(a) * SINK.fast, vy: Math.cos(a) * SINK.fast, sq: 1 });
   G.platformLocked = false;
   splash(f.x, 40);
   sfx.plop();
@@ -91,9 +93,9 @@ function dropFish(f) {
 
 /** Sinking until the scrollbar first catches the fish; the catch is the launch. Nothing scrolls or drains meanwhile. */
 function updateSink(f, dt) {
-  f.speed = SINK;
+  f.speed = sinkSpeed(f.y);
   normalizeSpeed(f);
-  const steps = Math.ceil((SINK * dt) / 7);
+  const steps = Math.ceil((f.speed * dt) / 7);
   for (let i = 0; i < steps && f.sink; i++) {
     stepFish(f, dt / steps);
     if (f.vy < 0) { f.sink = false; startSwim(f); }
