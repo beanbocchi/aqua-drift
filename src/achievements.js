@@ -1,5 +1,5 @@
 // Persistent achievements and lifetime stats.
-import { ACHIEVEMENTS } from './config.js';
+import { ACHIEVEMENTS, SKINS } from './config.js';
 import { store } from './util.js';
 import { toast } from './toast.js';
 import { sfx } from './audio.js';
@@ -19,7 +19,8 @@ export function unlock(id) {
   achieved[id] = Date.now();
   store.set('aquaDrift.ach', achieved);
   saveStats();
-  toast(`Achievement unlocked: ${a.name}`, a.desc, 'balloon', 5);
+  const skin = SKINS.find((k) => k.ach === id);
+  toast(`Achievement unlocked: ${a.name}`, skin ? `${a.desc}. New bubble color: ${skin.name}!` : a.desc, 'balloon', skin ? 7 : 5);
   sfx.achievement();
   for (const fn of listeners) fn(a);
 }
