@@ -242,6 +242,7 @@ export class BaseRoom extends Room {
       p.score = i.score;
       p.dist = i.dist;
       p.zone = i.zone;
+      if (this.cfg.ownBoss) { p.bz = i.alive ? i.boss : -1; if (i.boss >= 0) { p.bx = i.bx; p.by = i.by; } }
       this.rule('syncWorld', id, p, e, i);
     }
   }

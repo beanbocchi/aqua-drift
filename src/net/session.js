@@ -632,7 +632,7 @@ function syncGhosts(s) {
     const last = g.buf[g.buf.length - 1];
     const t = p.tick + p.t0;
     if (!last || t > last.t) {
-      g.buf.push({ t, x: p.x, y: p.y, face: p.face, tilt: p.tilt, cam: p.cam, alive: p.alive });
+      g.buf.push({ t, x: p.x, y: p.y, face: p.face, tilt: p.tilt, cam: p.cam, alive: p.alive, bz: rules().ownBoss ? p.bz : -1, bx: p.bx, by: p.by });
       if (g.buf.length > 90) g.buf.shift();
     }
   }
@@ -669,6 +669,8 @@ function interpolateGhosts(dt) {
     g.cam = a.cam + (c.cam - a.cam) * Math.min(1, k);
     g.camV = (c.cam - a.cam) / span * 60;
     g.face = c.face; g.tilt = a.tilt + (c.tilt - a.tilt) * Math.min(1, k);
+    const kb = a.bz === c.bz ? Math.min(1, k) : 1;
+    g.boss = c.bz >= 0 ? Object.assign(g.boss || {}, { lvl: c.bz, x: a.bx + (c.bx - a.bx) * kb, y: a.by + (c.by - a.by) * kb }) : null;
     while (b.length > 3 && b[1].t < rt - 30) b.shift();
     if ((k < 1 ? a.alive : c.alive) && lastPhase === 'play') shown.push(g);
   }

@@ -58,7 +58,7 @@ export function worldInfo(w) {
   const s = w.s, f = s.fishes[0];
   return {
     tick: s.tick, alive: !s.spectate && s.state === 'play', x: f ? f.x : 0, y: f ? f.y : 0, face: f ? f.face : 1, tilt: f ? f.tilt : 0,
-    cam: s.camX, score: s.score, dist: s.runDistance, air: s.air, zone: s.zoneIdx, boss: s.boss ? s.boss.lvl : -1,
+    cam: s.camX, score: s.score, dist: s.runDistance, air: s.air, zone: s.zoneIdx, boss: s.boss ? s.boss.lvl : -1, bx: s.boss ? s.boss.x : 0, by: s.boss ? s.boss.y : 0,
     bossT: s.boss ? s.boss.t : 0, cleared: s.bossCleared,
   };
 }

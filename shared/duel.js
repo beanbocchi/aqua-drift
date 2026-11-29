@@ -62,8 +62,8 @@ export const FVW_GUARD = 1500;
  * spectate: knocked-out fish and late joiners watch someone else's world.
  */
 export const MODES = {
-  royale: { label: 'Battle Royale', min: 2, max: 8, trolls: true, virus: 'out', guard: VIRUS_GUARD, spectate: true },
-  fvw: { label: 'Fish vs Windows', min: 2, max: 8, virus: 'win', guard: FVW_GUARD, spectate: true },
+  royale: { label: 'Battle Royale', min: 2, max: 8, trolls: true, virus: 'out', guard: VIRUS_GUARD, spectate: true, ownBoss: true },
+  fvw: { label: 'Fish vs Windows', min: 2, max: 8, virus: 'win', guard: FVW_GUARD, spectate: true, ownBoss: true },
   coop: { label: 'Co-op', min: 1, max: 8, respawn: true, dropIn: true, emotes: true, spectate: true },
   sea: { label: 'Open sea', min: 1, max: 12, emotes: true },
 };

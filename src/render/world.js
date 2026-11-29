@@ -243,6 +243,16 @@ function warmBoss() {
   bossWarm = zone.key;
   app.renderer.texture.initSource(bossTex(zone.key, zone.boss).source);
 }
+/** Someone else's private boss, drawn faint so their fish visibly bounces off something. */
+const bossGhosts = new Binder(obstacles, () => {
+  const s = new Sprite(Texture.EMPTY);
+  s.alpha = 0.3;
+  return s;
+}, (s, o) => {
+  const zone = zoneByIdx(o.lvl);
+  s.texture = bossTex(zone.key, zone.boss);
+  s.position.set(o.x - 30, o.y - 30);
+});
 const bosses = new Binder(obstacles, (o) => {
   const c = new Container();
   const body = sprite(bossTex(o.kind, o.B));
@@ -725,7 +735,7 @@ function syncAim() {
   beads.end();
 }
 
-const binders = [ghosts, pillars, bricks, popups, downloads, monkeys, bosses, toilets, pearls, butterflies, orbs3, capsules, jumpers, fishes, worldTexts, cursorViews];
+const binders = [ghosts, pillars, bricks, popups, downloads, monkeys, bossGhosts, bosses, toilets, pearls, butterflies, orbs3, capsules, jumpers, fishes, worldTexts, cursorViews];
 
 const trails = new WeakMap();
 let trailTick = -1;
@@ -816,7 +826,11 @@ export function syncWorld() {
     for (const o of lv.orbs || []) if (!o.taken && o.x > x0 && o.x < x1) orbs3.bind(o);
     for (const c of lv.capsules) capsules.bind(c);
     for (const j of lv.jumpers) jumpers.bind(j);
-    for (const g of G.ghosts) ghosts.bind(g);
+    for (const g of G.ghosts) {
+      ghosts.bind(g);
+      const b = g.boss, own = G.boss;
+      if (b && b.x < x1 && b.x + BOSS_W > x0 && !(own && own.lvl === b.lvl && Math.abs(own.x - b.x) + Math.abs(own.y - b.y) < 80)) bossGhosts.bind(b);
+    }
     for (const f of G.fishes) fishes.bind(f);
     for (const tx of G.texts) if (!tx.screen) worldTexts.bind(tx);
     for (const c of G.cursors) cursorViews.bind(c);
