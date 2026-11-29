@@ -263,7 +263,7 @@ function bindWindowDrag() {
     const bar = e.target.closest('.win-title');
     if (!bar || e.button || e.target.closest('button')) return;
     const win = bar.closest('.win');
-    if (!win || win.closest('.flip-win, #flipStack')) return;
+    if (!win || win.closest('.flip-win, #flipStack') || win.classList.contains('max')) return;
     const [tx = 0, ty = 0] = (win.style.translate || '0px 0px').split(' ').map(parseFloat);
     const r = win.getBoundingClientRect();
     d = { win, x0: e.clientX - tx, y0: e.clientY - ty, r, tx, ty };
@@ -276,10 +276,26 @@ function bindWindowDrag() {
     const tx = Math.max(d.tx - r.left - r.width + 80, Math.min(d.tx + innerWidth - r.right + r.width - 80, e.clientX - d.x0));
     const ty = Math.max(d.ty - r.top, Math.min(d.ty + innerHeight - r.top - 40, e.clientY - d.y0));
     d.win.style.translate = `${tx}px ${ty}px`;
+    document.body.classList.toggle('snaphint', e.clientY <= 6);
   });
-  const end = () => { d = null; };
+  const maximize = (win, on) => {
+    win.classList.toggle('max', on);
+    if (on) win.style.translate = '';
+    sfx.gust();
+  };
+  const end = (e) => {
+    if (d && e.type === 'pointerup' && e.clientY <= 6) maximize(d.win, true);
+    document.body.classList.remove('snaphint');
+    d = null;
+  };
   document.addEventListener('pointerup', end);
   document.addEventListener('pointercancel', end);
+  document.addEventListener('dblclick', (e) => {
+    const bar = e.target.closest('.win-title');
+    if (!bar || e.target.closest('button')) return;
+    const win = bar.closest('.win');
+    if (win && !win.closest('.flip-win, #flipStack')) maximize(win, !win.classList.contains('max'));
+  });
 }
 
 function bindUiSounds() {
