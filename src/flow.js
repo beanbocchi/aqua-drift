@@ -18,7 +18,8 @@ import {
 } from './ui.js';
 import { pick, store } from './util.js';
 import { toast } from './toast.js';
-import { snipOpen, closeSnip } from './snip.js';
+import { snipOpen, closeSnip, capture } from './snip.js';
+import { galleryOpen, openGallery, savePic } from './gallery.js';
 import { personalizeOpen, closePersonalize } from './personalize.js';
 import { scoresOpen, openScores } from './scores.js';
 import { binOpen, openBin } from './recycle.js';
@@ -162,6 +163,7 @@ function rest(reason) {
   store.set('aquaDrift.best', G.best);
   if (dropsIn() && G.runDistance > G.bestCam) store.set('aquaDrift.bestCam', (G.bestCam = G.runDistance));
   G.dead = { watch: null, v: 0, px: null, reason, metres: Math.floor(G.runDistance / 10), score: G.score, isBest, record: G.recordBeat };
+  if (G.recordBeat && !G.replay) { try { savePic(capture(), `New record · ${G.dead.metres.toLocaleString('en-US')} m`); } catch { /* no frame */ } }
   if (G.mode === 'sea') hooks.seaDied();
   if (!G.replay) { sfx.fall(); sfx.error(); G.shake = 14; buzz([40, 50, 90]); }
   const done = () => {
@@ -232,9 +234,10 @@ export function toggleMute() {
 }
 
 /** Escape closes the achievements window first. Returns true if it handled the key. */
-export const modalOpen = () => systemOpen() || ieOpen() || binOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
+export const modalOpen = () => galleryOpen() || systemOpen() || ieOpen() || binOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
 
 export function closeDialogs() {
+  if (galleryOpen()) { openGallery(false); return true; }
   if (systemOpen()) { openSystem(false); return true; }
   if (ieOpen()) { openIE(false); return true; }
   if (binOpen()) { openBin(false); return true; }

@@ -5,6 +5,7 @@ import { G } from './state.js';
 import { sfx } from './audio.js';
 import { toast } from './toast.js';
 import { unlock } from './achievements.js';
+import { savePic } from './gallery.js';
 
 const $ = (id) => document.getElementById(id);
 let blob = null, url = '';
@@ -24,13 +25,20 @@ function stamp(g, w, h) {
   g.fillText(text, x + 16 * s, y + ph / 2 + s);
 }
 
-export async function snip() {
+/** The current frame with the score pill stamped on. */
+export function capture() {
   const src = app.renderer.extract.canvas({ target: app.stage, frame: new Rectangle(0, 0, app.screen.width, app.screen.height) });
   const c = document.createElement('canvas');
   c.width = src.width; c.height = src.height;
   const g = c.getContext('2d');
   g.drawImage(src, 0, 0);
   stamp(g, c.width, c.height);
+  return c;
+}
+
+export async function snip() {
+  const c = capture();
+  savePic(c, `Snip · ${Math.floor(G.runDistance / 10).toLocaleString('en-US')} m`);
   document.body.classList.remove('snapping'); void document.body.offsetWidth; document.body.classList.add('snapping');
   sfx.shutter();
   blob = await new Promise((r) => c.toBlob(r, 'image/png'));

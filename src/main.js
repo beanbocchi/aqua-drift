@@ -31,6 +31,7 @@ import { bindScores } from './scores.js';
 import { bindBin } from './recycle.js';
 import { bindIE } from './iexplore.js';
 import { bindSystem } from './system.js';
+import { bindGallery } from './gallery.js';
 import { bindGamepad, pollPad } from './gamepad.js';
 
 hooks.crash = crash;
@@ -66,6 +67,7 @@ bindScores();
 bindBin();
 bindIE();
 bindSystem(openSettings);
+bindGallery();
 bindGamepad();
 bindDesktop(handlers);
 {

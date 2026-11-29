@@ -113,6 +113,7 @@
     <button type="button" class="dicon" data-d="pc"><i>🖥️</i><span>Computer</span></button>
     <button type="button" class="dicon" data-d="bin"><i>🗑️</i><span>Recycle Bin</span></button>
     <button type="button" class="dicon" data-d="music"><i>🎵</i><span>My Music</span></button>
+    <button type="button" class="dicon" data-d="pics"><i>🖼️</i><span>Pictures</span></button>
     <button type="button" class="dicon" data-d="ie"><i>🌐</i><span>Internet</span></button>
     <button type="button" class="dicon" data-d="fish"><i>🐠</i><span>Aqua Drift.exe</span></button>
   </nav>
@@ -251,6 +252,29 @@
         <label class="opt-check"><input type="checkbox" id="optLite">Battery saver (sharpness and blur turned down)</label>
       </fieldset>
       <div class="win-actions"><button class="win-btn" id="setPersonalize">Personalize…</button><button class="win-btn primary" id="setOk">OK</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="picWin" class="overlay hidden">
+  <div class="win wide pics" role="dialog" aria-labelledby="picTitle">
+    <div class="win-title"><span id="picTitle">Aqua Photo Gallery</span><button class="win-x" id="picClose" aria-label="Close">✕</button></div>
+    <div class="pic-menu" aria-hidden="true"><span>File</span><span>Fix</span><span>Info</span><span>Print</span><span>E-mail</span><span>Burn</span><span>Make a Movie</span></div>
+    <div class="win-body pic-body">
+      <div id="picGrid" class="pic-grid"></div>
+      <p id="picNone" class="pic-none hidden">No pictures yet. Press S after a run to snip it, or set a distance record and one is taken for you.</p>
+      <div id="picView" class="pic-view hidden"><img id="picBig" alt=""><p id="picCap"></p></div>
+    </div>
+    <div class="pic-bar">
+      <span id="picCount"></span>
+      <div class="pic-ctl">
+        <button type="button" id="picBack" title="Back to the gallery" aria-label="Back to the gallery">▦</button>
+        <button type="button" id="picPrev" title="Previous (Left)" aria-label="Previous">◀</button>
+        <button type="button" id="picPlay" class="play" title="Play slide show" aria-label="Play slide show"></button>
+        <button type="button" id="picNext" title="Next (Right)" aria-label="Next">▶</button>
+        <button type="button" id="picDel" title="Delete" aria-label="Delete">✕</button>
+      </div>
+      <span></span>
     </div>
   </div>
 </div>
