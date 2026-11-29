@@ -39,9 +39,10 @@ function addBrick(level, x, y, w, h, hp, mov) {
   const r = level.rng;
   const plastic = zoneAt(x).key === 'house';
   const colors = plastic ? PLASTIC_COLORS : BRICK_COLORS;
+  const id = level.nid = (level.nid || 0) + 1;
   level.obs.push({
-    type: 'brick', x, y, w, h, hp, maxHp: hp, mov, flash: 0, seed: r() * 1000,
-    color: colors[(r() * colors.length) | 0], plastic,
+    id, type: 'brick', x, y, w, h, hp, maxHp: hp, mov, flash: 0, seed: r() * 1000,
+    color: colors[(r() * colors.length) | 0], plastic, dead: !!level.gone?.includes(id),
   });
 }
 

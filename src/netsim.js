@@ -4,6 +4,7 @@ import { G, hooks, sr, SIM_KEYS } from './state.js';
 import { V } from './view.js';
 import { newFish } from './fish.js';
 import { netBossDown } from './boss.js';
+import { remoteBrick } from './scoring.js';
 import { addText, burst } from './effects.js';
 import { sfx } from './audio.js';
 import { rng32, bossGate } from '../shared/run.js';
@@ -87,6 +88,7 @@ export function applyNetEvent(k, d) {
   else if (k === 'respawn') respawn();
   else if (k === 'jump') jumpToBoss();
   else if (k === 'die' && alive()) G.air = 1e-6;
+  else if (k === 'brick') remoteBrick(d.id, d.hp);
   if (!G.replay) hooks.netUi(k, d);
 }
 

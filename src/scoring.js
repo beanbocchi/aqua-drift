@@ -1,8 +1,8 @@
 // Score, combo multiplier, and breaking obstacles.
 import { COMBO_TIME, PILLAR_HP, AIR_GAIN, AIR_DROP, RAINBOW } from './config.js';
-import { G, sr, breed } from './state.js';
+import { G, sr, breed, hooks } from './state.js';
 import { V } from './view.js';
-import { spawnCapsule, spawnAir } from './level.js';
+import { spawnCapsule, spawnAir, offY } from './level.js';
 import { burst, addText, glassBurst } from './effects.js';
 import { sfx } from './audio.js';
 import { unlock, stats } from './achievements.js';
@@ -81,9 +81,26 @@ function prism(cx, cy) {
   say('prism', { cooldown: 30000 });
 }
 
+/** A teammate hit this brick in their world. hp 0 breaks it; a brick not built yet starts broken. */
+export function remoteBrick(id, hp) {
+  const L = G.level;
+  if (!L || !Number.isInteger(id) || !Number.isInteger(hp)) return;
+  const o = L.obs.find((b) => b.id === id);
+  if (!o) { if (!hp && id > (L.nid || 0)) (L.gone || (L.gone = [])).push(id); return; }
+  if (o.dead || hp >= o.hp) return;
+  o.flash = 1;
+  if (hp > 0) { o.hp = hp; return; }
+  o.dead = true;
+  const cx = o.x + o.w / 2, cy = o.y + offY(o) + o.h / 2;
+  burst(cx, cy, 14, o.plastic ? [o.color, '#ffffff'] : [o.color, '#ffffff', '#d8f7ff'], 'shard');
+  burst(cx, cy, 8, ['#c6ff9a', '#ffffff'], 'spark');
+  if (o.plastic) sfx.plastic(); else sfx.shatter(1);
+}
+
 /** how: 'hit' | 'close' (hit the pop-up's X) | 'shake' | 'pierce' */
 export function destroyObs(o, oy, how = 'hit') {
   o.dead = true;
+  if (o.id) hooks.brick(o.id, 0);
   bumpCombo();
   G.comboT = comboTime();
   if (how !== 'shake' && ++G.airHits === 4) {

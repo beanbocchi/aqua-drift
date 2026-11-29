@@ -1,6 +1,6 @@
 // The fish-in-a-bubble: creation, collision physics, and the aim-line prediction.
 import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H } from './config.js';
-import { G, breed } from './state.js';
+import { G, breed, hooks } from './state.js';
 import { V, viewTop } from './view.js';
 import { offY, popupClose } from './level.js';
 import { destroyObs, addScore, crackPillar } from './scoring.js';
@@ -85,6 +85,7 @@ function hitRect(f, o) {
   }
   o.hp -= breed().dmg || 1; o.flash = 1;
   if (o.hp <= 0) destroyObs(o, c.oy, 'hit');
+  else if (o.id) hooks.brick(o.id, o.hp);
   else {
     addScore(10);
     if (o.type === 'popup') sfx.ding(); else if (o.plastic) sfx.plastic(); else sfx.clink();

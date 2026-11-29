@@ -17,6 +17,7 @@ const DEAD_KICK_MS = 15 * 60 * 1000;
 export class SeaRoom extends BaseRoom {
   mode = 'sea';
   trolls = false;
+  shareRange = 2600;
   messages = {
     ...this.messages,
     swim: (c, m) => this.swim(c.sessionId, !!(m && m.resume)),
@@ -43,6 +44,7 @@ export class SeaRoom extends BaseRoom {
     const cp = resume && e.cp && e.cp.seed === seed ? e.cp : null;
     const zone = cp ? cp.zone : 0;
     const w = createWorld(this.state.seed, 'sea', zone, 0, p.breed);
+    w.onBrick = (oid, hp, cam) => this.bricks.push([id, oid, hp, cam]);
     if (cp) w.s.score = cp.score;
     e.cp = null;
     Object.assign(e, {

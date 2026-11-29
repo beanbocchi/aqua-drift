@@ -18,6 +18,8 @@ export class BaseRoom extends Room {
   state = new RunState();
   extra = new Map();
   hits = [];
+  bricks = [];
+  shareRange = Infinity;
 
   messages = {
     ready: (c, m) => this.setReady(c, !!(m && m.ready)),
@@ -150,6 +152,11 @@ export class BaseRoom extends Room {
       const hits = this.hits;
       this.hits = [];
       for (const [hid, i, z] of hits) this.worldBossHit(hid, i, z);
+    }
+    if (this.bricks.length) {
+      const bricks = this.bricks;
+      this.bricks = [];
+      for (const [bid, oid, hp, cam] of bricks) this.shareBrick(bid, oid, hp, cam);
     }
     const p = this.state.players.get(id);
     if (p && !p.alive && e.reviveAt && w.s.tick >= e.reviveAt && !w.s.spectate) { p.alive = true; p.air = 100; e.reviveAt = 0; }
@@ -302,9 +309,10 @@ export class BaseRoom extends Room {
       });
       const w = createWorld(s.seed, this.mode, zone, COUNTDOWN_MS, p.breed);
       w.onBossHit = (i, z) => this.hits.push([id, i, z]);
+      w.onBrick = (oid, hp, cam) => this.bricks.push([id, oid, hp, cam]);
       Object.assign(this.extra.get(id), {
         nextCharge: CHARGE_EVERY, lastTroll: 0, lastIn: Date.now() + COUNTDOWN_MS, attacker: null, got: {}, behind: 0,
-        w, buf: new Map(), last: null, delay: EV_DELAY, snapAt: 0, worldAt: 0, reviveAt: 0, t0: this.t0, tOff: 0,
+        w, seed: s.seed, buf: new Map(), last: null, delay: EV_DELAY, snapAt: 0, worldAt: 0, reviveAt: 0, t0: this.t0, tOff: 0,
       });
     }
     this.onStart(zone);
@@ -417,5 +425,14 @@ export class BaseRoom extends Room {
   }
 
   worldBossHit() {}
+
+  /** Glass is shared: a brick hit in one world is hit in every other world on the same course. */
+  shareBrick(id, oid, hp, cam) {
+    const seed = this.extra.get(id)?.seed;
+    for (const [qid, e] of this.extra) {
+      if (qid === id || !e.w || e.seed !== seed || Math.abs(e.w.s.camX - cam) > this.shareRange) continue;
+      this.event(qid, 'brick', { id: oid, hp });
+    }
+  }
   virus() {}
 }
