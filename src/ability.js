@@ -13,10 +13,26 @@ let brokeAt = -9;
 export const canAfford = (B = breed()) => G.air - B.cost >= AB_FLOOR;
 export const abilityReady = () => G.abT <= 0 && canAfford();
 
+/** Dash: 0 while winding up, then the share of the throw left, from 1 down to 0. */
+function dashK(B = breed()) {
+  if (B.ab !== 'dash' || G.abOn <= 0) return -1;
+  const fly = B.dur - B.windup;
+  return G.abOn > fly ? 0 : G.abOn / fly;
+}
+
+/** How much glass the dash can still break on its next hit: what is left of the push, fading as the throw slows. */
+export function dashPower() {
+  const B = breed(), k = dashK(B);
+  return k > 0 ? Math.min(G.dashF, Math.ceil(B.force * k)) : 0;
+}
+
+export function endDash() { if (dashK() > 0) { G.abOn = 0; G.dashF = 0; } }
+
 export function abilitySpeed() {
   if (G.abOn <= 0) return 1;
   const a = breed().ab;
-  return a === 'hover' ? 0.28 : a === 'dash' ? 1.6 : 1;
+  if (a === 'dash') { const k = dashK(); return k === 0 ? 0.12 : 1 + 0.9 * k; }
+  return a === 'hover' ? 0.28 : 1;
 }
 
 function puff(f) {
@@ -48,7 +64,7 @@ function activate(B, f) {
   G.abOn = B.dur;
   if (B.ab === 'puff') puff(f);
   else if (B.ab === 'halo') G.fx.shield = Math.max(G.fx.shield, B.dur);
-  else if (B.ab === 'dash') G.fx.pierce = Math.max(G.fx.pierce, B.dur);
+  else if (B.ab === 'dash') { G.dashF = B.force; f.sq = 1; }
   else if (B.ab === 'wish') wish();
   addText(f.x, f.y - f.r - 30, B.abName + '!', '#fff2a0', 26);
   sfx.power();
@@ -56,7 +72,9 @@ function activate(B, f) {
 
 export function updateAbility(dt) {
   if (G.abT > 0) G.abT = Math.max(0, G.abT - dt);
+  const wound = dashK() === 0;
   if (G.abOn > 0) G.abOn = Math.max(0, G.abOn - dt);
+  if (wound && dashK() > 0) { const f = primary(); if (f) { f.sq = 1; burst(f.x, f.y, 14, ['#ffffff', '#fff2a0', '#9fe6ff'], 'spark'); } sfx.launch(); }
   const f = primary();
   if (!G.in.ab || G.abT > 0 || !f || !f.launched || G.flush || G.spectate) return;
   if (canAfford()) { activate(breed(), f); return; }

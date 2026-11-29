@@ -279,7 +279,7 @@ export const FISH = {
     name: 'Swordfish', role: 'Striker', r: 32, speed: 1.03, drain: 1, air: 1, score: 1, caps: 1, luck: 0, dmg: 2, nr: 1.6,
     pro: 'Double damage to glass and bosses', con: 'Small, fast bubble: hard to catch',
     passive: 'Pressure Point', passiveDesc: 'Bosses go Not Responding 60% sooner',
-    ab: 'dash', cost: 0.07, cd: 1.5, dur: 0.6, abName: 'Dash', abDesc: 'Charges ahead, piercing glass',
+    ab: 'dash', cost: 0.07, cd: 1.5, dur: 0.75, windup: 0.15, force: 4, abName: 'Dash', abDesc: 'Winds up, then rams glass. The push fades with every hit',
   },
   cherub: {
     name: 'Cherub', role: 'Breather', r: 33, speed: 1, drain: 1, air: 1.35, score: 0.86, caps: 1, luck: 0, angel: 0.3,

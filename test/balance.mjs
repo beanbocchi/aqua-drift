@@ -46,7 +46,7 @@ function play(kind, seed) {
         if (best) want = best.bx;
       }
       if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'dash' && f.vy < 0) {
-        const ahead = s.level.obs.filter((o) => !o.dead && (o.type === 'brick' || o.type === 'popup') && Math.abs(o.x + o.w / 2 - f.x) < 260 && Math.abs(o.y + o.h / 2 - f.y) < 220).length;
+        const ahead = s.level.obs.filter((o) => !o.dead && (o.type === 'brick' || o.type === 'popup' || (o.type === 'pillar' && !o.fixed)) && Math.abs(o.x + o.w / 2 - f.x) < 260 && Math.abs(o.y + o.h / 2 - f.y) < 220).length;
         if (ahead >= 3) inp.ab = 1;
       }
       if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'puff' && f.vy < 0) {

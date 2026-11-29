@@ -33,7 +33,7 @@ export function resetRun(seed = (Math.random() * 0x7fffffff) | 0, zone = 0, map 
   G.later = [];
   G.evq = [];
   G.fileT = 0;
-  G.abT = 0; G.abOn = 0;
+  G.abT = 0; G.abOn = 0; G.dashF = 0;
   G.storm = 1;
   G.zoneOrder = shuffleZones(seed, map);
   G.mod = modFor(seed);

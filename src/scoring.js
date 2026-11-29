@@ -39,10 +39,10 @@ function bumpCombo() {
  * A bounce off a pillar leaves a star crack where it landed. Cracks spread
  * with every hit; the last one shatters that pillar segment for real.
  */
-export function crackPillar(o, px, py, oy) {
+export function crackPillar(o, px, py, oy, dmg0 = 1) {
   const maxHp = G.mod.pillarHp || PILLAR_HP;
   if (o.hp == null) o.hp = maxHp;
-  o.hp--; o.flash = 1;
+  o.hp = Math.max(0, o.hp - dmg0); o.flash = 1;
   // Impacts land on the edge; move them inside so the web shows.
   const ix = Math.min(Math.max(px - o.x, 8), o.w - 8);
   (o.cracks || (o.cracks = [])).push({ x: ix, y: py - oy, seed: (Math.random() * 1e9) | 0 });

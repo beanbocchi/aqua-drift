@@ -1,5 +1,6 @@
 // The fish-in-a-bubble: creation, collision physics, and the aim-line prediction.
-import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H, PADDLE_KEY_SPEED } from './config.js';
+import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H, PADDLE_KEY_SPEED, PILLAR_HP } from './config.js';
+import { dashPower, endDash } from './ability.js';
 import { G, breed, hooks } from './state.js';
 import { V, viewTop } from './view.js';
 import { offY, popupClose } from './level.js';
@@ -84,16 +85,26 @@ function hitRect(f, o) {
   if (!c) return;
   shove(o, c);
   if (breakable(o) && G.fx.pierce > 0) { destroyObs(o, c.oy, 'pierce'); return; }
+  const pw = dashPower();
+  if (pw > 0 && (breakable(o) || (o.type === 'pillar' && !o.fixed))) {
+    if (smash(o, c, pw) && dashPower() > 0) return;
+    endDash();
+    reflect(f, c);
+    normalizeSpeed(f);
+    f.sq = 1;
+    return;
+  }
   reflect(f, c);
   normalizeSpeed(f);
   f.sq = 1;
+  endDash();
 
   if (o.type === 'boss') { hitBoss(o, c); return; }
   if (o.kid === 'uac') { hitUac(o); return; }
   if (o.type === 'dl') { hitDownload(o, c); return; }
   if (o.type === 'monkey') { hitMonkey(o, c); return; }
   if (o.scan && hitScan(o, c)) return;
-  if (o.type === 'pillar' && !o.fixed) { crackPillar(o, c.cx, c.cy, c.oy); return; }
+  if (o.type === 'pillar' && !o.fixed) { crackPillar(o, c.cx, c.cy, c.oy, breed().dmg || 1); return; }
   if (!breakable(o)) {
     sfx.wall();
     burst(f.x - c.nx * f.r, f.y - c.ny * f.r, 5, ['#ffffff', '#c9f3ff'], 'bubble');
@@ -113,6 +124,20 @@ function hitRect(f, o) {
     addScore(10);
     if (o.type === 'popup') sfx.ding(); else if (o.plastic) sfx.plastic(); else sfx.clink();
   }
+}
+
+/** A dash ram: deals what is left of the push and spends it. Returns true when the glass broke. */
+function smash(o, c, pw) {
+  const dealt = Math.min(pw, o.hp ?? (G.mod.pillarHp || PILLAR_HP));
+  G.dashF = Math.max(0, G.dashF - dealt);
+  G.shake = Math.max(G.shake, 3 + dealt * 2);
+  if (o.type === 'pillar') { crackPillar(o, c.cx, c.cy, c.oy, dealt); return !!o.dead; }
+  o.hp -= dealt; o.flash = 1;
+  if (o.hp <= 0) { destroyObs(o, c.oy, 'pierce'); return true; }
+  if (o.id) hooks.brick(o.id, o.hp);
+  addScore(10);
+  sfx.clink();
+  return false;
 }
 
 /** Dolphins and jumping fish toss the bubble upward. */

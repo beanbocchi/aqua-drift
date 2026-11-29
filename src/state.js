@@ -11,6 +11,7 @@ export const freshWorld = () => ({
   breed: 'electra',             // fish class (config FISH)
   abT: 0,                     // ability cooldown left
   abOn: 0,                    // ability time left
+  dashF: 0,                   // Swordfish dash: glass it can still break
   duelHold: 0,                // online countdown before the auto-launch
   spectate: false,            // online: crashed, watching / waiting for a restore
   storm: 1,

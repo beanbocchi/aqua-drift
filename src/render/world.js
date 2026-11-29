@@ -1,7 +1,8 @@
 import { Container, Sprite, Graphics, Text, Color, TilingSprite, Texture } from 'pixi.js';
 import { POWER, PILLAR_HP, VH, FISH_IMG, SKINS, ZONES, ZONE_LEN } from '../config.js';
 import { settings } from '../settings.js';
-import { G } from '../state.js';
+import { G, breed } from '../state.js';
+import { dashPower } from '../ability.js';
 import { V, viewTop } from '../view.js';
 import { offY, popupClose, zoneByIdx } from '../level.js';
 import { predictPath } from '../fish.js';
@@ -525,8 +526,9 @@ function syncFish(c, f) {
   p.bubble.tint = sk.tint;
   p.iri.alpha = Math.min(1, (0.42 + 0.12 * Math.sin(G.t * 1.3)) * sk.film);
   p.iri2.alpha = Math.min(1, (0.22 + 0.1 * Math.sin(G.t * 0.9 + 2)) * sk.film);
-  p.ring.visible = G.fx.pierce > 0 && !f.name;
-  p.ring.alpha = 0.5 + 0.4 * Math.sin(G.t * 12);
+  const ram = !f.name && f === G.fishes[0] && G.dashF > 0 && G.abOn > 0;
+  p.ring.visible = (G.fx.pierce > 0 || ram) && !f.name;
+  p.ring.alpha = ram ? 0.35 + 0.6 * dashPower() / (breed().force || 4) : 0.5 + 0.4 * Math.sin(G.t * 12);
   syncTalk(p, f, f.name ? f : f === G.fishes[0] ? G.talk : null);
 }
 
