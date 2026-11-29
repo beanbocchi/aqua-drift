@@ -26,11 +26,12 @@
   .card { padding: 16px 18px 14px; }
   .menu-card {
     width: min(860px, 100%); display: grid; grid-template-columns: 1fr 1.25fr; column-gap: 22px; align-items: center; padding: 14px 20px;
-    grid-template-areas: "title side" "acts side" "links howto" "foot howto";
+    grid-template-areas: "title side" "acts side" "online side" "links howto" "foot howto";
   }
   .menu-card .menu-title { grid-area: title; }
   .menu-card .menu-side { grid-area: side; }
   .menu-card .menu-actions { grid-area: acts; }
+  .menu-card .online-line { grid-area: online; margin-top: 6px; }
   .menu-card .menu-links { grid-area: links; }
   .menu-card .howto { grid-area: howto; align-self: start; }
   .menu-card .menu-foot { grid-area: foot; }

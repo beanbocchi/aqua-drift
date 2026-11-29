@@ -117,11 +117,32 @@ function renderModes() {
     b.dataset.mode = k;
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(k === profile.mode));
-    b.innerHTML = '<b></b><span></span>';
+    b.innerHTML = '<b></b><span></span><i class="msn-count"></i>';
     b.firstChild.textContent = m.label;
-    b.lastChild.textContent = MODE_INFO[k];
+    b.children[1].textContent = MODE_INFO[k];
     b.addEventListener('click', () => { profile.mode = k; store.set('aquaDrift.mode', k); renderModes(); });
     box.appendChild(b);
+  }
+  showCounts();
+}
+
+let counts = null;
+async function pollOnline() {
+  const url = serverUrl();
+  if (!url) return;
+  try { counts = await (await fetch(url + '/online', { cache: 'no-store' })).json(); } catch { counts = null; }
+  showCounts();
+}
+
+function showCounts() {
+  const line = $('onlineLine');
+  const mp = counts ? (counts.royale | 0) + (counts.fvw | 0) + (counts.coop | 0) : 0;
+  line.classList.toggle('hidden', !counts);
+  if (counts) line.textContent = counts.sea || mp ? `${counts.sea | 0} in the open sea · ${mp} in multiplayer` : 'Nobody online right now. Dive in first!';
+  for (const i of document.querySelectorAll('#msnModes .msn-count')) {
+    const n = counts ? counts[i.parentNode.dataset.mode] | 0 : -1;
+    i.textContent = n < 0 ? '' : n ? `${n} playing` : 'Nobody yet';
+    i.classList.toggle('on', n > 0);
   }
 }
 
@@ -129,6 +150,7 @@ export function openMessenger(code = '') {
   initAudio();
   if (room) { showOverlay('msn'); renderRoom(room.state); return; }
   setView('signin');
+  pollOnline();
   $('msnName').value = profile.name;
   $('msnCode').value = code;
   renderDps();
@@ -1023,6 +1045,8 @@ export async function leaveSession() {
 
 export function bindSession() {
   hooks.netUi = netUi;
+  pollOnline();
+  setInterval(() => { if (!document.hidden && (G.state === 'menu' || !$('msn').classList.contains('hidden'))) pollOnline(); }, 8000);
   bindSea();
   bindChat();
   buildTrollBar();
