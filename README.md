@@ -37,9 +37,6 @@ mode and press Ready.
 - **Fish vs Windows**: some players are Windows and drop pop-ups on the fish.
 - **Co-op**: clear all 5 zones together.
 
-The [Colyseus](https://colyseus.io) server in `server/` runs every player's
-world with the same simulation as the browser, so it is the referee.
-
 ## Run it
 
 ```sh
