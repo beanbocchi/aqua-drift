@@ -285,3 +285,16 @@ body:is(.peek, .peeklock) .menu-card, body:is(.peek, .peeklock) #sidebar .gadget
 body:is(.peek, .peeklock) .menu-card::after, body:is(.peek, .peeklock) .gadget::after { display: none; }
 body.peeklock .menu-card, body.peeklock #desktop, body.peeklock #sidebar { pointer-events: none; }
 @media (hover: none) { #peekBtn { display: none; } }
+.gwmp { pointer-events: auto; background: linear-gradient(#253543, #0d1820); color: #dff6ff; }
+.gwmp small { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.wmp-vis { position: static; cursor: default; display: block; width: 100%; height: 36px; margin: 6px 0 4px; border-radius: 3px; background: linear-gradient(#05121b, #0a2433); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6); }
+.wmp-title { margin: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wmp-btns { display: flex; gap: 6px; justify-content: center; margin-top: 6px; }
+.wmp-btns button {
+  width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.5); color: #fff; font-size: 11px; cursor: pointer; padding: 0;
+  background: radial-gradient(circle at 50% 30%, #9fe3ff, #1f7fc0 55%, #0b3f66); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.wmp-btns button[data-w=play] { width: 32px; height: 32px; margin-top: -2px; }
+.wmp-btns button:hover:not(:disabled) { filter: brightness(1.15); }
+.wmp-btns button:disabled { opacity: 0.35; cursor: default; }
+@media (max-height: 800px) { #sidebar .gnews { display: none; } }

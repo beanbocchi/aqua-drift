@@ -10,7 +10,7 @@ const tracks = KEYS.map((key) => {
 });
 
 let ac = null, out, tone, muffled = false, volume = 0.32;
-let custom = null;
+let custom = null, an = null, paused = false, playing = '';
 
 export function musicReady(keys = ['lagoon'], timeout = 8000) {
   const wait = (t) => new Promise((res) => {
@@ -28,6 +28,8 @@ export function initMusic(ctx) {
   out = ac.createGain(); out.gain.value = volume;
   tone = ac.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 18000; tone.Q.value = 0.6;
   tone.connect(out).connect(ac.destination);
+  an = ac.createAnalyser(); an.fftSize = 64; an.smoothingTimeConstant = 0.7;
+  out.connect(an);
   for (const t of tracks) {
     if (viaGraph) {
       t.gain = ac.createGain(); t.gain.gain.value = 0;
@@ -44,7 +46,8 @@ function fade(t, on) {
 
 export function updateMusic(want) {
   if (!ac || ac.state !== 'running') return;
-  const target = custom && custom.url ? null : want;
+  const target = paused || (custom && custom.url) ? null : want;
+  playing = custom && custom.url ? custom.name : want;
   for (const t of tracks) {
     const on = t.key === target;
     if (on !== t.on) {
@@ -68,6 +71,8 @@ export function playCustomFile(file) {
   }
   if (custom.url) URL.revokeObjectURL(custom.url);
   custom.url = URL.createObjectURL(file);
+  custom.name = file.name.replace(/\.[^.]+$/, '');
+  paused = false;
   const el = custom.el;
   el.src = custom.url;
   el.addEventListener('loadedmetadata', () => {
@@ -76,6 +81,20 @@ export function playCustomFile(file) {
   return el.play();
 }
 export const usingCustom = () => !!(custom && custom.url);
+export const nowPlaying = () => ({ name: playing, custom: usingCustom(), paused });
+/** Fills `bins` with the current spectrum (0..255). */
+export function musicLevels(bins) { if (an) an.getByteFrequencyData(bins); else bins.fill(0); }
+export function setMusicPaused(p) {
+  paused = p;
+  if (custom && custom.url) { if (p) custom.el.pause(); else custom.el.play().catch(() => {}); }
+}
+export function stopCustom() {
+  if (!custom || !custom.url) return;
+  custom.el.pause();
+  URL.revokeObjectURL(custom.url);
+  custom.url = '';
+  custom.el.removeAttribute('src');
+}
 
 export function setMusicVolume(v) {
   volume = v;

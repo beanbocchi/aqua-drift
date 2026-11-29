@@ -3,6 +3,8 @@ import { G } from './state.js';
 import { pick } from './util.js';
 import { serverUrl } from './net/session.js';
 import { sfx } from './audio.js';
+import { nowPlaying, musicLevels, setMusicPaused, stopCustom } from './music.js';
+import { ZONES } from './config.js';
 import { say } from './narrator.js';
 
 const HEADLINES = [
@@ -56,12 +58,54 @@ export function bindGadgets() {
   };
   setInterval(tick, 1000);
   tick();
+  bindPlayer(bar);
   let topAt = -1e9;
   setInterval(() => {
     if (G.state !== 'menu' || performance.now() - topAt < 60000 || getComputedStyle(bar).display === 'none') return;
     topAt = performance.now();
     loadTop($('.gtop'));
   }, 1000);
+}
+
+const THEMES = Object.fromEntries(ZONES.map((z) => [z.key, `${z.name} (theme)`]));
+function bindPlayer(bar) {
+  const box = bar.querySelector('.gwmp'), cv = box.querySelector('canvas'), g = cv.getContext('2d');
+  const title = box.querySelector('.wmp-title'), playBtn = box.querySelector('[data-w=play]'), themeBtn = box.querySelector('[data-w=theme]');
+  const bins = new Uint8Array(32), peaks = new Float32Array(16);
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-w]');
+    if (!b) return;
+    const np = nowPlaying();
+    if (b.dataset.w === 'play') setMusicPaused(!np.paused);
+    else if (b.dataset.w === 'open') document.getElementById('musicFile').click();
+    else { stopCustom(); setMusicPaused(false); }
+  });
+  const grad = g.createLinearGradient(0, cv.height, 0, 0);
+  grad.addColorStop(0, '#1f9be0'); grad.addColorStop(0.6, '#7fe6ff'); grad.addColorStop(1, '#eaffff');
+  const frame = () => {
+    requestAnimationFrame(frame);
+    if (G.state !== 'menu' || getComputedStyle(bar).display === 'none') return;
+    const np = nowPlaying();
+    const name = np.paused ? 'Paused' : (np.custom ? np.name : THEMES[np.name] || 'Aqua Drift theme');
+    if (title.textContent !== name) { title.textContent = name; title.title = name; }
+    playBtn.textContent = np.paused ? '▶' : '❚❚';
+    playBtn.setAttribute('aria-label', np.paused ? 'Play music' : 'Pause music');
+    themeBtn.disabled = !np.custom;
+    musicLevels(bins);
+    g.clearRect(0, 0, cv.width, cv.height);
+    const n = 16, w = cv.width / n;
+    for (let i = 0; i < n; i++) {
+      const v = np.paused ? 0 : bins[i + 1] / 255, h = Math.max(2, v * cv.height);
+      peaks[i] = Math.max(h, peaks[i] - 0.6);
+      g.fillStyle = grad;
+      g.fillRect(i * w + 1, cv.height - h, w - 2, h);
+      g.fillStyle = 'rgba(255,255,255,0.9)';
+      g.fillRect(i * w + 1, cv.height - peaks[i] - 2, w - 2, 1.5);
+      g.fillStyle = 'rgba(127,230,255,0.18)';
+      g.fillRect(i * w + 1, cv.height - h, (w - 2) / 2, h);
+    }
+  };
+  requestAnimationFrame(frame);
 }
 
 async function loadTop(box) {
