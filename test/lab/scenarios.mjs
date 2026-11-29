@@ -1,6 +1,7 @@
 // Lab scenarios, as data. Add one by appending to the list; `run.mjs <filter>` runs those whose name contains it.
 // net: per-player link, both directions (one-way ms). stalls: [[atSec, forSec]] the tab is hidden.
 // expect: limits on the result row (see run.mjs `checks`); a missing key is not checked.
+// slow: runs only when the filter names it (e.g. `run.mjs soak`), not in the default pass.
 const clean = {};
 const home = { lag: 25, jitter: 15 };
 const mobile = { lag: 70, jitter: 60, spike: 250, spikeEvery: 3000 };
@@ -19,4 +20,7 @@ export const scenarios = [
   { name: 'sea6', kind: 'drones', mode: 'sea', secs: 20, players: [home, home, home, mobile, mobile, far], expect: { loopP99: 30 } },
   { name: 'load-royale', kind: 'load', mode: 'royale', rooms: 12, per: 4, secs: 25, expect: { loopP99: 40, cpuPct: 90 } },
   { name: 'load-coop', kind: 'load', mode: 'coop', rooms: 12, per: 4, secs: 25, expect: { loopP99: 40, cpuPct: 90 } },
+  // Minutes-long rounds: clock drift, growing rollback depth, leaks. memGrowth is server MB gained over the run.
+  { name: 'soak-coop', slow: true, kind: 'coop', secs: 300, players: [home, mobile, far], expect: { ...coopOk, mateThumbP95: 90, memGrowth: 40 } },
+  { name: 'soak-load', slow: true, kind: 'load', mode: 'coop', rooms: 12, per: 4, secs: 300, expect: { loopP99: 40, cpuPct: 90, memGrowth: 60 } },
 ];

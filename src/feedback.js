@@ -38,6 +38,7 @@ async function send() {
 export function bindFeed() {
   $('feedSend').addEventListener('click', send);
   $('feedCancel').addEventListener('click', () => openFeed(false));
+  $('feedClose').addEventListener('click', () => openFeed(false));
   $('feedWin').addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Escape') openFeed(false);

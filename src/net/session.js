@@ -820,7 +820,8 @@ function contact(p, mine, s) {
   setDp(dp, p.avatar);
   const who = el('div', 'who');
   who.append(el('b', '', p.name + (mine ? ' (you)' : '')), el('span', 'st', contactStatus(p, s)));
-  const right = s.bo && p.role !== 'watch' && s.phase !== 'lobby' ? `${p.sw}/2 rounds`
+  // During a best of 3 every row counts round wins (watchers have none), so the column never mixes units.
+  const right = s.bo && s.phase !== 'lobby' ? (p.role === 'watch' ? '' : `${p.sw}/2 round wins`)
     : s.mode === 'coop' && s.phase !== 'lobby' ? `${fmt(p.score)} pts`
       : `${p.wins} win${p.wins === 1 ? '' : 's'}`;
   c.append(dp, who, el('span', 'wins', right));

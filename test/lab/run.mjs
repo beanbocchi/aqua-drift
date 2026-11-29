@@ -69,14 +69,14 @@ const srv = await startServer({ port });
 const rows = [];
 let failed = 0;
 try {
-  for (const sc of scenarios.filter((s) => s.name.includes(filter))) {
-    await srv.stats(true);
+  for (const sc of scenarios.filter((s) => s.name.includes(filter) && (!s.slow || filter))) {
+    const mem0 = (await srv.stats(true)).mem;
     const t0 = Date.now();
     let row;
     try {
       row = await RUN[sc.kind](srv, sc);
       const st = await srv.stats();
-      Object.assign(row, { loopP99: st.loop.p99, loopMax: st.loop.max, mem: st.mem, ...st.counts });
+      Object.assign(row, { loopP99: st.loop.p99, loopMax: st.loop.max, mem: st.mem, memGrowth: st.mem - mem0, ...st.counts });
     } catch (e) { row = { error: String(e.message || e).slice(0, 120) }; }
     const bad = row.error ? [row.error] : checks(row, sc.expect || {});
     if (bad.length) failed++;
