@@ -1,6 +1,7 @@
 // Network lab: a local game server, simulated links (lag, jitter, spikes, stalls) and headless players
 // that measure what a player would feel: snaps after corrections, slow resims, late confirmations.
 import { spawn } from 'node:child_process';
+import net from 'node:net';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -101,6 +102,23 @@ export async function join(url, code, { name = 'Bot', breed = 'electra', create 
   return room;
 }
 
+/** A TCP pass-through to the server whose cut() drops every connection at once, like a phone switching networks. */
+export function cutter(url) {
+  const target = new URL(url), socks = new Set();
+  const srv = net.createServer((a) => {
+    const b = net.connect(Number(target.port), target.hostname);
+    socks.add(a); socks.add(b);
+    a.pipe(b); b.pipe(a);
+    const end = () => { a.destroy(); b.destroy(); socks.delete(a); socks.delete(b); };
+    for (const s of [a, b]) { s.on('close', end); s.on('error', end); }
+  });
+  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({
+    url: `http://127.0.0.1:${srv.address().port}`,
+    cut: () => { for (const s of socks) s.destroy(); },
+    close: () => { for (const s of socks) s.destroy(); srv.close(); },
+  })));
+}
+
 export const roomCode = (p = 'Q') => p + Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[(Math.random() * 32) | 0]).join('');
 
 /** Everyone votes the mode and readies up; resolves when the round is playing. */
@@ -153,7 +171,7 @@ export function chaseBot(c, t) {
 export async function coopClient(room, tag, { stalls = [], bot = chaseBot, oneWay = 0 } = {}) {
   const m = await import(`${await clientBundle()}?${tag}`);
   const G = m.G, sent = new Map();
-  const met = { rbMs: stat(), depth: stat(), ownFish: stat(), ownThumb: stat(), mateFish: stat(), mateThumb: stat(), finGap: stat(), confirmMs: stat(), frameTicks: stat(), desync: 0, resets: 0, fins: 0 };
+  const met = { rbMs: stat(), depth: stat(), ownFish: stat(), ownThumb: stat(), mateFish: stat(), mateThumb: stat(), finGap: stat(), confirmMs: stat(), frameTicks: stat(), desync: 0, resets: 0, fins: 0, drops: 0, backMs: 0 };
   const c = { m, G, met, run: null, t0: 0, lastFin: 0, want: null, fresh: false };
   const live = (s) => (s === G.slot ? G : s);
   const offs = [];
@@ -192,6 +210,9 @@ export async function coopClient(room, tag, { stalls = [], bot = chaseBot, oneWa
   room.on('tev', (e) => m.rbEvent(e));
   room.on('tsnap', (s) => { if (!m.rbCheck(s)) { met.desync++; room.send('resync', {}); } });
   room.on('tworld', (w) => { met.resets++; m.rbReset(w.s); });
+  // As session.js: after a dropped connection comes back, ask for the team world.
+  room.onDrop(() => { met.drops++; c.dropAt = performance.now(); });
+  room.onReconnect(() => { met.backMs = Math.round(performance.now() - c.dropAt); room.send('resync', {}); });
   let pend = [], pendN = 0;
   c.timer = setInterval(() => {
     if (!c.run || !m.rb.on) return;

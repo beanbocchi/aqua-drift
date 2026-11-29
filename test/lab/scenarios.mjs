@@ -15,6 +15,8 @@ export const scenarios = [
   { name: 'coop3-mobile', kind: 'coop', secs: 30, players: [home, mobile, home], expect: { ...coopOk, mateThumbP95: 80 } },
   // Four clients share one node process here, so their GC lands in each other's rollbacks: a looser rbP95.
   { name: 'coop4-mixed', kind: 'coop', secs: 30, players: [clean, home, far, mobile], expect: { ...coopOk, rbP95: 10, mateThumbP95: 90 } },
+  // drops: [sec, …] after the round starts (approx.), the player's connection is cut and the SDK reconnects.
+  { name: 'coop2-drop', kind: 'coop', secs: 25, players: [home, { ...home, drops: [8] }], expect: { desync: 0, rbP95: 6, ownJumpP95: 1, drops: { min: 1 }, backMs: 5000, behind: 30 } },
   { name: 'coop2-stall', kind: 'coop', secs: 25, players: [home, { ...home, stalls: [[8, 3]] }], expect: { desync: 0, resets: 0, rbP95: 6, ownJumpP95: 1 } },
   // drones: a late joiner watches player 0 over `watcher`'s link; vinGap is how evenly the watched inputs arrive.
   { name: 'royale4', kind: 'drones', mode: 'royale', secs: 20, players: [home, home, mobile, far], watcher: mobile, expect: { loopP99: 30, vinN: { min: 200 }, vinGapP95: 250 } },

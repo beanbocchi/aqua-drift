@@ -1,17 +1,21 @@
 // node test/lab/run.mjs [filter] — runs the lab scenarios against a fresh local server (PORT, default 6890), or LAB_URL, and prints one row each.
 // Exit code 1 when any row breaks its scenario's `expect`. JSON=1 prints the rows as JSON too.
 import { scenarios } from './scenarios.mjs';
-import { startServer, join, link, roomCode, startRound, coopClient, drone, wait, stat } from './lab.mjs';
+import { startServer, join, link, roomCode, startRound, coopClient, drone, wait, stat, cutter } from './lab.mjs';
 
 const filter = process.argv[2] || '';
 const port = Number(process.env.PORT || 6890);
 const r1 = (x) => Math.round(x * 10) / 10;
 
+const cutters = [];
 async function seat(srv, n, nets, prefix) {
   const code = roomCode(prefix), rooms = [];
   for (let i = 0; i < n; i++) {
     const net = nets[i % nets.length] || {};
-    rooms.push(await join(srv.url, code, { name: 'P' + i, create: i === 0, up: link(net), down: link(net), tab: code + i }));
+    // A player with drops connects through a cutter, which run() fires at each drop time.
+    const cut = net.drops ? await cutter(srv.url) : null;
+    if (cut) { cutters.push(cut); for (const at of net.drops) setTimeout(cut.cut, at * 1000 + 3000); }
+    rooms.push(await join(cut ? cut.url : srv.url, code, { name: 'P' + i, create: i === 0, up: link(net), down: link(net), tab: code + i }));
   }
   return rooms;
 }
@@ -43,6 +47,7 @@ async function coop(srv, sc) {
     desync: cs.reduce((a, c) => a + c.met.desync, 0), resets: cs.reduce((a, c) => a + c.met.resets, 0),
     rbP95: r1(rb.p95), rbMax: r1(rb.max), depthP95: dep.p95, ownJumpP95: r1(own.p95), ownThumbP95: r1(ot.p95), mateFishP95: r1(mf.p95), mateThumbP95: r1(mt.p95),
     confirmP95: Math.round(cf.p95), finGapP95: Math.round(gap.p95), ticks: cs[0].G.tick,
+    ...(sc.players.some((p) => p.drops) && { drops: cs.reduce((a, c) => a + c.met.drops, 0), backMs: Math.max(...cs.map((c) => c.met.backMs)), behind: Math.max(...cs.map((c) => cs[0].G.tick - c.G.tick)) }),
   };
 }
 
@@ -122,8 +127,8 @@ const srv = remote
 const rows = [];
 let failed = 0;
 try {
-  // Remote runs never load or flood someone else's server.
-  for (const sc of scenarios.filter((s) => s.name.includes(filter) && (!s.slow || filter) && !(remote && (s.kind === 'load' || s.kind === 'spam')))) {
+  // Remote runs never load or flood someone else's server, and can't cut a TLS link.
+  for (const sc of scenarios.filter((s) => s.name.includes(filter) && (!s.slow || filter) && !(remote && (s.kind === 'load' || s.kind === 'spam' || s.players?.some((p) => p.drops))))) {
     const mem0 = (await srv.stats(true)).mem;
     const t0 = Date.now();
     let row;
@@ -138,7 +143,7 @@ try {
     console.log(`${bad.length ? 'FAIL' : 'ok  '} ${sc.name.padEnd(14)} ${Object.entries(row).map(([k, v]) => `${k}=${v}`).join(' ')}${bad.length ? '\n     ✗ ' + bad.join(', ') : ''}`);
     await wait(500);
   }
-} finally { await srv.stop(); }
+} finally { cutters.forEach((c) => c.close()); await srv.stop(); }
 if (process.env.JSON) console.log(JSON.stringify(rows, null, 1));
 if (/Error|error/.test(srv.log())) console.log('--- server log ---\n' + srv.log().split('\n').filter((l) => /rror/.test(l)).slice(0, 20).join('\n'));
 process.exit(failed ? 1 : 0);
