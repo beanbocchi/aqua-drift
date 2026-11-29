@@ -360,3 +360,26 @@ body.snaphint::before { content: ''; position: fixed; inset: 8px; z-index: 41; p
 .glass-sw:hover { transform: scale(1.08); }
 .glass-sw.sel { outline: 2px solid #3c7fb1; outline-offset: 2px; }
 .glass-sw:focus-visible { outline: 2px dotted #000; outline-offset: 2px; }
+
+/* Help and Support */
+#helpWin { z-index: 44; }
+.win.help { width: min(640px, calc(100vw - 24px)); }
+.help-bar { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; font-size: 12px; color: #4a6278; }
+.help-bar b { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: radial-gradient(circle at 50% 30%, #d8f1ff, #3f8fd8 60%, #1d5aa6); }
+.help-bar span { flex: 1; padding: 3px 8px; background: #fff; border: 1px solid #8ea7c2; color: #8a99a8; font-style: italic; }
+.help-bar i { width: 0; }
+.help-body { max-height: min(430px, calc(100vh - 180px)); overflow: auto; font-size: 12.5px; scroll-padding-top: 8px; }
+.help-body section { padding: 4px 0 12px; border-bottom: 1px solid #e3e9ef; }
+.help-body h3 { font-size: 15px !important; margin-top: 8px !important; }
+.help-toc { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 6px; }
+.help-toc button { all: unset; cursor: pointer; color: #0645ad; font-size: 12.5px; }
+.help-toc button:hover, .help-toc button:focus-visible { text-decoration: underline; }
+.help-keys { width: 100%; border-collapse: collapse; font-size: 12px; }
+.help-keys th { text-align: left; font-weight: 600; color: #1e3287; padding: 4px 6px; border-bottom: 1px solid #c9d6e3; }
+.help-keys td { padding: 4px 6px; border-bottom: 1px solid #f0f3f6; color: #1b2a38; }
+.help-keys td:first-child { color: #4a6278; }
+.help-list { margin: 6px 0 0; padding-left: 18px; line-height: 1.55; }
+.help-list b { font-weight: 700; }
+.help-list b.bad::after { content: ' (troll)'; color: #c0392b; font-weight: 400; font-size: 11px; }
+.help-actions { margin: 8px 0 0 !important; }
+.help-more { margin-left: 6px; font-size: 12px; }
