@@ -298,3 +298,4 @@ body.peeklock .menu-card, body.peeklock #desktop, body.peeklock #sidebar { point
 .wmp-btns button:hover:not(:disabled) { filter: brightness(1.15); }
 .wmp-btns button:disabled { opacity: 0.35; cursor: default; }
 @media (max-height: 800px) { #sidebar .gnews { display: none; } }
+@media (max-height: 720px) { #sidebar .cpu { display: none; } }
