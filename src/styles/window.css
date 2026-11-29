@@ -402,3 +402,7 @@ body.snaphint::before { content: ''; position: fixed; inset: 8px; z-index: 41; p
 .help-list b.bad::after { content: ' (troll)'; color: #c0392b; font-weight: 400; font-size: 11px; }
 .help-actions { margin: 8px 0 0 !important; }
 .help-more { margin-left: 6px; font-size: 12px; }
+#desktop, #sidebar, #menu .menu-card { transition: opacity 0.35s, transform 0.35s cubic-bezier(.3, .7, .3, 1); }
+body.aeroshake #desktop, body.aeroshake #sidebar, body.aeroshake #menu .menu-card { opacity: 0; transform: translateY(45vh) scale(0.3); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { #desktop, #sidebar, #menu .menu-card { transition: opacity 0.2s; } body.aeroshake #desktop, body.aeroshake #sidebar, body.aeroshake #menu .menu-card { transform: none; } }
+html:has(body.aeroshake), body.aeroshake, body.aeroshake #menu { overflow: hidden; }

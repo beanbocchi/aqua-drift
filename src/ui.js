@@ -269,7 +269,7 @@ function bindWindowDrag() {
   };
   const grab = (win, x, y) => {
     const [tx = 0, ty = 0] = (win.style.translate || '0px 0px').split(' ').map(parseFloat);
-    return { win, x0: x - tx, y0: y - ty, r: win.getBoundingClientRect(), tx, ty };
+    return { win, x0: x - tx, y0: y - ty, r: win.getBoundingClientRect(), tx, ty, lx: x, dir: 0, flips: [] };
   };
   document.addEventListener('pointerdown', (e) => {
     const w = e.button ? null : winOf(e);
@@ -295,6 +295,19 @@ function bindWindowDrag() {
     const ty = Math.max(d.ty - r.top, Math.min(d.ty + innerHeight - r.top - 40, e.clientY - d.y0));
     d.win.style.translate = `${tx}px ${ty}px`;
     document.body.classList.toggle('snaphint', e.clientY <= 6);
+    // Aero Shake: wiggle a window to clear everything else off the desktop.
+    const dx = e.clientX - d.lx;
+    if (Math.abs(dx) < 6) return;
+    const dir = Math.sign(dx), now = performance.now();
+    d.lx = e.clientX;
+    if (d.dir && dir !== d.dir) d.flips = [...d.flips.filter((t) => now - t < 700), now];
+    d.dir = dir;
+    if (d.flips.length < 4 || G.state !== 'menu') return;
+    d.flips = [];
+    const on = !document.body.classList.contains('aeroshake');
+    document.body.classList.toggle('aeroshake', on);
+    sfx.gust();
+    if (on) unlock('aeroshake');
   });
   const maximize = (win, on) => {
     win.classList.toggle('max', on);
@@ -316,7 +329,9 @@ function bindWindowDrag() {
   new MutationObserver((list) => {
     for (const m of list) {
       const o = m.target;
-      if (o.classList.contains('overlay') && o.classList.contains('hidden')) for (const w of o.querySelectorAll('.win.max')) { w.classList.remove('max'); w.style.translate = ''; }
+      if (!o.classList.contains('overlay') || !o.classList.contains('hidden')) continue;
+      for (const w of o.querySelectorAll('.win.max')) { w.classList.remove('max'); w.style.translate = ''; }
+      document.body.classList.remove('aeroshake');
     }
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 }
