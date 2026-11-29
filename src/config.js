@@ -291,11 +291,11 @@ export const FISH = {
     passive: 'Live Wire',
     ab: 'zap', cost: 0.1, cd: 3, dur: 0, zapLen: 760, abName: 'Zap', abDesc: 'Lightning bolt straight ahead',
   },
-  trunk: {
-    name: 'Trunkfish', role: 'Wrecker', r: 38, speed: 0.88, drain: 1.03, air: 1, score: 1, caps: 1, luck: 0, plow: 1,
-    blurb: 'Plows through glass. Heavy and slow.',
-    passive: 'Bulldozer',
-    ab: 'slam', cost: 0.14, cd: 5, dur: 0.9, abName: 'Slam', abDesc: 'Dives straight down through everything',
+  cuda: {
+    name: 'Barracuda', role: 'Hunter', r: 29, speed: 1.03, drain: 1, air: 1, score: 1, caps: 1, luck: 0, keen: 1.1,
+    blurb: 'Leans toward glass. Small and fast.',
+    passive: 'Keen Eye',
+    ab: 'strike', cost: 0.05, cd: 2, dur: 0.6, abName: 'Strike', abDesc: 'Snaps at glass ahead. A hit makes it ready again',
   },
   cherub: {
     name: 'Cherub', role: 'Healer', r: 33, speed: 1, drain: 1, air: 1.2, score: 0.85, caps: 1, luck: 0, angel: 0.3, team: 1,
@@ -332,5 +332,5 @@ export const FISH_IDS = Object.keys(FISH);
 export const CORE_IDS = FISH_IDS.filter((k) => !FISH[k].team);
 /** Abilities are paid for in air, but never below this much. */
 export const AB_FLOOR = 0.08;
-export const FISH_IMG = { electra: 'fish', puffer: 'fish-puffer', sword: 'fish-sword', cherub: 'fish-cherub', goldie: 'fish-goldie', parrot: 'fish-parrot', wrasse: 'fish-wrasse', tang: 'fish-tang', trunk: 'fish-trunk', foureye: 'fish-foureye' };
+export const FISH_IMG = { electra: 'fish', puffer: 'fish-puffer', sword: 'fish-sword', cherub: 'fish-cherub', goldie: 'fish-goldie', parrot: 'fish-parrot', wrasse: 'fish-wrasse', tang: 'fish-tang', cuda: 'fish-cuda', foureye: 'fish-foureye' };
 export const GOOD_CAPSULES = ['multi', 'wide', 'slow', 'shield', 'magnet', 'pierce', 'shake', 'buddy'];

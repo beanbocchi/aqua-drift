@@ -4,7 +4,7 @@ import {
   AIM_LIMIT, PADDLE_KEY_SPEED, ZONE_LEN, OPEN_S, FLOOD_LIFT,
 } from './config.js';
 import { G, primary, freshFx, freshInput, hooks, srand, breed } from './state.js';
-import { updateAbility, abilitySpeed } from './ability.js';
+import { updateAbility, abilitySpeed, keenEye } from './ability.js';
 import { updateWeb2 } from './web2.js';
 import { V } from './view.js';
 import { buildLevel, extendLevel, offY, zoneByIdx, shuffleZones } from './level.js';
@@ -346,6 +346,7 @@ function updatePlay(dt) {
     const wet = f.y > water;
     f.speed = base * breed().speed * abilitySpeed() * (wet ? 0.82 : 1);
     zoneForce(f, wdt);
+    keenEye(f, wdt);
     if (wet) f.vy -= FLOOD_LIFT * Math.min(1, (f.y - water) / 110) * wdt;
     if (wet !== !!f.wet) {
       f.wet = wet;

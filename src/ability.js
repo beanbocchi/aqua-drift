@@ -8,7 +8,7 @@ import { burst, addText, puffWave, bolt } from './effects.js';
 import { sfx } from './audio.js';
 
 const GOOD = CAPSULE_POOL.filter(([k]) => GOOD_CAPSULES.includes(k));
-const PUFF_R = 190;
+const PUFF_R = 190, STRIKE_R = 700, STRIKE_CONE = 0.96, KEEN_R = 240, KEEN_CONE = 1.2;
 let brokeAt = -9;
 
 export const canAfford = (B = breed()) => G.air - B.cost >= AB_FLOOR;
@@ -27,15 +27,14 @@ export function dashPower() {
   return k > 0 ? Math.min(G.dashF, Math.ceil(B.force * k)) : 0;
 }
 
-export const slamming = () => G.abOn > 0 && breed().ab === 'slam';
-export function endSlam() { if (slamming()) G.abOn = 0; }
-export function endDash() { if (dashK() > 0) { G.abOn = 0; G.dashF = 0; } endSlam(); }
+export const striking = () => G.abOn > 0 && breed().ab === 'strike';
+export function endDash() { if (dashK() > 0) { G.abOn = 0; G.dashF = 0; } if (striking()) G.abOn = 0; }
 
 export function abilitySpeed() {
   if (G.abOn <= 0) return 1;
   const a = breed().ab;
   if (a === 'dash') { const k = dashK(); return k === 0 ? 0.12 : 1 + 0.6 * k; }
-  return a === 'hover' ? 0.28 : a === 'slam' ? 1.9 : 1;
+  return a === 'hover' ? 0.28 : a === 'strike' ? 1.35 : 1;
 }
 
 function puff(f) {
@@ -115,6 +114,52 @@ export function applyAid(k, by) {
   }
 }
 
+/** The nearest glass, pop-up or boss within `range` of fish `f` and within `cone` radians of where it is heading. */
+function prey(f, range, cone) {
+  const head = Math.atan2(f.vy, f.vx);
+  let best = null, bd = range;
+  for (const o of G.level.obs) {
+    if (o.dead || (o.type !== 'brick' && o.type !== 'popup' && o.type !== 'boss') || o.kid === 'uac') continue;
+    const oy = o.y + offY(o), tx = o.x + o.w / 2, ty = oy + o.h / 2;
+    const cx = Math.max(o.x, Math.min(f.x, o.x + o.w)), cy = Math.max(oy, Math.min(f.y, oy + o.h));
+    const d = Math.hypot(cx - f.x, cy - f.y);
+    if (d >= bd) continue;
+    let da = Math.atan2(ty - f.y, tx - f.x) - head;
+    da = Math.atan2(Math.sin(da), Math.cos(da));
+    if (Math.abs(da) > cone) continue;
+    bd = d; best = [o, tx, ty, da];
+  }
+  return best;
+}
+
+let chain = 0;
+/** A Strike that lands on glass or a boss is ready again at once: chain them while the air lasts. */
+export function chainStrike(f) {
+  G.abT = 0;
+  if (++chain > 1) addText(f.x, f.y - f.r - 30, `Chain ×${chain}`, '#e8f4ff', 22);
+}
+
+/** Barracuda's Strike: snap at the nearest prey ahead. Nothing ahead: just a lunge, so it never pulls a falling fish back up. */
+function strike(f) {
+  const p = prey(f, STRIKE_R, STRIKE_CONE);
+  if (p) {
+    const dx = p[1] - f.x, dy = p[2] - f.y, d = Math.hypot(dx, dy) || 1;
+    f.vx = dx / d; f.vy = dy / d;
+  }
+  const sp = Math.hypot(f.vx, f.vy) || 1;
+  burst(f.x + f.vx / sp * f.r, f.y + f.vy / sp * f.r, 10, ['#ffffff', '#e8f4ff', '#9fb8d8'], 'spark');
+  f.sq = 1;
+}
+
+/** Barracuda's Keen Eye: the bubble leans a little toward glass ahead. */
+export function keenEye(f, dt) {
+  if (!breed().keen || !f.launched) return;
+  const p = prey(f, KEEN_R, KEEN_CONE);
+  if (!p) return;
+  const cur = Math.atan2(f.vy, f.vx), a = cur + Math.max(-1, Math.min(1, p[3])) * breed().keen * dt, sp = Math.hypot(f.vx, f.vy);
+  f.vx = Math.cos(a) * sp; f.vy = Math.sin(a) * sp;
+}
+
 function activate(B, f) {
   G.abT = B.cd;
   G.air -= B.cost;
@@ -122,7 +167,7 @@ function activate(B, f) {
   if (B.ab === 'puff') puff(f);
   else if (B.ab === 'dash') { G.dashF = B.force; f.sq = 1; }
   else if (B.ab === 'zap') zap(f, B.zapLen);
-  else if (B.ab === 'slam') { f.vx = f.face * 0.08; f.vy = 1; f.sq = 1; burst(f.x, f.y - f.r, 16, ['#ffffff', '#ffe08a', '#c9a24a'], 'spark'); }
+  else if (B.ab === 'strike') strike(f);
   if (B.team) {
     if (B.ab === 'bless') flap(f);
     applyAid(B.ab, '');
@@ -136,6 +181,7 @@ export function updateAbility(dt) {
   if (G.abT > 0) G.abT = Math.max(0, G.abT - dt);
   const wound = dashK() === 0;
   if (G.abOn > 0) G.abOn = Math.max(0, G.abOn - dt);
+  if (G.abT > 0 && G.abOn <= 0) chain = 0;
   if (wound && dashK() > 0) { const f = primary(); if (f) { f.sq = 1; burst(f.x, f.y, 14, ['#ffffff', '#fff2a0', '#9fe6ff'], 'spark'); } sfx.launch(); }
   const f = primary();
   if (!G.in.ab || G.abT > 0 || !f || !f.launched || G.flush || G.spectate) return;

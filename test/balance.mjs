@@ -54,10 +54,8 @@ function play(kind, seed) {
         if (near >= 3) inp.ab = 1;
       }
       if (s.abT <= 0 && s.air > 0.3 + B.cost && ['wish', 'crunch', 'twin'].includes(B.ab)) inp.ab = 1;
-      if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'slam' && f.vy < 0) {
-        const pc = s.paddle.x + s.paddle.w / 2 + s.camX;
-        const below = s.level.obs.filter((o) => !o.dead && (o.type === 'brick' || o.type === 'popup') && o.y > f.y && Math.abs(o.x + o.w / 2 - f.x) < 50).length;
-        if (below >= 2 && Math.abs(pc - f.x) < 120) inp.ab = 1;
+      if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'strike' && f.vy < 0) {
+        if (s.level.obs.some((o) => !o.dead && (o.type === 'brick' || o.type === 'popup') && Math.hypot(o.x + o.w / 2 - f.x, o.y + o.h / 2 - f.y) < 500)) inp.ab = 1;
       }
       if (s.abT <= 0 && s.air > 0.3 + B.cost && B.ab === 'zap' && f.vy < 0) {
         const sp = Math.hypot(f.vx, f.vy), dx = f.vx / sp, dy = f.vy / sp;

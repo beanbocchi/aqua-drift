@@ -20,7 +20,7 @@ platform) is drawn live in code.
 | `assets/fish-parrot.png` | *Sparisoma viride*, from Williams et al., PLOS ONE (2010), Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Sparisoma_viride_-_pone.0010676.g137.png | CC BY 2.5 |
 | `assets/fish-wrasse.png` | *Thalassoma bifasciatum*, from Williams et al., PLOS ONE (2010), Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Thalassoma_bifasciatum_-_pone.0010676.g122.png | CC BY 2.5 |
 | `assets/fish-tang.png` | *Acanthurus coeruleus*, from Williams et al., PLOS ONE (2010), Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Acanthurus_coeruleus_-_pone.0010676.g184.png | CC BY 2.5 |
-| `assets/fish-trunk.png` | *Lactophrys triqueter*, from Williams et al., PLOS ONE (2010), Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Lactophrys_triqueter_-_pone.0010676.g196.png | CC BY 2.5 |
+| `assets/fish-cuda.png` | Great barracuda, illustration by Duane Raver, U.S. Fish and Wildlife Service, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Great_barracuda_(Duane_Raver).png | Public domain |
 | `assets/fish-foureye.png` | *Chaetodon capistratus*, from Williams et al., PLOS ONE (2010), Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Chaetodon_capistratus_-_pone.0010676.g099.png | CC BY 2.5 |
 | `assets/aero-lagoon.jpg` | "Underwater" by Romain Guy, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Underwater_(52090559189).jpg | CC0 |
 | `assets/aero-room.jpg` | "White minimal interior (Unsplash)" by Breather, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:White_minimal_interior_(Unsplash).jpg | CC0 |

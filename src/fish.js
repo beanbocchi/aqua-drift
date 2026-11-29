@@ -1,11 +1,11 @@
 // The fish-in-a-bubble: creation, collision physics, and the aim-line prediction.
 import { FISH_R, BASE_SPEED, PADDLE_Y, PADDLE_H, TRACK_Y, TOOLBAR_H, PADDLE_KEY_SPEED, PILLAR_HP } from './config.js';
-import { dashPower, endDash, endSlam, slamming } from './ability.js';
+import { dashPower, endDash, striking, chainStrike } from './ability.js';
 import { G, breed, hooks } from './state.js';
 import { V, viewTop } from './view.js';
 import { offY, popupClose } from './level.js';
 import { destroyObs, addScore, addAir, crackPillar } from './scoring.js';
-import { hitBoss, hitUac, blast } from './boss.js';
+import { hitBoss, hitUac } from './boss.js';
 import { hitDownload, hitScan, hitMonkey } from './web2.js';
 import { say } from './narrator.js';
 import { burst, addText, buzz, hitStop } from './effects.js';
@@ -84,14 +84,9 @@ function hitRect(f, o) {
   const c = contact(f, o);
   if (!c) return;
   shove(o, c);
-  if (slamming()) {
-    G.shake = Math.max(G.shake, 6);
-    if (breakable(o)) { destroyObs(o, c.oy, 'pierce'); return; }
-    if (o.type === 'pillar' && !o.fixed) crackPillar(o, c.cx, c.cy, c.oy, 2);
-    else if (o.type === 'boss') blast(o, c.cx, c.cy, 'Slam!');
-  }
+  const dmg = breed().dmg || 1;
+  if (striking() && (breakable(o) || o.type === 'boss')) chainStrike(f);
   if (breakable(o) && G.fx.pierce > 0) { destroyObs(o, c.oy, 'pierce'); return; }
-  if (breed().plow && o.type === 'brick' && (o.hp ?? 1) <= 1) { destroyObs(o, c.oy, 'hit'); f.sq = 1; return; }
   const pw = dashPower();
   if (pw > 0 && (breakable(o) || (o.type === 'pillar' && !o.fixed))) {
     if (smash(o, c, pw) && dashPower() > 0) return;
@@ -111,7 +106,7 @@ function hitRect(f, o) {
   if (o.type === 'dl') { hitDownload(o, c); return; }
   if (o.type === 'monkey') { hitMonkey(o, c); return; }
   if (o.scan && hitScan(o, c)) return;
-  if (o.type === 'pillar' && !o.fixed) { crackPillar(o, c.cx, c.cy, c.oy, breed().dmg || 1); return; }
+  if (o.type === 'pillar' && !o.fixed) { crackPillar(o, c.cx, c.cy, c.oy, dmg); return; }
   if (!breakable(o)) {
     sfx.wall();
     burst(f.x - c.nx * f.r, f.y - c.ny * f.r, 5, ['#ffffff', '#c9f3ff'], 'bubble');
@@ -124,7 +119,7 @@ function hitRect(f, o) {
       return;
     }
   }
-  o.hp -= breed().dmg || 1; o.flash = 1;
+  o.hp -= dmg; o.flash = 1;
   if (o.hp <= 0) destroyObs(o, c.oy, 'hit');
   else {
     if (o.id) hooks.brick(o.id, o.hp);
@@ -270,7 +265,6 @@ export function stepFish(f, dt) {
     }
     f.y = Math.min(f.y, PADDLE_Y - f.r);
     f.sq = 1;
-    endSlam();
     G.paddle.glow = 1;
     if (Math.abs(hit) > 0.93) closeCall(f.x);
     G.airHits = 0;

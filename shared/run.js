@@ -20,7 +20,7 @@ export const SIM_HZ = 60;
 export const SIM_DT = 1 / SIM_HZ;
 export const SIM_W = 1424;
 export const VH = 800;
-export const CORE_BREEDS = ['electra', 'puffer', 'sword', 'wrasse', 'trunk'];
+export const CORE_BREEDS = ['electra', 'puffer', 'sword', 'wrasse', 'cuda'];
 export const TEAM_BREEDS = ['cherub', 'goldie', 'tang', 'foureye', 'parrot'];
 export const BREEDS = [...CORE_BREEDS, ...TEAM_BREEDS];
 /** Support fish only swim in co-op; anywhere else they fall back to Electra. */
