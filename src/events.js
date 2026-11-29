@@ -27,6 +27,7 @@ export function updateEvents(dt) {
   if (metres > 120 && !G.nr.phase) pool.push(['notresp', 2]);
   if (metres > 60 && G.flood.t <= 0) pool.push(['flood', house ? 6 : 2]);
   if (metres > 200) pool.push(['adware', 1.5]);
+  if (metres > 80) pool.push(['shower', 2]);
   if (!triggerEvent(sweighted(pool))) G.eventT = 1.5;
 }
 
@@ -61,8 +62,27 @@ export function triggerEvent(kind) {
       toast('Flood warning', 'The wonderful water is covering the ground.', 'info');
       say('flood', { cooldown: 25000 });
       return true;
+    case 'shower': return pearlShower();
   }
   return false;
+}
+
+// ---------- Pearl shower: a free arc of pearls ahead, the nice kind of surprise ----------
+function pearlShower() {
+  const L = G.level;
+  const x0 = G.camX + V.VW * 0.6, span = V.VW * 0.55, mid = srand(220, 360), amp = srand(70, 130), ph = srand(0, TAU);
+  let n = 0;
+  for (let i = 0; i < 9; i++) {
+    const x = x0 + (i / 8) * span, y = mid + Math.sin(ph + i * 0.7) * amp;
+    if (L.obs.some((o) => !o.dead && x > o.x - 20 && x < o.x + o.w + 20 && y > o.y + offY(o) - 20 && y < o.y + offY(o) + o.h + 20)) continue;
+    L.pearls.push({ x, y, mov: null, taken: false, ph: i * 0.9, r: 13 });
+    n++;
+  }
+  if (n < 4) return false;
+  addText(V.VW / 2, 200, 'Pearl shower!', '#fff6b0', 34, true);
+  sfx.zone();
+  say('shower', { cooldown: 30000 });
+  return true;
 }
 
 // ---------- Nudge ----------
