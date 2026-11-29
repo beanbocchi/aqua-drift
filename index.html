@@ -33,7 +33,7 @@
   <button id="pauseBtn" class="glass icon-btn" aria-label="Pause game" title="Pause (P)">Pause</button>
   <button id="muteBtn" class="glass icon-btn" aria-label="Toggle sound" title="Sound (M)">Sound</button>
   <button id="swimBtn" class="glass swim-btn" aria-label="Launch">Launch</button>
-  <button id="abilityBtn" class="glass ability-btn" title="Fish ability (E or right click)"><img class="ab-fish" alt=""><span class="ab-name"></span><span class="ab-cost" title="Air cost"></span><kbd>E</kbd><i class="ab-cd"></i></button>
+  <button id="abilityBtn" class="glass ability-btn" title="Fish ability (Space or right click)"><img class="ab-fish" alt=""><span class="ab-name"></span><span class="ab-cost" title="Air cost"></span><kbd>Space</kbd><i class="ab-cd"></i></button>
   <div id="duelHud" class="hidden">
     <div class="glass panel roster" id="roster"></div>
     <div class="feed" id="feed" aria-live="polite"></div>
@@ -172,7 +172,7 @@
     </div>
     <div class="howto hidden" id="howto">
       <div><b class="no-touch">A D / ← →</b><b class="only-touch">Hold the left or right side</b> to move the scrollbar. Don't let your fish fall through.<span class="no-touch"> Game controllers work too.</span> <button type="button" class="link-btn help-more" id="helpMore">More help (F1)</button></div>
-      <div>Catch falling <b>O₂ bubbles</b> for air. <b class="no-touch">E</b><b class="only-touch">The fish button</b> uses your fish's ability.</div>
+      <div>Catch falling <b>O₂ bubbles</b> for air. <b class="no-touch">Space</b><b class="only-touch">The fish button</b> uses your fish's ability.</div>
       <div>Catch capsules, but skip the ones that say <b class="bad">FREE!!</b></div>
     </div>
     <div class="menu-foot">
@@ -344,7 +344,7 @@
           <tr><th></th><th>Keyboard</th><th>Touch</th><th>Controller</th></tr>
           <tr><td>Move the scrollbar</td><td>A D or ← →</td><td>Hold the left or right side</td><td>Stick or d-pad</td></tr>
           <tr><td>Launch</td><td>Space or click</td><td>Tap</td><td>A</td></tr>
-          <tr><td>Fish ability</td><td>E, Shift or right click</td><td>The fish button</td><td>X, RB or RT</td></tr>
+          <tr><td>Fish ability</td><td>Space, Shift or right click</td><td>The fish button</td><td>X, RB or RT</td></tr>
           <tr><td>Pause</td><td>P or Esc</td><td>Pause</td><td>Start</td></tr>
           <tr><td>Snip a picture</td><td>S after a run</td><td>Snip</td><td>Back</td></tr>
         </table>
@@ -357,7 +357,7 @@
         <ul id="helpCaps" class="help-list"></ul>
       </section>
       <section id="helpZone"><h3>Where am I?</h3>
-        <p>Each zone ends with an error dialog. Hit its buttons to close it and move on. Press <b>Space</b> or tap just as an error orb lands on the scrollbar to <b>parry</b> it back at the dialog. Hurt it enough and it changes phase: break the child windows it opens before you can hit it again. In co-op, the <b>UAC</b> prompt needs two of you to hit it at once.</p>
+        <p>Each zone ends with an error dialog. Hit its buttons to close it and move on. <b>Click</b> or tap just as an error orb lands on the scrollbar to <b>parry</b> it back at the dialog. Hurt it enough and it changes phase: break the child windows it opens before you can hit it again. In co-op, the <b>UAC</b> prompt needs two of you to hit it at once.</p>
         <ul id="helpZones" class="help-list"></ul>
       </section>
       <section id="helpEv"><h3>Why did my screen just do that?</h3>

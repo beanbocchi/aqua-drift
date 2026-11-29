@@ -65,7 +65,7 @@ function label(g, txt, x, y, color = '#fff') {
 const touch = () => document.body.classList.contains('touch');
 
 function abilityKey(g, x, y) {
-  if (!touch()) { key(g, x, y, 'E', 28); return; }
+  if (!touch()) { key(g, x, y, 'Space', 46); return; }
   g.beginPath(); g.arc(x + 14, y + 12, 14, 0, Math.PI * 2);
   g.fillStyle = 'rgba(255,255,255,0.85)'; g.fill(); g.strokeStyle = 'rgba(30,60,100,0.7)'; g.stroke();
   label(g, 'tap', x + 14, y + 12, '#123');
@@ -79,7 +79,7 @@ export const PICS = {
   },
   ability(g) {
     sea(g); bar(g, 30, 120, 0.7, { mark: 0.45 });
-    abilityKey(g, 28, 22);
+    abilityKey(g, 12, 22);
     arrow(g, 62, 34, 90, 20, 112, 34);
     fishBubble(g, 132, 38, 18);
     label(g, 'costs air', 90, BAR_Y - 9);
@@ -99,7 +99,7 @@ export const PICS = {
   parry(g) {
     sea(g); bar(g, 55, 80, 0.6);
     g.save(); g.translate(95, BAR_Y - 17); art.errorOrb(g, 9); g.restore();
-    key(g, 12, 18, touch() ? 'tap' : 'Space', 46);
+    key(g, 12, 18, touch() ? 'tap' : 'click', 46);
     arrow(g, 106, BAR_Y - 28, 130, 40, 150, 14);
     label(g, 'right as it lands', 70, 56);
   },

@@ -16,9 +16,9 @@ function press(key, down) {
 function keyFor(b) {
   const menu = G.state === 'menu' || G.state === 'boot';
   switch (b) {
-    case 0: return menu ? 'Enter' : ' ';
+    case 0: return menu || G.state === 'play' ? 'Enter' : ' ';
     case 1: return 'Escape';
-    case 2: case 5: case 7: return 'e';
+    case 2: case 5: case 7: return 'Shift';
     case 3: return G.state === 'crashed' ? 'r' : null;
     case 8: return G.state === 'crashed' || G.state === 'paused' ? 's' : null;
     case 9: return menu ? 'Enter' : 'p';

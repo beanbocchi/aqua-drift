@@ -1,7 +1,7 @@
 import { G } from './state.js';
 import { canvas, toVirtual } from './view.js';
 
-const ACTION_KEYS = [' ', 'w', 'arrowup', 'enter'];
+const ACTION_KEYS = ['w', 'arrowup', 'enter'];
 
 /** Touch: hold the left or right half of the screen to slide the scrollbar. The last finger down wins. */
 const touches = new Map();
@@ -18,8 +18,9 @@ export function bindInput(h) {
     if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k) || (k === 'tab' && G.state === 'crashed')) e.preventDefault();
     G.keys.add(k);
     if (e.repeat) return;
+    if (G.state === 'play' && k === ' ') { if (G.fishes[0]?.launched) h.ability(); else h.stroke(); return; }
     if (G.state === 'play' && ACTION_KEYS.includes(k)) { h.stroke(); return; }
-    if (G.state === 'play' && (k === 'e' || k === 'shift')) { h.ability(); return; }
+    if (G.state === 'play' && k === 'shift') { h.ability(); return; }
     if (k === 'escape' && h.closeDialogs()) return;
     if (h.modalOpen()) return;
     if (k === 'm') { h.toggleMute(); return; }

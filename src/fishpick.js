@@ -17,7 +17,7 @@ function stat(label, v, invert = false) {
 
 const infoHtml = (F) => `<div class="fi-row"><span class="up">▲ ${F.pro}</span><span class="down">▼ ${F.con}</span></div>
   <div class="fi-pas"><b>◆ ${F.passive}</b> · ${F.passiveDesc}</div>
-  <div class="fi-ab"><kbd>E</kbd><b>${F.abName}</b> · ${F.abDesc} <i>−${Math.round(F.cost * 100)}% air · ${F.cd}s cooldown</i></div>`;
+  <div class="fi-ab"><kbd>Space</kbd><b>${F.abName}</b> · ${F.abDesc} <i>−${Math.round(F.cost * 100)}% air · ${F.cd}s cooldown</i></div>`;
 
 function renderInfo() {
   const html = infoHtml(FISH[myBreed()]);

@@ -264,7 +264,7 @@ export const BOOT_LINES = [
   '99%… almost…',
 ];
 
-// Fish classes: a passive trade-off plus one active ability (E). Numbers tuned with test/balance.mjs.
+// Fish classes: a passive trade-off plus one active ability (Space). Numbers tuned with test/balance.mjs.
 export const FISH = {
   electra: {
     name: 'Electra', role: 'Trickster', r: 33, speed: 1, drain: 1, air: 0.9, score: 1, caps: 1, luck: 0, spin: 1.5, cutAir: 0.025,

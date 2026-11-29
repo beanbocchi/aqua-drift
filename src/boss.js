@@ -93,7 +93,7 @@ function spawn() {
   sfx.error();
   G.shake = Math.max(G.shake, 8);
   say('boss', { force: true });
-  if (G.bossCleared < 0) addText(V.VW / 2, 520, 'Press Space or tap as an orb lands to reflect it!', '#fff2a0', 24, true);
+  if (G.bossCleared < 0) addText(V.VW / 2, 520, 'Click or tap as an orb lands to reflect it!', '#fff2a0', 24, true);
   const p = G.bossPh;
   if (p && p.z === z) enterPhase(o, p.ph, p.uac);
   G.bossPh = null;
