@@ -30,6 +30,7 @@ import { bindPersonalize } from './personalize.js';
 import { bindScores } from './scores.js';
 import { bindBin } from './recycle.js';
 import { bindIE } from './iexplore.js';
+import { bindSystem } from './system.js';
 
 hooks.crash = crash;
 
@@ -63,7 +64,8 @@ bindPersonalize();
 bindScores();
 bindBin();
 bindIE();
-bindDesktop({ ...handlers, openSettings, toast });
+bindSystem(openSettings);
+bindDesktop(handlers);
 {
   const howto = document.getElementById('howto'), btn = document.getElementById('howtoBtn');
   const setHowto = (open) => { howto.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', String(open)); };

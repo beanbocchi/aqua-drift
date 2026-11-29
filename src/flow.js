@@ -23,6 +23,7 @@ import { personalizeOpen, closePersonalize } from './personalize.js';
 import { scoresOpen, openScores } from './scores.js';
 import { binOpen, openBin } from './recycle.js';
 import { ieOpen, openIE } from './iexplore.js';
+import { systemOpen, openSystem } from './system.js';
 import { cascade } from './cascade.js';
 
 function begin(text, seed, zone = 0) {
@@ -231,9 +232,10 @@ export function toggleMute() {
 }
 
 /** Escape closes the achievements window first. Returns true if it handled the key. */
-export const modalOpen = () => ieOpen() || binOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
+export const modalOpen = () => systemOpen() || ieOpen() || binOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
 
 export function closeDialogs() {
+  if (systemOpen()) { openSystem(false); return true; }
   if (ieOpen()) { openIE(false); return true; }
   if (binOpen()) { openBin(false); return true; }
   if (snipOpen()) { closeSnip(); return true; }

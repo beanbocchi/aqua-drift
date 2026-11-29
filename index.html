@@ -336,6 +336,35 @@
   </div>
 </div>
 
+<div id="sysWin" class="overlay hidden">
+  <div class="win wide" role="dialog" aria-labelledby="sysTitle">
+    <div class="win-title"><span id="sysTitle">System</span><button class="win-x" id="sysClose" aria-label="Close">✕</button></div>
+    <div class="win-body sys">
+      <h2>View basic information about your fish</h2>
+      <h4>Aqua Drift edition</h4>
+      <dl><dt></dt><dd>Aqua Drift Ultimate · Service Pack 2<br><small>Copyright © 2007 Bubble Corporation. All rights reserved.</small></dd></dl>
+      <h4>System</h4>
+      <dl>
+        <dt>Rating:</dt><dd class="sys-rating"><b class="sys-badge" id="sysBadge">?</b><span id="sysRate"></span></dd>
+        <dt>Processor:</dt><dd id="sysCpu"></dd>
+        <dt>Installed memory (RAM):</dt><dd id="sysRam"></dd>
+        <dt>Display adapter:</dt><dd id="sysGpu"></dd>
+        <dt>System type:</dt><dd>64-bit Fish System</dd>
+        <dt>Pen and Touch:</dt><dd id="sysTouch"></dd>
+      </dl>
+      <div class="sys-prog hidden" id="sysProg"><span>Assessing your computer's performance…</span><i><b id="sysProgBar"></b></i></div>
+      <div class="hidden" id="sysTable">
+        <table class="hs-table sys-table">
+          <thead><tr><th>Component</th><th>What is rated</th><th>Subscore</th></tr></thead>
+          <tbody id="sysSubs"></tbody>
+        </table>
+        <p class="sys-when" id="sysWhen"></p>
+      </div>
+      <div class="win-actions"><button class="win-btn" id="sysRun">Rate this computer</button><button class="win-btn" id="sysChange">Change settings…</button><button class="win-btn primary" id="sysOk">OK</button></div>
+    </div>
+  </div>
+</div>
+
 <div id="ieWin" class="overlay hidden">
   <div class="win wide ie" role="dialog" aria-labelledby="ieTitle">
     <div class="win-title"><span id="ieTitle">Internet Explorer cannot display the webpage - Windows Internet Explorer</span><button class="win-x" id="ieClose" aria-label="Close">✕</button></div>

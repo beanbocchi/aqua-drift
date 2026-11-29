@@ -291,3 +291,26 @@ body.nogadgets #sidebar { display: none; }
 .ie-diag { margin-top: 10px; padding: 8px 10px; display: grid; gap: 4px; background: #fffbe6; border: 1px solid #e7d48f; border-radius: 3px; }
 .ie-status { display: flex; justify-content: space-between; padding: 5px 4px 0; font-size: 11px; color: #1e395b; }
 .win-title { cursor: default; touch-action: none; }
+
+/* System (Win7 control panel) */
+#sysWin { z-index: 40; }
+.sys { font-size: 12.5px; color: #000; }
+.sys h2 { margin: 0 0 10px; font-size: 16px; font-weight: 400; color: #1e3287; }
+.sys h4 { margin: 10px 0 4px; font-size: 12.5px; font-weight: 400; color: #1e3287; border-bottom: 1px solid #c9d6e3; padding-bottom: 2px; }
+.sys dl { display: grid; grid-template-columns: minmax(110px, 170px) 1fr; gap: 4px 10px; margin: 0; padding-left: 14px; }
+.sys dt { color: #4a5d70; }
+.sys dd { margin: 0; overflow-wrap: anywhere; }
+.sys small { color: #4a5d70; }
+.sys-rating { display: flex; align-items: center; gap: 8px; }
+.sys-badge { min-width: 30px; height: 26px; padding: 0 4px; display: grid; place-items: center; font-size: 15px; color: #fff; border-radius: 3px; border: 1px solid #1d5aa6; background: linear-gradient(#7fc4ff, #2b7fd6 50%, #1c64b8 51%, #3a8fe0); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4); }
+.sys-badge.none { background: linear-gradient(#e8e8e8, #b9b9b9); border-color: #8a8a8a; }
+.sys-rating span { color: #0645ad; }
+.sys-prog { margin-top: 10px; display: grid; gap: 4px; color: #1e3287; }
+.sys-prog i { height: 14px; border: 1px solid #8e9fb3; border-radius: 2px; background: #e6e6e6; overflow: hidden; }
+.sys-prog b { display: block; height: 100%; width: 0; background: linear-gradient(#a8f08c, #3cba27 50%, #2aa516 51%, #6ad84f); }
+.sys-table { margin-top: 10px; }
+.sys-table td:last-child, .sys-table th:last-child { text-align: right; }
+.sys-table td.low { font-weight: 700; color: #1e3287; }
+.sys-table td:nth-child(2) { max-width: none; white-space: normal; color: #4a5d70; }
+.sys-when { margin: 6px 0 0; font-size: 11px; color: #4a5d70; }
+.sys-table tbody tr:nth-child(1) td:first-child:not(.hs-empty) { color: inherit; font-weight: 400; }

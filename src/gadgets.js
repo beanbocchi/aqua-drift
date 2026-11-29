@@ -7,6 +7,7 @@ import { nowPlaying, musicLevels, setMusicPaused, stopCustom } from './music.js'
 import { ZONES } from './config.js';
 import { openBin } from './recycle.js';
 import { openIE } from './iexplore.js';
+import { openSystem } from './system.js';
 import { say } from './narrator.js';
 
 const HEADLINES = [
@@ -137,7 +138,7 @@ async function loadTop(box) {
 export function bindDesktop(h) {
   const box = document.getElementById('desktop');
   const open = {
-    pc: () => h.openSettings(true),
+    pc: () => openSystem(true),
     bin: () => openBin(true),
     music: () => document.getElementById('musicFile').click(),
     ie: () => openIE(true),
