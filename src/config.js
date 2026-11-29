@@ -80,8 +80,8 @@ export const POPUPS = [
 
 /** Shown once to returning players after an update. */
 export const UPDATE = {
-  v: '2026-11-29b',
-  notes: 'New: gamepad support, a Photo Gallery that keeps your snips and records, an Aqua Experience Index under Computer, and a Solitaire-style party when you beat your best distance.',
+  v: '2026-11-29c',
+  notes: 'New: window colors in Personalize, Aero Snap, a Photo Gallery for your snips and records, gamepad support, lifetime stats in High scores and a Solitaire-style party when you beat your best distance.',
 };
 
 /** Bubble colors, unlocked by achievements. film: how strong the soap-film shimmer is. */
