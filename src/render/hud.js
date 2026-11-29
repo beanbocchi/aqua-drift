@@ -22,6 +22,8 @@ const track = new Sprite();
 const trackCaus = new TilingSprite();
 const glow = new Sprite();
 const thumb = new NineSliceSprite({ texture: Texture.EMPTY, leftWidth: 6, rightWidth: 6, topHeight: 6, bottomHeight: 6 });
+const hot = new NineSliceSprite({ texture: Texture.EMPTY, leftWidth: 6, rightWidth: 6, topHeight: 6, bottomHeight: 6 });
+let hotA = 0;
 const grip = new Sprite();
 const frozen = new Graphics();
 const tip = new Container();
@@ -38,7 +40,7 @@ toolbar.addChild(toolbarBg, toolbarCount);
 const screenTexts = new Container();
 const hint = new Sprite();
 hint.anchor.set(0.5, 0);
-H.addChild(peek, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, grip, frozen, tip, flood, toolbar, screenTexts, hint);
+H.addChild(peek, currentStrip, chevrons, shield, track, trackCaus, glow, thumb, hot, grip, frozen, tip, flood, toolbar, screenTexts, hint);
 const texts = textBinder(screenTexts);
 
 const floodFill = new FillGradient({
@@ -81,6 +83,14 @@ function syncScrollbar() {
   thumb.texture = baked(`thumb:${theme}`, 24, PADDLE_H, (g) => art.thumb(g, 24, PADDLE_H, theme));
   thumb.position.set(P.x, PADDLE_Y);
   thumb.setSize(P.w, PADDLE_H);
+  hotA += ((theme === 'normal' ? Math.min(1, Math.abs(P.v || 0) / 500) : 0) - hotA) * 0.2;
+  hot.visible = hotA > 0.02;
+  if (hot.visible) {
+    hot.texture = baked('thumb:hot', 24, PADDLE_H, (g) => art.thumb(g, 24, PADDLE_H, 'hot'));
+    hot.position.set(P.x, PADDLE_Y);
+    hot.setSize(P.w, PADDLE_H);
+    hot.alpha = hotA;
+  }
   grip.texture = baked(`grip:${theme}`, 15, PADDLE_H, (g) => art.thumbGrip(g, PADDLE_H, theme));
   grip.position.set(Math.round(P.x + P.w / 2 - 6), PADDLE_Y);
   glow.visible = P.glow > 0;

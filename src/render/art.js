@@ -428,6 +428,7 @@ export const THUMB_THEME = {
   normal: { stops: [[0, '#eaf6fd'], [0.45, '#d9f0fc'], [0.5, '#bee6fd'], [1, '#a7d9f5']], edge: '#3c7fb1' },
   tiny: { stops: [[0, '#ffe9e9'], [0.45, '#ffd0d0'], [0.5, '#ffb0b0'], [1, '#ff9a9a']], edge: '#b13c3c' },
   wide: { stops: [[0, '#effde6'], [0.45, '#dcf8cc'], [0.5, '#b9ef9c'], [1, '#a6e384']], edge: '#4a9a2a' },
+  hot: { stops: [[0, '#f4fcff'], [0.45, '#d3f0fe'], [0.5, '#a2dcfb'], [1, '#78c9f4']], edge: '#2a6fa3' },
 };
 
 export function thumb(g, w, h, theme) {
