@@ -13,7 +13,9 @@ const FINDINGS = [
   'Your modem is still dialing. Please wait 3–5 business days.',
 ];
 
+let diagT = 0;
 export function openIE(on) {
+  clearTimeout(diagT);
   if (!on && $('ieWin').contains(document.activeElement)) document.activeElement.blur();
   $('ieWin').classList.toggle('hidden', !on);
   if (!on) return;
@@ -36,7 +38,9 @@ export function bindIE() {
     b.disabled = true;
     $('ieDiag').classList.remove('hidden');
     $('ieDiagText').textContent = 'Detecting problems…';
-    setTimeout(() => {
+    $('ieRetry').classList.add('hidden');
+    clearTimeout(diagT);
+    diagT = setTimeout(() => {
       if (!ieOpen()) return;
       $('ieDiagText').textContent = `Problem found: ${pick(FINDINGS)}`;
       $('ieRetry').classList.remove('hidden');

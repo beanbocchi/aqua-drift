@@ -251,11 +251,8 @@ export const NUDGERS = ['xX_d0lphin_Xx', '~*aero_gurl*~', 'sk8erboi2007', 'Đăn
 export const BOOT_LINES = [
   'Polishing bubbles…',
   'Installing nostalgia (2007)…',
-  'Flooding the living room…',
-  'Calibrating dolphins…',
   'Hiding Aqua Orbs in the glass…',
-  'Checking for spring showers…',
-  'Sorting your inbox…',
+  'Calibrating dolphins…',
   'Applying gloss…',
   '99%… almost…',
 ];
