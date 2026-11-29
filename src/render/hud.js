@@ -235,7 +235,7 @@ function syncRain(playing) {
   rain.begin();
   const lite = document.body.classList.contains('lite');
   const menuRain = !playing && G.state === 'menu' && !lite && document.body.classList.contains('wrain');
-  const on = menuRain || (playing && G.state === 'play' && G.rain > 0 && !lite);
+  const on = menuRain || (playing && G.state === 'play' && !G.spectate && G.rain > 0 && !lite);
   const fade = on && !menuRain ? Math.min(1, (RAIN_T - G.rain) * 2, G.rain) : 0;
   mist.visible = fade > 0;
   if (mist.visible) { mist.tint = 0xd8eeff; mist.position.set(0, viewTop()); mist.width = V.VW; mist.height = VH - viewTop(); mist.alpha = 0.1 * fade; }
@@ -275,6 +275,7 @@ function syncRain(playing) {
       if (d.life > d.max || d.y > VH + 10) { drops.splice(i, 1); continue; }
       const s = rain.next(tex);
       s.position.set(d.x, d.y);
+      s.rotation = 0;
       s.scale.set((d.r / 10) * (d.vy > 40 ? 0.85 : 1), (d.r / 10) * (d.vy > 40 ? 1.25 : 1));
       s.alpha = Math.min(1, d.life * 4, (d.max - d.life) * 1.5) * 0.85;
     }

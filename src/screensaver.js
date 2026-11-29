@@ -1,11 +1,12 @@
-// Leave the menu alone for a while and a screensaver takes over: Vista soap bubbles or Windows 7 style ribbons, in turn.
+// Leave the menu alone for a while and a screensaver takes over: Vista bubbles, ribbons or aurora, in turn.
 import { G } from './state.js';
 import { unlock } from './achievements.js';
 import { settings } from './settings.js';
 
 const IDLE_MS = 30000;
 let idleAt = performance.now();
-let cv = null, ctx = null, bubbles = [], ribbons = [], on = false, fade = 0, last = 0, raf = 0, mode = 'ribbons';
+let cv = null, ctx = null, bubbles = [], ribbons = [], stars = [], curtains = [], on = false, fade = 0, last = 0, raf = 0, mode = 'aurora';
+const MODES = ['bubbles', 'ribbons', 'aurora'];
 
 function quiet() {
   return settings.saver && G.state === 'menu' && !document.hidden
@@ -59,10 +60,51 @@ function ribbonFrame(dt, w, h, t) {
   ctx.globalCompositeOperation = 'source-over';
 }
 
+function strip(hue) {
+  const c = document.createElement('canvas');
+  c.width = 1; c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, `hsla(${hue + 40},100%,70%,0)`);
+  gr.addColorStop(0.55, `hsla(${hue + 20},100%,65%,0.35)`);
+  gr.addColorStop(0.92, `hsla(${hue},100%,72%,0.9)`);
+  gr.addColorStop(1, `hsla(${hue},100%,80%,0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 1, 256);
+  return c;
+}
+
+function spawnAurora(w, h) {
+  stars = Array.from({ length: Math.round((w * h) / 9000) }, () => ({ x: Math.random() * w, y: Math.random() * h * 0.75, r: Math.random() * 1.3 + 0.3, ph: Math.random() * 6.28 }));
+  curtains = [[135, 0, 0.46], [165, 2.1, 0.38], [285, 4.2, 0.3]].map(([hue, ph, y]) => ({ img: strip(hue), ph, y }));
+}
+
+function auroraFrame(w, h, t) {
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = fade;
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#01040e'); sky.addColorStop(0.7, '#03142a'); sky.addColorStop(1, '#06283a');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#fff';
+  for (const s of stars) { ctx.globalAlpha = fade * (0.35 + 0.35 * Math.sin(t * 1.7 + s.ph)); ctx.fillRect(s.x, s.y, s.r, s.r); }
+  ctx.globalCompositeOperation = 'lighter';
+  const step = Math.max(4, Math.round(w / 260));
+  for (const c of curtains) {
+    for (let x = 0; x < w; x += step) {
+      const base = h * c.y + Math.sin(x * 0.0035 + t * 0.25 + c.ph) * h * 0.12 + Math.sin(x * 0.011 - t * 0.4 + c.ph) * h * 0.035;
+      const tall = h * (0.22 + 0.12 * Math.sin(x * 0.006 + t * 0.6 + c.ph));
+      const k = 0.35 + 0.65 * Math.max(0, Math.sin(x * 0.017 + t * 1.1 + c.ph) * 0.5 + Math.sin(x * 0.004 - t * 0.3) * 0.5);
+      ctx.globalAlpha = fade * k * 0.8;
+      ctx.drawImage(c.img, x, base - tall, step, tall);
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+}
+
 function start() {
   if (on) return;
   on = true;
-  mode = mode === 'bubbles' ? 'ribbons' : 'bubbles';
+  mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
   fade = 0;
   if (!cv) {
     cv = document.createElement('canvas');
@@ -72,7 +114,9 @@ function start() {
     ctx = cv.getContext('2d');
   }
   size();
-  if (mode === 'bubbles') spawn(innerWidth, innerHeight); else spawnRibbons(innerWidth, innerHeight);
+  if (mode === 'bubbles') spawn(innerWidth, innerHeight);
+  else if (mode === 'ribbons') spawnRibbons(innerWidth, innerHeight);
+  else spawnAurora(innerWidth, innerHeight);
   cv.style.display = 'block';
   last = performance.now();
   raf = requestAnimationFrame(frame);
@@ -143,6 +187,7 @@ function frame(now) {
   fade = Math.min(1, fade + dt * 0.8);
   const w = innerWidth, h = innerHeight, t = now / 1000;
   if (mode === 'ribbons') { ribbonFrame(dt, w, h, t); raf = requestAnimationFrame(frame); return; }
+  if (mode === 'aurora') { auroraFrame(w, h, t); raf = requestAnimationFrame(frame); return; }
   for (const b of bubbles) {
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); }
@@ -171,7 +216,7 @@ export function bindScreensaver() {
   }, { capture: true });
   for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, wake, { capture: true, passive: false });
   window.addEventListener('pointermove', (e) => { if (!on || Math.abs(e.movementX) + Math.abs(e.movementY) > 6) wake(e); }, { capture: true });
-  window.addEventListener('resize', () => { if (on) size(); });
+  window.addEventListener('resize', () => { if (on) { size(); if (mode === 'aurora') spawnAurora(innerWidth, innerHeight); } });
   setInterval(() => {
     if (!quiet()) { idleAt = performance.now(); return; }
     if (!on && performance.now() - idleAt > IDLE_MS) start();

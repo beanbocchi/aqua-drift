@@ -9,6 +9,7 @@ Version 2026-11-29f
   * Spring showers: rain on the glass, air lasts twice as long
   * Flip 3D troll: the game tilts for a few seconds
   * A glint of light sweeps across the glass bricks
+  * Aurora screensaver, and rain on the menu on rainy days
 
 Version 2026-11-29e
   * New capsule: Buddy Bubble signs in and circles your fish

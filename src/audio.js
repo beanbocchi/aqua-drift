@@ -67,5 +67,5 @@ export function updateAudio(muffle, track, amb, tension = 0) {
   setMuffled(muffle);
   setTension(tension);
   updateMusic(track);
-  if (amb && !muffle && !muted) { ambience(amb); if (G.rain > 0 && G.state === 'play') rainPatter(); }
+  if (amb && !muffle && !muted) { ambience(amb); if (G.rain > 0 && G.state === 'play' && !G.spectate) rainPatter(); }
 }

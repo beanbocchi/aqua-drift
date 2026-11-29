@@ -355,6 +355,20 @@ function capsuleIcon(g, kind, r) {
       circle(g, -r * 0.1, -r * 0.1, r * 0.3); g.stroke();
       g.beginPath(); g.moveTo(r * 0.12, r * 0.12); g.lineTo(r * 0.42, r * 0.42); g.stroke();
       break;
+    case 'flip':
+      g.lineWidth = r * 0.1;
+      for (let k = 2; k >= 0; k--) {
+        const ox = (k - 1) * r * 0.2, oy = (1 - k) * r * 0.16;
+        g.globalAlpha = 1 - k * 0.3;
+        g.beginPath(); g.moveTo(ox - r * 0.36, oy - r * 0.2); g.lineTo(ox + r * 0.2, oy - r * 0.36); g.lineTo(ox + r * 0.2, oy + r * 0.28); g.lineTo(ox - r * 0.36, oy + r * 0.36); g.closePath(); g.stroke();
+      }
+      g.globalAlpha = 1;
+      break;
+    case 'buddy':
+      circle(g, -r * 0.2, -r * 0.14, r * 0.09); g.fill();
+      circle(g, r * 0.2, -r * 0.14, r * 0.09); g.fill();
+      g.beginPath(); g.arc(0, r * 0.02, r * 0.32, 0.25 * Math.PI, 0.75 * Math.PI); g.stroke();
+      break;
   }
   g.lineCap = 'butt';
 }
