@@ -236,6 +236,10 @@ export const SOLUTIONS = [
   'Solution: download more RAM.',
   'Error 404: skill not found.',
   'Contacting Đăng Khoa\'s toilet for support…',
+  'Solution found: every zone hides an Aqua Orb inside the glass.',
+  'Solution found: rainbow bricks hold seven pearls.',
+  'Solution found: while it rains, your air lasts twice as long.',
+  'Solution found: you have unread mail on the desktop.',
 ];
 
 export const NUDGERS = ['xX_d0lphin_Xx', '~*aero_gurl*~', 'sk8erboi2007', 'Đăng Khoa 🚽', '♥ bubble princess ♥', 'n00bslayer99'];
@@ -245,6 +249,9 @@ export const BOOT_LINES = [
   'Installing nostalgia (2007)…',
   'Flooding the living room…',
   'Calibrating dolphins…',
+  'Hiding Aqua Orbs in the glass…',
+  'Checking for spring showers…',
+  'Sorting your inbox…',
   'Applying gloss…',
   '99%… almost…',
 ];
@@ -274,9 +281,9 @@ export const FISH = {
   goldie: {
     name: 'Goldie', role: 'Lucky', r: 33, speed: 1, drain: 1.0, air: 1, score: 1, caps: 1.4, luck: 0.5,
     pro: 'More capsules, and half the scams turn good', con: 'Wish never breaks glass',
-    ab: 'wish', cd: 17, dur: 0, abName: 'Wish', abDesc: 'Turns capsules good and pulls them to you',
+    ab: 'wish', cd: 15, dur: 0, abName: 'Wish', abDesc: 'Turns capsules good and pulls them to you',
   },
 };
 export const FISH_IDS = Object.keys(FISH);
 export const FISH_IMG = { electra: 'fish', puffer: 'fish-puffer', sword: 'fish-sword', cherub: 'fish-cherub', goldie: 'fish-goldie' };
-export const GOOD_CAPSULES = ['multi', 'wide', 'slow', 'shield', 'magnet', 'pierce', 'shake', 'buddy', 'overclock'];
+export const GOOD_CAPSULES = ['multi', 'wide', 'slow', 'shield', 'magnet', 'pierce', 'shake', 'buddy'];
