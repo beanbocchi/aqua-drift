@@ -200,7 +200,7 @@ export function bindDesktop(h) {
     fish: () => h.start(),
   };
   let sel = null;
-  const select = (b) => { if (sel) sel.classList.remove('sel'); sel = b; if (b) b.classList.add('sel'); };
+  const select = (b) => { box.querySelectorAll('.dicon.sel').forEach((x) => x.classList.remove('sel')); sel = b; if (b) b.classList.add('sel'); };
   box.addEventListener('click', (e) => {
     const b = e.target.closest('.dicon');
     if (!b) return;
@@ -212,6 +212,37 @@ export function bindDesktop(h) {
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#desktop')) select(null); });
   bindAeroShake();
   bindPeek();
+  bindMarquee(box, select);
+}
+
+function bindMarquee(box, select) {
+  const rect = document.createElement('div');
+  rect.id = 'marquee';
+  rect.className = 'hidden';
+  document.body.appendChild(rect);
+  let start = null;
+  document.getElementById('menu').addEventListener('pointerdown', (e) => {
+    if (e.button || e.pointerType !== 'mouse' || !box.offsetParent || document.body.matches('.shaken, .peeklock') || e.target.closest('button, a, input, select, .menu-card, .win, .gadget, #ctxMenu, #peekBtn')) return;
+    e.preventDefault();
+    if (box.contains(document.activeElement)) document.activeElement.blur();
+    start = { x: e.clientX, y: e.clientY, on: false };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    const x = Math.min(start.x, e.clientX), y = Math.min(start.y, e.clientY), w = Math.abs(e.clientX - start.x), h = Math.abs(e.clientY - start.y);
+    if (!start.on && w + h < 6) return;
+    start.on = true;
+    Object.assign(rect.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+    rect.classList.remove('hidden');
+    select(null);
+    for (const b of box.querySelectorAll('.dicon')) {
+      const r = b.getBoundingClientRect();
+      b.classList.toggle('sel', r.right > x && r.left < x + w && r.bottom > y && r.top < y + h);
+    }
+  });
+  const end = () => { start = null; rect.classList.add('hidden'); };
+  window.addEventListener('pointerup', end);
+  window.addEventListener('blur', end);
 }
 
 // Win7 Aero Peek: hover the corner to see through every window, click to keep the desktop shown.
