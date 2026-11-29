@@ -433,6 +433,7 @@ function renderVirus(me) {
 }
 
 // ---------- Server worlds: send inputs, apply scheduled events, correct on divergence ----------
+let pausedMs = 0, pausedAt = 0;
 let netOn = false, netT0 = 0, pending = [], pendingN = 0, resyncAt = 0, sentKey = '', dirty = false;
 const inputs = new Map(), sums = new Map();
 /** Watching someone: their world, stepped with the inputs the server stepped it with, played back a little behind. */
@@ -442,7 +443,7 @@ const VIEW_LAG = 12;
 /** The tick this client's world should be at now, or -1 outside an online run. */
 export function netWant(now) {
   if (view) return viewClock(now);
-  return netOn && G.state === 'play' ? (now - netT0) / TICK_MS : -1;
+  return netOn && G.state === 'play' ? (now - netT0 - pausedMs) / TICK_MS : -1;
 }
 
 /** Keep about VIEW_LAG ticks of the watched player's inputs in hand, speeding up or slowing down a little to stay there. */
@@ -463,7 +464,7 @@ function watchWorld({ s, view: id, t0 }) {
   G.state = 'play';
   G.watching = true;
   myT0 = t0 | 0;
-  netT0 = performance.now() - G.tick * TICK_MS;
+  netT0 = performance.now() - G.tick * TICK_MS; pausedMs = 0;
   view = { id, buf: new Map(), top: G.tick, clock: G.tick, at: 0, last: null };
   ghostMap.delete(id);
 }
@@ -566,7 +567,7 @@ function restore(json) {
 
 function startWorlds() {
   netOn = true;
-  netT0 = performance.now();
+  netT0 = performance.now(); pausedMs = 0;
   pending = [];
   sentKey = '';
   dirty = false;
@@ -923,6 +924,12 @@ function bindSea() {
   hooks.playSea = playSea;
   hooks.seaSwim = (resume) => { if (room) room.send('swim', { resume }); };
   hooks.seaDied = () => { stopWorlds(); if (room) room.send('die'); };
+  hooks.netPause = (on) => {
+    if (!room || G.mode !== 'sea') return;
+    const now = performance.now();
+    if (on) pausedAt = now; else if (pausedAt) { pausedMs += now - pausedAt; pausedAt = 0; }
+    room.send('pause', { on });
+  };
   hooks.watchCam = (id) => { const g = ghostMap.get(id); return g && g.alive && G.ghosts.includes(g) ? g.cam : null; };
   hooks.watchName = (id) => { const g = ghostMap.get(id); return g ? g.name : ''; };
   hooks.watchNext = (cur) => {
@@ -1000,7 +1007,7 @@ function beginRun({ ms = 0, seed, zone = 0, mode, map = 0, tie = 0, bo = 0, late
   myT0 = t0 | 0;
   watchId = null;
   stopWorlds();
-  netT0 = performance.now();
+  netT0 = performance.now(); pausedMs = 0;
   if (mode !== 'sea') {
     sentCursor = '';
     clearTrolls();
@@ -1119,6 +1126,7 @@ function updateHudDom(dt) {
   const on = online() && !!s && (G.state === 'play' || G.state === 'crashed');
   hud.classList.toggle('hidden', !on);
   document.body.classList.toggle('online', online());
+  document.body.classList.toggle('sea', online() && G.mode === 'sea');
   if (!on) { if (document.body.dataset.role) document.body.dataset.role = ''; return; }
   if (hud.dataset.mode !== G.mode) hud.dataset.mode = G.mode;
   const me = s.players.get(room.sessionId);

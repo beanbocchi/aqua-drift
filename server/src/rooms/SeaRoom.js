@@ -12,6 +12,7 @@ function daySeed(day) {
 
 const DEAD_KICK_MS = 15 * 60 * 1000;
 const REGROW_MS = 60 * 1000;
+const PAUSE_MAX_MS = 10 * 60 * 1000;
 
 /** Open sea rules (called with `this` = the room): a crash books the run; a break stays broken for a minute. */
 const sea = {
@@ -42,6 +43,7 @@ export class SeaRoom extends BaseRoom {
     ...this.messages,
     swim: (c, m) => this.swim(c.sessionId, !!(m && m.resume)),
     die: (c) => this.eliminate(c.sessionId, 'crash'),
+    pause: (c, m) => this.pause(c.sessionId, !!(m && m.on)),
   };
 
   onCreate(options) {
@@ -68,6 +70,15 @@ export class SeaRoom extends BaseRoom {
     this.sendRun(id, { zone, score: w.s.score, gone });
   }
 
+  /** Pause stops this player's world clock; resuming shifts it so no ticks are owed. */
+  pause(id, on) {
+    const p = this.state.players.get(id), e = this.extra.get(id);
+    if (!p || !e || !e.w || !p.alive) return;
+    const now = Date.now();
+    if (on && !e.pausedAt) e.pausedAt = now;
+    else if (!on && e.pausedAt) { e.t0 += now - e.pausedAt; e.pausedAt = 0; e.lastIn = now + 2000; }
+  }
+
   regrow() {
     const now = Date.now();
     for (const [oid, at] of this.broken) {
@@ -84,6 +95,7 @@ export class SeaRoom extends BaseRoom {
     for (const [id, p] of this.state.players) {
       const e = this.extra.get(id);
       if (!p.alive && e.deadAt && now - e.deadAt > DEAD_KICK_MS) this.clientOf(id)?.leave();
+      if (e.pausedAt && now - e.pausedAt > PAUSE_MAX_MS) this.pause(id, false);
     }
   }
 }

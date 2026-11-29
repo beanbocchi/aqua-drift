@@ -12,6 +12,7 @@ import { sfx, initAudio, isMuted, setMuted } from './audio.js';
 import { setMusicPaused } from './music.js';
 import { resetAirFly } from './airfly.js';
 import { deathNote } from './tips.js';
+import { drawBsod } from './bsod.js';
 import { stats, saveStats, unlock } from './achievements.js';
 import { say, hush, tipSay, silence } from './narrator.js';
 import {
@@ -30,6 +31,7 @@ import { ieOpen, openIE } from './iexplore.js';
 import { systemOpen, openSystem } from './system.js';
 import { taskMgrOpen, openTaskMgr } from './taskmgr.js';
 import { stickyOpen, openSticky } from './sticky.js';
+import { feedOpen, openFeed } from './feedback.js';
 import { helpOpen, openHelp } from './help.js';
 import { noteOpen, openNote } from './notepad.js';
 import { calOpen, openCal, markPlayed } from './calendar.js';
@@ -192,12 +194,12 @@ function rest(reason) {
 const BSOD_CODES = ['FISH_OUT_OF_WATER', 'IRQL_NOT_LESS_OR_EQUAL_TO_PEARL', 'BUBBLE_POPPED_IN_NONPAGED_AREA', 'SCROLLBAR_WATCHDOG_TIMEOUT', 'KMODE_EXCEPTION_NOT_HANDLED_BY_FISH'];
 
 function bsod(then) {
-  const el = document.getElementById('bsod');
-  document.getElementById('bsodCode').textContent = pick(BSOD_CODES);
-  const pct = document.getElementById('bsodPct');
+  const el = document.getElementById('bsod'), cv = document.getElementById('bsodCanvas');
+  const code = pick(BSOD_CODES);
+  drawBsod(cv, code, 0);
   el.classList.remove('hidden');
   const t0 = performance.now();
-  const tick = setInterval(() => { pct.textContent = Math.min(100, Math.floor((performance.now() - t0) / 22)); }, 60);
+  const tick = setInterval(() => drawBsod(cv, code, Math.min(100, Math.floor((performance.now() - t0) / 22))), 60);
   const end = (e) => {
     if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
     clearInterval(tick); clearTimeout(timer);
@@ -242,7 +244,7 @@ function stopCountdown() {
 function tickResume(n) {
   if (G.state !== 'paused') { stopCountdown(); return; }
   if (document.hidden || !document.hasFocus() || modalOpen() || portrait.matches) { stopCountdown(); showOverlay('pause'); return; }
-  if (n === 0) { stopCountdown(); G.state = 'play'; sfx.go(); return; }
+  if (n === 0) { stopCountdown(); G.state = 'play'; hooks.netPause(false); sfx.go(); return; }
   cdEl.innerHTML = `<span>${n}</span>`;
   cdEl.classList.remove('hidden');
   sfx.tick(n);
@@ -250,9 +252,10 @@ function tickResume(n) {
 }
 
 export function togglePause() {
-  if (G.mode !== 'solo') return;
+  if (G.mode !== 'solo' && G.mode !== 'sea') return;
   if (G.state === 'play') {
     G.state = 'paused';
+    hooks.netPause(true);
     freshPauseLine();
     showOverlay('pause');
   } else if (G.state === 'paused' && countdown) {
@@ -271,7 +274,7 @@ export function toggleMute() {
 }
 
 /** Escape closes the achievements window first. Returns true if it handled the key. */
-export const modalOpen = () => taskMgrOpen() || calOpen() || noteOpen() || helpOpen() || stickyOpen() || galleryOpen() || systemOpen() || ieOpen() || binOpen() || mailOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
+export const modalOpen = () => feedOpen() || taskMgrOpen() || calOpen() || noteOpen() || helpOpen() || stickyOpen() || galleryOpen() || systemOpen() || ieOpen() || binOpen() || mailOpen() || snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
 
 export function closeDialogs() {
   if (taskMgrOpen()) { openTaskMgr(false); return true; }
@@ -279,6 +282,7 @@ export function closeDialogs() {
   if (noteOpen()) { openNote(false); return true; }
   if (helpOpen()) { openHelp(false); return true; }
   if (stickyOpen()) { openSticky(false); return true; }
+  if (feedOpen()) { openFeed(false); return true; }
   if (galleryOpen()) { galleryBack(); return true; }
   if (systemOpen()) { openSystem(false); return true; }
   if (ieOpen()) { openIE(false); return true; }

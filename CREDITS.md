@@ -23,6 +23,7 @@ platform) is drawn live in code.
 | `assets/aero-sky.jpg` | "Fluffy Clouds" by Almapayokels, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Fluffy_Clouds.jpg | CC0 |
 | `assets/aero-drops.jpg` | "Dew on a thin leaf in macro (Unsplash)" by Jono Hislop, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Dew_on_a_thin_leaf_in_macro_(Unsplash).jpg | CC0 |
 | `assets/aero-orbit.jpg` | Earth's limb above the Pacific (iss064e006316), NASA, Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Iss064e006316_(Nov_21,_2020)_---_Earth%27s_limb,_or_horizon,_is_pictured_from_the_International_Space_Station_as_it_orbited_above_the_Pacific_Ocean_off_the_coast_of_Chile.jpg | Public domain |
+| `src/bsodfont.js` | Stop-screen glyphs cut from "Windows XP BSOD", Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Windows_XP_BSOD.png (a few letters drawn to match) | Public domain |
 
 ## Special thanks
 

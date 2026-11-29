@@ -34,7 +34,7 @@ function render() {
   $('binEmpty').disabled = !items.length;
   $('binNone').classList.toggle('hidden', items.length > 0);
   $('binCount').textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
-  document.querySelector('.dicon[data-d=bin] i').textContent = items.length ? '🗑️' : '🗑';
+  document.querySelector('.dicon[data-d=bin]').classList.toggle('full', items.length > 0);
 }
 
 function confirmEmpty(on) { $('binAsk').classList.toggle('hidden', !on); if (on) $('binYes').focus(); }

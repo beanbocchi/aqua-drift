@@ -107,7 +107,7 @@
 .msn-send { display: flex; gap: 8px; margin-top: 8px; }
 .msn-send input { flex: 1; min-width: 0; }
 
-body.online #pauseBtn { display: none; }
+body.online:not(.sea) #pauseBtn { display: none; }
 #duelHud { position: absolute; inset: 0; pointer-events: none; }
 #duelHud.hidden { display: none; }
 .trolls {

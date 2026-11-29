@@ -11,6 +11,7 @@ import { openSystem } from './system.js';
 import { openGallery, recentPics, galleryVer } from './gallery.js';
 import { say } from './narrator.js';
 import { toast } from './toast.js';
+import { openFeed } from './feedback.js';
 import { unlock, stats } from './achievements.js';
 
 const HEADLINES = [
@@ -198,6 +199,7 @@ export function bindDesktop(h) {
     music: () => document.getElementById('musicFile').click(),
     ie: () => openIE(true),
     mail: () => openMail(true),
+    feedback: () => openFeed(true),
     pics: () => openGallery(true),
     fish: () => h.start(),
   };

@@ -94,7 +94,7 @@ export class BaseRoom extends Room {
   alive() { return [...this.state.players].filter(([, p]) => p.alive); }
   running() { return this.state.phase === 'play' || this.state.phase === 'countdown'; }
   tickAt(ms) { return Math.round((ms - this.t0) / TICK_MS); }
-  expected(e) { return Math.floor((Date.now() - ((e && e.t0) || this.t0)) / TICK_MS); }
+  expected(e) { return Math.floor((((e && e.pausedAt) || Date.now()) - ((e && e.t0) || this.t0)) / TICK_MS); }
   viewers(id) { return this.clients.filter((c) => this.extra.get(c.sessionId)?.view === id); }
 
   // ---------- Worlds ----------
@@ -267,7 +267,7 @@ export class BaseRoom extends Room {
     const now = Date.now();
     for (const [id, p] of this.state.players) {
       const e = this.extra.get(id);
-      if (p.alive && p.connected && e.w && now - e.lastIn > AFK_MS) {
+      if (p.alive && p.connected && e.w && !e.pausedAt && now - e.lastIn > AFK_MS) {
         this.event(id, 'die');
         this.eliminate(id, 'afk');
         this.checkEnd();

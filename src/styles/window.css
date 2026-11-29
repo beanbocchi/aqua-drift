@@ -382,6 +382,11 @@ body.snaphint::before { content: ''; position: fixed; inset: 8px; z-index: 41; p
 #stickyWin { z-index: 45; }
 .win.sticky { width: min(420px, calc(100vw - 24px)); }
 .win.sticky p { font-size: 12.5px; color: #1b2a38; }
+.win.feed { width: min(440px, calc(100vw - 24px)); }
+.win.feed p { font-size: 12.5px; color: #1b2a38; margin: 0 0 8px; }
+.win.feed textarea { width: 100%; resize: vertical; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid #abadb3; border-radius: 2px; color: #1b2a38; }
+.win.feed textarea:focus { outline: none; border-color: #3c7fb1; box-shadow: 0 0 0 1px #c3e5f7; }
+.feed-status { min-height: 1.2em; margin: 6px 0 0 !important; color: #b03030 !important; }
 .glass-sw { all: unset; box-sizing: border-box; width: 34px; height: 26px; border-radius: 4px; cursor: pointer; border: 1px solid rgba(0, 30, 60, 0.45); background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0, rgba(255, 255, 255, 0.25) 48%, transparent 50%, rgba(255, 255, 255, 0.2) 100%), var(--sw); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 1px 3px rgba(0, 30, 60, 0.3); }
 .glass-sw:hover { transform: scale(1.08); }
 .glass-sw.sel { outline: 2px solid #3c7fb1; outline-offset: 2px; }
