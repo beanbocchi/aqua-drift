@@ -63,3 +63,5 @@
 body:has(#deadBar:not(.hidden)) #narrator .caption { max-width: max(220px, calc(50vw - 310px)); }
 @media (max-width: 1000px) { body:has(#deadBar:not(.hidden)) #narrator { bottom: calc(var(--sb) + 150px); } }
 body:has(#menu:not(.hidden)) #narrator .caption { max-width: clamp(200px, calc(50vw - 370px), 430px); }
+/* Under ~1100px the side of the 480px menu card has no room for avatar plus caption. */
+@media (max-width: 1099px) { body:has(#menu:not(.hidden)) #narrator { visibility: hidden; } }
