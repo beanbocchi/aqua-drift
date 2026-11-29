@@ -13,6 +13,7 @@ Version 2026-11-29d
   * Shake a window to clear the desktop
   * Click the clock for a calendar that marks the days you swam
   * A Slide Show gadget with your pictures on tall screens
+  * Pop the little bubbles drifting up the menu
   * This file. Hello!
 
 Version 2026-11-29c

@@ -167,7 +167,7 @@ function updateAmbient(dt) {
     b.y += b.vy * dt;
     b.x += (Math.sin(G.t * 1.5 + b.ph) * 12 - drift * b.depth) * dt;
   }
-  G.ambientBubbles = G.ambientBubbles.filter((b) => b.y > -20 && b.x > -20);
+  G.ambientBubbles = G.ambientBubbles.filter((b) => b.y > -20 && b.x > -20 && !(b.popT && G.t - b.popT > 0.25));
 
   if (G.state === 'menu' || G.state === 'boot') {
     decorT -= dt;

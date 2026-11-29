@@ -187,8 +187,9 @@ function syncAmbient(menu) {
   for (const b of G.ambientBubbles) {
     const s = ambientBubbles.next(tex);
     s.position.set(b.x, b.y);
-    s.scale.set(b.r / 10);
-    s.alpha = 0.35 + b.depth * 0.4;
+    const k = b.popT ? Math.min(1, (G.t - b.popT) / 0.25) : 0;
+    s.scale.set((b.r / 10) * (1 + k * 1.4));
+    s.alpha = (0.35 + b.depth * 0.4) * (1 - k);
   }
   ambientBubbles.end();
   syncSnow(menu);

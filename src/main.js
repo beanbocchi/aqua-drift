@@ -36,6 +36,7 @@ import { bindSticky } from './sticky.js';
 import { bindHelp } from './help.js';
 import { bindNote, openNote } from './notepad.js';
 import { bindCal } from './calendar.js';
+import { bindBubbleWrap } from './bubblewrap.js';
 import { bindGamepad, pollPad } from './gamepad.js';
 
 hooks.crash = crash;
@@ -76,6 +77,7 @@ bindSticky(modalOpen);
 bindHelp(modalOpen);
 bindNote();
 bindCal();
+bindBubbleWrap();
 bindGamepad();
 bindDesktop(handlers);
 {
