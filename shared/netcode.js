@@ -1,5 +1,6 @@
 export const TICK_MS = 1000 / 60;
 export const SEND_EVERY = 3;
+export const IDLE_EVERY = 9;
 export const LEAD = 30;
 export const LAG = 60;
 export const EV_DELAY = 18;

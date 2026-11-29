@@ -4,7 +4,7 @@ import {
   MODES, modeByLetter, KO_CHARGES, VIRUS, virusById, VIRUS_MAX, FVW_RAM_MAX,
 } from '../../shared/duel.js';
 import { ZONE_COUNT, SIM_DT } from '../../shared/run.js';
-import { TICK_MS, SEND_EVERY, packBatch, idleInput } from '../../shared/netcode.js';
+import { TICK_MS, SEND_EVERY, IDLE_EVERY, packBatch, packInput, idleInput } from '../../shared/netcode.js';
 import { FISH_R } from '../config.js';
 import { G, hooks } from '../state.js';
 import { V } from '../view.js';
@@ -407,7 +407,7 @@ function renderVirus(me) {
 }
 
 // ---------- Server worlds: send inputs, apply scheduled events, correct on divergence ----------
-let netOn = false, netT0 = 0, pending = [], pendingN = 0, resyncAt = 0;
+let netOn = false, netT0 = 0, pending = [], pendingN = 0, resyncAt = 0, sentKey = '', dirty = false;
 const inputs = new Map(), sums = new Map();
 
 /** The tick this client's world should be at now, or -1 outside an online run. */
@@ -418,12 +418,16 @@ export function netBeforeTick() {
   if (!pending.length) pendingN = G.tick;
   inputs.set(G.tick, G.in);
   pending.push(G.in);
-  if (pending.length >= SEND_EVERY) flushInputs();
+  if (!dirty && packInput(G.in).join() !== sentKey) dirty = true;
+  if (pending.length >= (dirty ? SEND_EVERY : IDLE_EVERY)) flushInputs();
 }
 
+/** Inputs go up every 3 ticks while they change, and as a cheap "still the same" every 9 ticks otherwise. */
 function flushInputs() {
   if (room && pending.length) room.send('in', { n: pendingN, d: packBatch(pending) });
+  if (pending.length) sentKey = packInput(pending[pending.length - 1]).join();
   pending = [];
+  dirty = false;
 }
 
 export function netAfterTick() {
@@ -489,6 +493,8 @@ function startWorlds() {
   netOn = true;
   netT0 = performance.now();
   pending = [];
+  sentKey = '';
+  dirty = false;
   inputs.clear();
   sums.clear();
 }
