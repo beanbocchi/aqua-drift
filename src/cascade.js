@@ -64,7 +64,7 @@ export function cascade(fishKey, alive) {
     const t = (now - t0) / 1000;
     if (spawned < COUNT && t >= next) {
       const left = spawned % 2 === 1;
-      balls.push({ x: left ? W * 0.18 : W * 0.82, y: Math.min(180, H * 0.3), vx: (left ? 1 : -1) * (120 + Math.random() * 260), vy: -60 - Math.random() * 220 });
+      balls.push({ k: spawned, x: left ? W * 0.18 : W * 0.82, y: Math.min(180, H * 0.3), vx: (left ? 1 : -1) * (120 + Math.random() * 260), vy: -60 - Math.random() * 220 });
       spawned++;
       next = t + 0.55;
       sfx.pearl();
@@ -76,7 +76,11 @@ export function cascade(fishKey, alive) {
         const h = dt / steps;
         b.vy += 1400 * h;
         b.x += b.vx * h; b.y += b.vy * h;
-        if (b.y > floor - R) { b.y = floor - R; b.vy *= -0.78; }
+        if (b.y > floor - R) {
+          b.y = floor - R;
+          if (b.vy > 220) sfx.plink(b.k + (b.hits = (b.hits || 0) + 1), (b.x / W) * 1.6 - 0.8);
+          b.vy *= -0.78;
+        }
         g.drawImage(spr, b.x - size / 2, b.y - size / 2, size, size);
       }
       if (b.x < -R || b.x > W + R) b.out = true;
