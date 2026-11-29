@@ -64,7 +64,7 @@ export class SeaRoom extends BaseRoom {
       e.deadAt = Date.now();
     }
     const rank = submit({ name: p.name, score: p.score, dist: p.dist, breed: p.breed });
-    this.broadcast('ko', { victim: p.name, reason, dist: p.dist, score: p.score, rank });
+    this.broadcast('ko', { victim: p.name, id, reason, dist: p.dist, score: p.score, rank });
   }
 
   checkEnd() {}

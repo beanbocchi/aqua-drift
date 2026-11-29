@@ -253,7 +253,7 @@ function zoneBanner(zone) {
   zoneBanner.t = setTimeout(() => el.classList.add('hidden'), 3700);
 }
 
-const CLICKABLE = 'button:not(:disabled), a[href], .dicon, input[type=checkbox], select';
+const CLICKABLE = 'button:not(:disabled):not(#swimBtn):not(#abilityBtn), a[href], .dicon, input[type=checkbox], select';
 function bindUiSounds() {
   let over = null, at = 0;
   document.addEventListener('pointerdown', (e) => { if (e.target.closest?.(CLICKABLE)) sfx.click(); }, true);
@@ -290,6 +290,7 @@ export function bindUi(h) {
 
   $('musicFile').addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
+    e.target.value = '';
     if (!file) return;
     h.useOwnMusic(file)
       .then(() => toast('Now playing', file.name.replace(/\.[^.]+$/, ''), 'info', 5))

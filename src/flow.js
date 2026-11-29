@@ -9,6 +9,7 @@ import { netCrash } from './netsim.js';
 import { zoneByIdx } from './level.js';
 import { addText, buzz, popBubble } from './effects.js';
 import { sfx, initAudio, isMuted, setMuted } from './audio.js';
+import { setMusicPaused } from './music.js';
 import { stats, saveStats, unlock } from './achievements.js';
 import { say, hush } from './narrator.js';
 import {
@@ -23,6 +24,7 @@ import { scoresOpen, openScores } from './scores.js';
 
 function begin(text, seed, zone = 0) {
   initAudio();
+  setMusicPaused(false);
   resetRun(seed, zone);
   G.dead = null;
   hideDeadBar();
@@ -225,6 +227,8 @@ export function toggleMute() {
 }
 
 /** Escape closes the achievements window first. Returns true if it handled the key. */
+export const modalOpen = () => snipOpen() || personalizeOpen() || scoresOpen() || settingsOpen() || achievementsOpen();
+
 export function closeDialogs() {
   if (snipOpen()) { closeSnip(); return true; }
   if (personalizeOpen()) { closePersonalize(); return true; }

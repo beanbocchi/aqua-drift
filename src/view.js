@@ -27,17 +27,18 @@ export function resizeView() {
   V.LB = Math.max(0, Math.round(V.H - VH * MAX_VIS * V.S));
 }
 
-let avg = 1 / 60, slow = 0;
+let avg = 1 / 60, slow = 0, struggle = 0;
 export function reportFrame(dt) {
   if (dt > 0.25) return; // tab switch or pause hitch, not render cost
   avg += (dt - avg) * 0.05;
   slow = avg > 1 / 45 ? slow + dt : 0;
+  struggle = avg > 1 / 26 ? struggle + dt : 0;
   if (slow > 2 && quality < MAX_PX.length - 1) {
     quality++; slow = 0; avg = 1 / 60;
     resizeView();
     onChange();
-  } else if (slow > 4 && floor === 0 && quality === MAX_PX.length - 1) {
-    slow = 0;
+  } else if (struggle > 6 && floor === 0 && quality === MAX_PX.length - 1) {
+    struggle = 0;
     onStruggle();
   }
 }

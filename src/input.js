@@ -21,6 +21,7 @@ export function bindInput(h) {
     if (G.state === 'play' && ACTION_KEYS.includes(k)) { h.stroke(); return; }
     if (G.state === 'play' && (k === 'e' || k === 'shift')) { h.ability(); return; }
     if (k === 'escape' && h.closeDialogs()) return;
+    if (h.modalOpen()) return;
     if (k === 'm') { h.toggleMute(); return; }
     switch (G.state) {
       case 'boot': if (k === 'enter' || k === ' ') h.skipBoot(); break;

@@ -254,7 +254,7 @@ const SHORT = { air: 'ran out of air', crash: 'fell through', forfeit: 'signed o
 function onKo(m) {
   const me = room && room.state.players.get(room.sessionId);
   if (G.mode === 'sea') {
-    const mine = me && m.victim === me.name;
+    const mine = m.id ? room && m.id === room.sessionId : me && m.victim === me.name;
     if (!mine) feedLine(`${m.victim} ${SHORT[m.reason] || 'crashed'} · ${metres(m.dist || 0)}${m.rank ? ` · #${m.rank} today!` : ''}`, m.rank === 1 ? 'me' : '');
     else if (m.rank) {
       toast(`#${m.rank} on today's leaderboard!`, `${fmt(m.score)} points. The whole open sea can see it.`, 'balloon', 5);

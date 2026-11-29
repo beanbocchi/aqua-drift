@@ -7,16 +7,23 @@ const KEEP = 10;
 const dayOf = (t) => new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
 
 let board = { day: dayOf(Date.now()), today: [], all: [] };
-try { if (FILE) board = { ...board, ...JSON.parse(readFileSync(FILE, 'utf8')) }; } catch { /* first run */ }
+try {
+  const saved = FILE ? JSON.parse(readFileSync(FILE, 'utf8')) : null;
+  if (saved && Array.isArray(saved.today) && Array.isArray(saved.all)) board = { day: String(saved.day || board.day), today: saved.today, all: saved.all };
+} catch { /* first run */ }
 
 let saveT = null;
+function write() {
+  clearTimeout(saveT);
+  saveT = null;
+  try { mkdirSync(DIR, { recursive: true }); writeFileSync(FILE + '.tmp', JSON.stringify(board)); renameSync(FILE + '.tmp', FILE); } catch (e) { console.warn('leaderboard save failed', e.message); }
+}
 function save() {
   if (!FILE || saveT) return;
-  saveT = setTimeout(() => {
-    saveT = null;
-    try { mkdirSync(DIR, { recursive: true }); writeFileSync(FILE + '.tmp', JSON.stringify(board)); renameSync(FILE + '.tmp', FILE); } catch (e) { console.warn('leaderboard save failed', e.message); }
-  }, 2000);
+  saveT = setTimeout(write, 2000);
 }
+/** Write any pending change now (call before the process exits). */
+export function flushBoard() { if (saveT) write(); }
 
 function insert(list, row) {
   const i = list.findIndex((r) => r.name === row.name);

@@ -35,6 +35,7 @@ export function bindGadgets() {
   let line = (Math.random() * HEADLINES.length) | 0, cpu = 20, ram = 55, last = performance.now();
   $('.gnews-line').textContent = HEADLINES[line];
   const tick = () => {
+    if (G.state !== 'menu') document.body.classList.remove('peek', 'peeklock');
     if (G.state !== 'menu' || getComputedStyle(bar).display === 'none') return;
     const d = new Date();
     const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;

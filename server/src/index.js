@@ -7,7 +7,7 @@ import { CoopRoom } from './rooms/CoopRoom.js';
 import { SeaRoom } from './rooms/SeaRoom.js';
 import { ChatRoom } from './rooms/ChatRoom.js';
 import { DEFAULT_PORT } from '../../shared/duel.js';
-import { topBoard } from './leaderboard.js';
+import { topBoard, flushBoard } from './leaderboard.js';
 
 const port = Number(process.env.PORT) || DEFAULT_PORT;
 const web = process.env.WEB_DIR;
@@ -29,4 +29,5 @@ const server = defineServer({
   },
 });
 
+process.on('exit', flushBoard);
 server.listen(port).then(() => console.log(`aqua-drift server on :${port}${web ? ` serving ${web}` : ''}`));

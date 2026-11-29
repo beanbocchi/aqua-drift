@@ -34,7 +34,9 @@ function refresh() {
   setTimeout(() => d.classList.remove('refreshing'), 160);
 }
 
+let pickerRun = 0;
 async function renderPicker() {
+  const run = ++pickerRun;
   const grid = $('wallGrid');
   grid.innerHTML = '';
   for (const key of ['slideshow', ...MENU_SCENES]) {
@@ -51,6 +53,7 @@ async function renderPicker() {
     grid.appendChild(b);
     if (key === 'slideshow') continue;
     if (!thumbs.has(key)) thumbs.set(key, await sceneThumb(key).catch(() => ''));
+    if (run !== pickerRun) return;
     pic.style.backgroundImage = thumbs.get(key) ? `url(${thumbs.get(key)})` : '';
   }
   const shots = [...thumbs.values()].filter(Boolean).slice(0, 4);

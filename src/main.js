@@ -14,7 +14,7 @@ import { say } from './narrator.js';
 import { triggerEvent } from './events.js';
 import { applyPower } from './powers.js';
 import {
-  startGame, restartRun, restoreRun, crash, toMenu, togglePause, toggleMute, closeDialogs, watchNext,
+  startGame, restartRun, restoreRun, crash, toMenu, togglePause, toggleMute, closeDialogs, modalOpen, watchNext,
 } from './flow.js';
 import { clamp, store } from './util.js';
 import { UPDATE } from './config.js';
@@ -47,7 +47,7 @@ let skipBoot = () => {};
 const handlers = {
   start: startGame, restart: restartRun, restore: restoreRun, watch: watchNext, toggleMute, togglePause,
   toMenu: () => (G.mode === 'sea' ? leaveSession() : toMenu()),
-  stroke, ability: useAbility, initAudio, useOwnMusic, closeDialogs, skipBoot: () => skipBoot(), snip,
+  stroke, ability: useAbility, initAudio, useOwnMusic, closeDialogs, modalOpen, skipBoot: () => skipBoot(), snip,
 };
 bindInput(handlers);
 bindUi(handlers);
