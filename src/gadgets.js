@@ -8,7 +8,7 @@ import { ZONES } from './config.js';
 import { openBin } from './recycle.js';
 import { openIE } from './iexplore.js';
 import { openSystem } from './system.js';
-import { openGallery } from './gallery.js';
+import { openGallery, recentPics, galleryVer } from './gallery.js';
 import { say } from './narrator.js';
 import { unlock } from './achievements.js';
 
@@ -65,11 +65,41 @@ export function bindGadgets() {
   setInterval(tick, 1000);
   tick();
   bindPlayer(bar);
+  bindSlideShow(bar);
   let topAt = -1e9;
   setInterval(() => {
     if (G.state !== 'menu' || performance.now() - topAt < 60000 || getComputedStyle(bar).display === 'none') return;
     topAt = performance.now();
     loadTop($('.gtop'));
+  }, 1000);
+}
+
+// Vista Slide Show gadget: cycles through your newest gallery pictures.
+function bindSlideShow(bar) {
+  const box = bar.querySelector('.gshow'), [a, b] = box.querySelectorAll('img');
+  let urls = [], seen = -1, i = 0, at = 0, front = a, loading = false;
+  box.addEventListener('click', () => openGallery(true));
+  const show = (k) => {
+    const back = front === a ? b : a;
+    back.src = urls[k];
+    back.classList.add('on'); front.classList.remove('on');
+    front = back;
+  };
+  setInterval(async () => {
+    if (G.state !== 'menu' || !bar.offsetWidth || innerHeight < 960) return;
+    if (seen !== galleryVer() && !loading) {
+      loading = true;
+      const v = galleryVer(), pics = await recentPics();
+      loading = false;
+      seen = v;
+      for (const u of urls) URL.revokeObjectURL(u);
+      urls = pics.map((p) => URL.createObjectURL(p.blob));
+      box.classList.toggle('hidden', !urls.length);
+      i = 0; at = performance.now();
+      if (urls.length) show(0);
+      return;
+    }
+    if (urls.length > 1 && performance.now() - at > 7000) { at = performance.now(); i = (i + 1) % urls.length; show(i); }
   }, 1000);
 }
 

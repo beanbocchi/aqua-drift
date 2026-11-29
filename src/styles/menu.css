@@ -303,3 +303,8 @@ body.peeklock .menu-card, body.peeklock #desktop, body.peeklock #sidebar { point
 .wmp-btns button:disabled { opacity: 0.35; cursor: default; }
 @media (max-height: 800px) { #sidebar .gnews { display: none; } }
 @media (max-height: 720px) { #sidebar .cpu { display: none; } }
+.gshow { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; padding: 6px; pointer-events: auto; cursor: pointer; overflow: hidden; font: inherit; }
+.gshow img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: cover; border-radius: 6px; opacity: 0; transition: opacity 1.2s; box-shadow: 0 1px 4px rgba(0, 30, 60, 0.5); }
+.gshow img.on { opacity: 1; }
+.gshow:hover { filter: brightness(1.06); }
+@media (max-height: 959px) { #sidebar .gshow { display: none; } }

@@ -7,7 +7,7 @@ import { setCustomScene, wallpaperFade } from './render/backdrop.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX = 24;
-let saving = Promise.resolve(), dbp = null, pics = [], urls = [], cur = -1, show = 0, gen = 0, fixed = null, fixUrl = '', fixRun = 0;
+let ver = 0, saving = Promise.resolve(), dbp = null, pics = [], urls = [], cur = -1, show = 0, gen = 0, fixed = null, fixUrl = '', fixRun = 0;
 
 function db() {
   dbp ||= new Promise((res, rej) => {
@@ -48,8 +48,16 @@ async function store(canvas, caption) {
     const keys = await tx('readonly', (s) => s.getAllKeys());
     const old = keys.filter((id) => id !== settings.wallpaperPic);
     if (keys.length > MAX) await tx('readwrite', (s) => old.slice(0, keys.length - MAX).forEach((id) => s.delete(id)));
+    ver++;
     return true;
   } catch { return false; }
+}
+
+export const galleryVer = () => ver;
+/** The newest pictures, newest first, for the Slide Show gadget. */
+export async function recentPics(n = 8) {
+  await saving;
+  try { return (await tx('readonly', (s) => s.getAll())).slice(-n).reverse(); } catch { return []; }
 }
 
 function imageOf(blob) {
@@ -295,6 +303,7 @@ export function bindGallery() {
     const i = pics.indexOf(p);
     if (i < 0) return;
     sfx.crumple();
+    ver++;
     if (p.id === settings.wallpaperPic) dropWallpaper();
     URL.revokeObjectURL(urls[i]);
     pics.splice(i, 1); urls.splice(i, 1);
