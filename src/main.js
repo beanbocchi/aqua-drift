@@ -29,6 +29,7 @@ import { bindSnip, snip } from './snip.js';
 import { bindPersonalize } from './personalize.js';
 import { bindScores } from './scores.js';
 import { bindBin } from './recycle.js';
+import { bindIE } from './iexplore.js';
 
 hooks.crash = crash;
 
@@ -61,6 +62,7 @@ bindSnip();
 bindPersonalize();
 bindScores();
 bindBin();
+bindIE();
 bindDesktop({ ...handlers, openSettings, toast });
 {
   const howto = document.getElementById('howto'), btn = document.getElementById('howtoBtn');

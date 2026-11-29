@@ -6,6 +6,7 @@ import { sfx } from './audio.js';
 import { nowPlaying, musicLevels, setMusicPaused, stopCustom } from './music.js';
 import { ZONES } from './config.js';
 import { openBin } from './recycle.js';
+import { openIE } from './iexplore.js';
 import { say } from './narrator.js';
 
 const HEADLINES = [
@@ -131,7 +132,6 @@ async function loadTop(box) {
   } catch { /* offline */ }
 }
 
-const IE_LINES = ['Internet Explorer cannot display the webpage. Have you tried swimming?', 'Your homepage has been changed to AquaSearch Toolbar™.', 'Downloading 56k of pure gloss… 3 hours remaining.'];
 
 /** Desktop icons: click selects, double-click (or tap on a selected icon) opens, like a real desktop. */
 export function bindDesktop(h) {
@@ -140,7 +140,7 @@ export function bindDesktop(h) {
     pc: () => h.openSettings(true),
     bin: () => openBin(true),
     music: () => document.getElementById('musicFile').click(),
-    ie: () => h.toast('Internet Explorer', pick(IE_LINES), 'bad', 4),
+    ie: () => openIE(true),
     fish: () => h.start(),
   };
   let sel = null;

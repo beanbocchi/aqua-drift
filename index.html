@@ -336,6 +336,28 @@
   </div>
 </div>
 
+<div id="ieWin" class="overlay hidden">
+  <div class="win wide ie" role="dialog" aria-labelledby="ieTitle">
+    <div class="win-title"><span id="ieTitle">Internet Explorer cannot display the webpage - Windows Internet Explorer</span><button class="win-x" id="ieClose" aria-label="Close">✕</button></div>
+    <div class="ie-bar"><span class="ie-nav"><i>◀</i><i>▶</i></span><span class="ie-addr"><b>🌐</b><span id="ieAddr"></span></span><span class="ie-go">↻ ✕</span></div>
+    <div class="ie-toolbar"><span class="ie-tb-logo">AquaSearch</span><span class="ie-tb-box">Search the web…</span><span>★ Smileys</span><span>☀ Weather</span><span>♫ Free Music</span></div>
+    <div class="win-body ie-page">
+      <h2><i>ℹ️</i>Internet Explorer cannot display the webpage</h2>
+      <h4>Most likely causes:</h4>
+      <ul>
+        <li>You are not connected to the Internet.</li>
+        <li>The website is encountering problems.</li>
+        <li>There might be a typing error in the address.</li>
+        <li>Your fish is underwater.</li>
+      </ul>
+      <h4>What you can try:</h4>
+      <p><button type="button" class="win-btn" id="ieDiagBtn">Diagnose Connection Problems</button></p>
+      <div class="ie-diag hidden" id="ieDiag"><b>Windows Network Diagnostics</b><span id="ieDiagText"></span></div>
+    </div>
+    <div class="ie-status"><span>Done</span><span>🌐 Internet | Protected Mode: On</span></div>
+  </div>
+</div>
+
 <div id="boot" class="overlay">
   <div class="glass card small boot-card">
     <div class="spinner" aria-hidden="true"></div>
