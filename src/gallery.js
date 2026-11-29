@@ -1,5 +1,6 @@
 // Aqua Photo Gallery: snips and record moments kept in IndexedDB, with a Vista-style viewer and slideshow.
 import { sfx } from './audio.js';
+import { unlock } from './achievements.js';
 import { toast } from './toast.js';
 import { settings, setSetting } from './settings.js';
 import { setCustomScene, wallpaperFade } from './render/backdrop.js';
@@ -272,6 +273,7 @@ export function bindGallery() {
     const f = fixed;
     $('picFixSave').disabled = true;
     await savePic(f.canvas, f.caption);
+    unlock('darkroom');
     sfx.ding();
     toast('Saved a copy', 'Your fixed picture is in the gallery next to the original.', 'balloon', 4, '🖼️');
     await load();

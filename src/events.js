@@ -95,6 +95,7 @@ function sweepCleanup(dt) {
   }
   if (c.p < 1) return;
   G.cleanup = null;
+  if (c.n >= 5 && !G.replay) unlock('cleanup');
   addText(V.VW / 2, 200, c.n ? `Disk Cleanup freed ${c.n * 12} MB` : 'Your disk is already clean', '#d9ffb0', 30, true);
 }
 

@@ -124,6 +124,8 @@ export const ACHIEVEMENTS = [
   { id: 'rated', name: 'Experience Index', desc: 'Rate your computer from the Computer icon' },
   { id: 'snap', name: 'Aero Snap', desc: 'Snap a window to the top of the screen' },
   { id: 'sticky', name: 'Sticky Situation', desc: 'Press Shift five times' },
+  { id: 'cleanup', name: 'Freed Up Space', desc: 'Let Disk Cleanup delete 5 things in one sweep' },
+  { id: 'darkroom', name: 'Darkroom', desc: 'Save a fixed copy of a picture in the Photo Gallery' },
 ];
 
 // The narrator buddy speaks in the "beautiful frutiger aero household" meme voice.
