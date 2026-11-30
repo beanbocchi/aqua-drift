@@ -558,7 +558,7 @@ function runMoves(o, dt) {
 function move(o, dt, k, ease, range) {
   const back = Math.exp(-dt * 2.5);
   o.kx = (o.kx || 0) * back; o.ky = (o.ky || 0) * back;
-  if (o.nrT > 0) return;
+  if (o.nrT > 0) { o.kx = o.ky = 0; return; }
   if (o.kind === 'lagoon' && k >= 1 && (o.lag = (o.lag || 0) + dt) < 0.28) return;
   o.lag = 0;
   let x = G.camX + V.VW / 2 - BOSS_W / 2 + Math.sin(o.mt * (0.45 + o.lvl * 0.05)) * range * k;
